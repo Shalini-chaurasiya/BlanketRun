@@ -6,10 +6,10 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 
 import docClient from "../config/dynamodb.js";
+import { ITEM_TYPES } from "../config/items.js";
 
 const BUNDLES_TABLE = process.env.BUNDLES_TABLE;
 
-const ITEM_TYPES = ["blankets", "jackets", "sweaters"];
 const STATUSES = ["available", "claimed", "pickedUp", "delivered"];
 
 const MAX_PER_ITEM = 500;

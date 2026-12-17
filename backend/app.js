@@ -6,6 +6,7 @@ import cors from "cors";
 import authRoutes from "./routes/authRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import bundleRoutes from "./routes/bundleRoutes.js";
+import needRoutes from "./routes/needRoutes.js";
 
 const app = express();
 
@@ -25,6 +26,10 @@ if (!process.env.USERS_TABLE) {
 
 if (!process.env.BUNDLES_TABLE) {
     throw new Error("BUNDLES_TABLE is missing");
+}
+
+if (!process.env.NEEDS_TABLE) {
+    throw new Error("NEEDS_TABLE is missing");
 }
 
 if (
@@ -80,6 +85,8 @@ app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 
 app.use("/api/bundles", bundleRoutes);
+
+app.use("/api/needs", needRoutes);
 
 
 // ================= INVALID ROUTE =================

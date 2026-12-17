@@ -5,7 +5,7 @@ import StatusBadge from "../../components/StatusBadge.jsx";
 
 import { timeAgo } from "../../utils/timeAgo.js";
 
-import { describeItems } from "./items.js";
+import { describeItems } from "../../constants/items.js";
 
 const BundleList = ({ bundles }) => (
     <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 sm:p-6">
