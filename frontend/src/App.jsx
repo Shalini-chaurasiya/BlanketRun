@@ -35,6 +35,14 @@ const RequireRoleChoice = ({ children }) => {
         : <Navigate to="/select-role" replace />;
 };
 
+const HomeOrResetPassword = () => {
+    const [searchParams] = useSearchParams();
+
+    return searchParams.get("reset-password") === "1"
+        ? <ResetPassword />
+        : <Home />;
+};
+
 const App = () => {
     return (
         <>
@@ -51,7 +59,7 @@ const App = () => {
 
                 <Route
                     path="/"
-                    element={<Home />}
+                    element={<HomeOrResetPassword />}
                 />
 
                 <Route

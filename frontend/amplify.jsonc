@@ -1,3 +1,13 @@
 {
-    "spa_fallback": "/index.html"
+    "spa_fallback": "/index.html",
+    "routes": {
+        "/reset-password": {
+            "to": "/index.html",
+            "status": 200
+        },
+        "/forgot-password": {
+            "to": "/index.html",
+            "status": 200
+        }
+    }
 }

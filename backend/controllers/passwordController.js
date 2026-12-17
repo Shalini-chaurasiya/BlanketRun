@@ -45,9 +45,10 @@ export const forgotPassword = async (req, res) => {
         }
 
         const resetUrl = new URL(
-            "/reset-password",
+            "/",
             process.env.FRONTEND_URL
         );
+        resetUrl.searchParams.set("reset-password", "1");
 
         const successResponse = {
             success: true,
