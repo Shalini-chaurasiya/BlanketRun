@@ -21,7 +21,7 @@ import AddStockForm from "./AddStockForm.jsx";
 import StockTable from "./StockTable.jsx";
 import BundleList from "./BundleList.jsx";
 
-import { ITEMS } from "./items.js";
+import { ITEMS } from "../../constants/items.js";
 
 // Blueprint screens 13 + 17 + 18: stock, bundle counts, add stock, bundle list
 const CentreDashboard = () => {
