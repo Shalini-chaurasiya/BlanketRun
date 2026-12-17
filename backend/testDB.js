@@ -1,10 +1,10 @@
-require("dotenv").config();
+import "dotenv/config";
 
-const {
+import {
     ListTablesCommand
-} = require("@aws-sdk/client-dynamodb");
+} from "@aws-sdk/client-dynamodb";
 
-const { client } = require("./config/dynamodb");
+import { client } from "./config/dynamodb.js";
 
 const testDB = async () => {
     try {
@@ -16,7 +16,8 @@ const testDB = async () => {
         console.log("Tables:", result.TableNames);
 
     } catch (error) {
-        console.error("Database connection failed:", error.message);
+        console.error("Database error:", error.message);
+        process.exitCode = 1;
     }
 };
 

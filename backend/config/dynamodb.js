@@ -1,13 +1,13 @@
-const { DynamoDBClient } = require("@aws-sdk/client-dynamodb");
+import "dotenv/config";
 
-const {
-    DynamoDBDocumentClient
-} = require("@aws-sdk/lib-dynamodb");
+import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 
 const config = {
     region: process.env.AWS_REGION || "ap-south-1"
 };
 
+// Local DynamoDB configuration
 if (process.env.DYNAMODB_ENDPOINT) {
     config.endpoint = process.env.DYNAMODB_ENDPOINT;
 
@@ -19,6 +19,12 @@ if (process.env.DYNAMODB_ENDPOINT) {
 
 const client = new DynamoDBClient(config);
 
-const docClient = DynamoDBDocumentClient.from(client);
+const docClient = DynamoDBDocumentClient.from(client, {
+    marshallOptions: {
+        removeUndefinedValues: true
+    }
+});
 
-module.exports = { client, docClient };
+export { client };
+
+export default docClient;
