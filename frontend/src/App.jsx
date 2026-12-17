@@ -19,6 +19,9 @@ import CompleteProfile from "./pages/auth/CompleteProfile.jsx";
 
 // Dashboards
 import CentreDashboard from "./pages/centre/CentreDashboard.jsx";
+import ShelterDashboard from "./pages/shelter/ShelterDashboard.jsx";
+import NewNeed from "./pages/shelter/NewNeed.jsx";
+import EditNeed from "./pages/shelter/EditNeed.jsx";
 
 // Protected Route
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
@@ -168,7 +171,25 @@ const App = () => {
                     path="/shelter/dashboard"
                     element={
                         <ProtectedRoute allowedRoles={["shelter"]}>
-                            <h1>Shelter Dashboard</h1>
+                            <ShelterDashboard />
+                        </ProtectedRoute>
+                    }
+                />
+
+                <Route
+                    path="/shelter/needs/new"
+                    element={
+                        <ProtectedRoute allowedRoles={["shelter"]}>
+                            <NewNeed />
+                        </ProtectedRoute>
+                    }
+                />
+
+                <Route
+                    path="/shelter/needs/:needId/edit"
+                    element={
+                        <ProtectedRoute allowedRoles={["shelter"]}>
+                            <EditNeed />
                         </ProtectedRoute>
                     }
                 />

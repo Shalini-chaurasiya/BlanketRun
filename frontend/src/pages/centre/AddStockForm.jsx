@@ -5,7 +5,7 @@ import toast from "react-hot-toast";
 
 import API from "../../services/api.js";
 
-import { ITEMS, MAX_PER_ITEM, MAX_NOTE } from "./items.js";
+import { ITEMS, MAX_PER_ITEM, MAX_NOTE } from "../../constants/items.js";
 
 const EMPTY_FORM = {
     blankets: "0",

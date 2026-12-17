@@ -2,7 +2,7 @@ import { Boxes } from "lucide-react";
 
 import EmptyState from "../../components/EmptyState.jsx";
 
-import { ITEMS } from "./items.js";
+import { ITEMS } from "../../constants/items.js";
 
 // Blueprint screen 17: per item, On hand = Available + Reserved
 const StockTable = ({ stock }) => {

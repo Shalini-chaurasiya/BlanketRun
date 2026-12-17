@@ -1,4 +1,4 @@
-// Item types a centre can stock. Must match ITEM_TYPES in backend/controllers/bundleController.js
+// Item types for bundles (centre stock) and needs (shelter requests). Must match backend/config/items.js
 export const ITEMS = [
     { key: "blankets", label: "Blankets", singular: "blanket" },
     { key: "jackets", label: "Jackets", singular: "jacket" },

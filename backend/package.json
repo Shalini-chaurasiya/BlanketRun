@@ -17,6 +17,7 @@
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.1192.0",
     "@aws-sdk/lib-dynamodb": "^3.1192.0",
+    "@aws-sdk/util-dynamodb": "^3.996.11",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
