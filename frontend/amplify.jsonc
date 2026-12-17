@@ -1,4 +1,5 @@
 {
+    "name": "blanketrun",
     "spa_fallback": "/index.html",
     "routes": {
         "/reset-password": {
