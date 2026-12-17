@@ -15,6 +15,7 @@ import Register from "./pages/auth/Register.jsx";
 import RoleSelection from "./pages/auth/RoleSelection.jsx";
 import ForgotPassword from "./pages/auth/ForgotPassword.jsx";
 import ResetPassword from "./pages/auth/ResetPassword.jsx";
+import CompleteProfile from "./pages/auth/CompleteProfile.jsx";
 
 // Protected Route
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
@@ -96,7 +97,7 @@ const App = () => {
                     path="/complete-profile"
                     element={
                         <ProtectedRoute step="profile">
-                            <h1>Complete Profile Page</h1>
+                            <CompleteProfile />
                         </ProtectedRoute>
                     }
                 />
