@@ -1,11 +1,26 @@
 @import "tailwindcss";
 
-* {
-  box-sizing: border-box;
+
+@theme {
+    --color-primary: #064e3b;
+    --color-secondary: #047857;
+    --color-cream: #faf8f2;
+    --color-sage: #e8f2e5;
+    --color-accent: #f59e0b;
+}
+
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 80px;
 }
 
 body {
-  margin: 0;
-  background-color: #fafaf7;
-  font-family: Arial, sans-serif;
+    margin: 0;
+    font-family: "Segoe UI", sans-serif;
+    background-color: #faf8f2;
+    color: #172b24;
+}
+
+button {
+    cursor: pointer;
 }
