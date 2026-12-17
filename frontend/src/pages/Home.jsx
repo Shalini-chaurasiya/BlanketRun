@@ -145,7 +145,7 @@ const Home = () => {
                             <div className="flex flex-wrap gap-4 mt-8">
 
                                 <Link
-                                    to="/register"
+                                    to="/select-role"
                                     className="flex items-center gap-2 bg-primary text-white px-7 py-4 rounded-xl font-semibold hover:bg-secondary transition shadow-md"
                                 >
 
@@ -156,7 +156,7 @@ const Home = () => {
                                 </Link>
 
                                 <Link
-                                    to="/register"
+                                    to="/select-role"
                                     className="flex items-center gap-2 border-2 border-primary text-primary px-7 py-4 rounded-xl font-semibold hover:bg-primary hover:text-white transition"
                                 >
 
@@ -383,7 +383,7 @@ const Home = () => {
                                         </p>
 
                                         <Link
-                                            to="/register"
+                                            to="/select-role"
                                             className="flex items-center gap-2 text-secondary font-semibold hover:text-primary"
                                         >
                                             {role.button}
@@ -424,7 +424,7 @@ const Home = () => {
                         </p>
 
                         <Link
-                            to="/register"
+                            to="/select-role"
                             className="inline-flex items-center gap-2 bg-primary text-white px-8 py-4 rounded-xl mt-7 font-semibold hover:bg-secondary transition"
                         >
                             Get Started

@@ -1,8 +1,36 @@
-import { Routes, Route, Link } from "react-router-dom";
-
+import {
+    Routes,
+    Route,
+    Navigate,
+    useSearchParams
+} from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 
+// Public Pages
 import Home from "./pages/Home.jsx";
+
+// Authentication Pages
+import Login from "./pages/auth/Login.jsx";
+import Register from "./pages/auth/Register.jsx";
+import RoleSelection from "./pages/auth/RoleSelection.jsx";
+
+// Protected Route
+import ProtectedRoute from "./components/ProtectedRoute.jsx";
+
+const validRoles = new Set([
+    "donor",
+    "volunteer",
+    "collectionCentre",
+    "shelter"
+]);
+
+const RequireRoleChoice = ({ children }) => {
+    const [searchParams] = useSearchParams();
+
+    return validRoles.has(searchParams.get("role"))
+        ? children
+        : <Navigate to="/select-role" replace />;
+};
 
 const App = () => {
     return (
@@ -16,35 +44,117 @@ const App = () => {
 
             <Routes>
 
+                {/* ================= PUBLIC ROUTES ================= */}
+
                 <Route
                     path="/"
                     element={<Home />}
                 />
 
                 <Route
-                    path="/login"
+                    path="/register"
                     element={
-                        <div className="text-center mt-20">
-                            <h1 className="text-3xl font-bold">
-                                Login
-                            </h1>
-
-                            <Link to="/">Back to Home</Link>
-                        </div>
+                        <RequireRoleChoice>
+                            <Register />
+                        </RequireRoleChoice>
                     }
                 />
 
                 <Route
-                    path="/register"
+                    path="/login"
                     element={
-                        <div className="text-center mt-20">
-                            <h1 className="text-3xl font-bold">
-                                Register
-                            </h1>
-
-                            <Link to="/">Back to Home</Link>
-                        </div>
+                        <RequireRoleChoice>
+                            <Login />
+                        </RequireRoleChoice>
                     }
+                />
+
+
+                {/* ================= ROLE SELECTION ================= */}
+
+                <Route
+                    path="/select-role"
+                    element={<RoleSelection />}
+                />
+
+
+                {/* ================= PROFILE COMPLETION ================= */}
+
+                <Route
+                    path="/complete-profile"
+                    element={
+                        <ProtectedRoute step="profile">
+                            <h1>Complete Profile Page</h1>
+                        </ProtectedRoute>
+                    }
+                />
+
+
+                {/* ================= MY PROFILE ================= */}
+
+                <Route
+                    path="/profile"
+                    element={
+                        <ProtectedRoute>
+                            <h1>My Profile Page</h1>
+                        </ProtectedRoute>
+                    }
+                />
+
+
+                {/* ================= DONOR DASHBOARD ================= */}
+
+                <Route
+                    path="/donor/dashboard"
+                    element={
+                        <ProtectedRoute allowedRoles={["donor"]}>
+                            <h1>Donor Dashboard</h1>
+                        </ProtectedRoute>
+                    }
+                />
+
+
+                {/* ================= VOLUNTEER DASHBOARD ================= */}
+
+                <Route
+                    path="/volunteer/dashboard"
+                    element={
+                        <ProtectedRoute allowedRoles={["volunteer"]}>
+                            <h1>Volunteer Dashboard</h1>
+                        </ProtectedRoute>
+                    }
+                />
+
+
+                {/* ================= COLLECTION CENTRE DASHBOARD ================= */}
+
+                <Route
+                    path="/centre/dashboard"
+                    element={
+                        <ProtectedRoute allowedRoles={["collectionCentre"]}>
+                            <h1>Collection Centre Dashboard</h1>
+                        </ProtectedRoute>
+                    }
+                />
+
+
+                {/* ================= SHELTER DASHBOARD ================= */}
+
+                <Route
+                    path="/shelter/dashboard"
+                    element={
+                        <ProtectedRoute allowedRoles={["shelter"]}>
+                            <h1>Shelter Dashboard</h1>
+                        </ProtectedRoute>
+                    }
+                />
+
+
+                {/* ================= UNKNOWN ROUTES ================= */}
+
+                <Route
+                    path="*"
+                    element={<Navigate to="/" replace />}
                 />
 
             </Routes>

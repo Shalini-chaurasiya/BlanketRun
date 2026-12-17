@@ -82,19 +82,19 @@ const Footer = () => {
 
                         <div className="flex flex-col gap-3 text-emerald-100">
 
-                            <Link to="/register">
+                            <Link to="/select-role">
                                 Become a Donor
                             </Link>
 
-                            <Link to="/register">
+                            <Link to="/select-role">
                                 Become a Volunteer
                             </Link>
 
-                            <Link to="/register">
+                            <Link to="/select-role">
                                 Register Collection Centre
                             </Link>
 
-                            <Link to="/register">
+                            <Link to="/select-role">
                                 Register Shelter
                             </Link>
 
