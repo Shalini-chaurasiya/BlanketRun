@@ -6,41 +6,96 @@ import {
 
 import { client } from "../config/dynamodb.js";
 
-const createUsersTable = async () => {
+// Creates one table; reports "already exists" instead of failing if it is there
+const createTable = async (label, params) => {
     try {
-        const params = {
-            TableName: process.env.USERS_TABLE,
-
-            AttributeDefinitions: [
-                {
-                    AttributeName: "email",
-                    AttributeType: "S"
-                }
-            ],
-
-            KeySchema: [
-                {
-                    AttributeName: "email",
-                    KeyType: "HASH"
-                }
-            ],
-
-            BillingMode: "PAY_PER_REQUEST"
-        };
-
         await client.send(new CreateTableCommand(params));
 
-        console.log("Users table created successfully!");
+        console.log(`${label} table created successfully!`);
 
     } catch (error) {
 
         if (error.name === "ResourceInUseException") {
-            console.log("Users table already exists!");
+            console.log(`${label} table already exists!`);
         } else {
-            console.error("Table creation error:", error.message);
+            console.error(`${label} table creation error:`, error.message);
             process.exitCode = 1;
         }
     }
 };
 
-createUsersTable();
+
+// ================= USERS =================
+
+const usersTable = {
+    TableName: process.env.USERS_TABLE,
+
+    AttributeDefinitions: [
+        {
+            AttributeName: "email",
+            AttributeType: "S"
+        }
+    ],
+
+    KeySchema: [
+        {
+            AttributeName: "email",
+            KeyType: "HASH"
+        }
+    ],
+
+    BillingMode: "PAY_PER_REQUEST"
+};
+
+
+// ================= BUNDLES =================
+
+const bundlesTable = {
+    TableName: process.env.BUNDLES_TABLE,
+
+    // Only key attributes (table and index keys) are declared here
+    AttributeDefinitions: [
+        { AttributeName: "bundleId", AttributeType: "S" },
+        { AttributeName: "centreId", AttributeType: "S" },
+        { AttributeName: "status", AttributeType: "S" },
+        { AttributeName: "createdAt", AttributeType: "S" }
+    ],
+
+    KeySchema: [
+        {
+            AttributeName: "bundleId",
+            KeyType: "HASH"
+        }
+    ],
+
+    GlobalSecondaryIndexes: [
+        {
+            // A centre's own bundles, newest first (centre dashboard)
+            IndexName: "centreId-createdAt-index",
+            KeySchema: [
+                { AttributeName: "centreId", KeyType: "HASH" },
+                { AttributeName: "createdAt", KeyType: "RANGE" }
+            ],
+            Projection: { ProjectionType: "ALL" }
+        },
+        {
+            // All bundles in one status, e.g. every available bundle (volunteer list, spec 03)
+            IndexName: "status-createdAt-index",
+            KeySchema: [
+                { AttributeName: "status", KeyType: "HASH" },
+                { AttributeName: "createdAt", KeyType: "RANGE" }
+            ],
+            Projection: { ProjectionType: "ALL" }
+        }
+    ],
+
+    BillingMode: "PAY_PER_REQUEST"
+};
+
+
+const createTables = async () => {
+    await createTable("Users", usersTable);
+    await createTable("Bundles", bundlesTable);
+};
+
+createTables();

@@ -17,6 +17,9 @@ import ForgotPassword from "./pages/auth/ForgotPassword.jsx";
 import ResetPassword from "./pages/auth/ResetPassword.jsx";
 import CompleteProfile from "./pages/auth/CompleteProfile.jsx";
 
+// Dashboards
+import CentreDashboard from "./pages/centre/CentreDashboard.jsx";
+
 // Protected Route
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 
@@ -153,7 +156,7 @@ const App = () => {
                     path="/centre/dashboard"
                     element={
                         <ProtectedRoute allowedRoles={["collectionCentre"]}>
-                            <h1>Collection Centre Dashboard</h1>
+                            <CentreDashboard />
                         </ProtectedRoute>
                     }
                 />

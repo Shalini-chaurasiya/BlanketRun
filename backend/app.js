@@ -5,6 +5,7 @@ import cors from "cors";
 
 import authRoutes from "./routes/authRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
+import bundleRoutes from "./routes/bundleRoutes.js";
 
 const app = express();
 
@@ -20,6 +21,10 @@ if (
 
 if (!process.env.USERS_TABLE) {
     throw new Error("USERS_TABLE is missing");
+}
+
+if (!process.env.BUNDLES_TABLE) {
+    throw new Error("BUNDLES_TABLE is missing");
 }
 
 if (
@@ -74,6 +79,8 @@ app.use("/api/auth", authRoutes);
 
 app.use("/api/users", userRoutes);
 
+app.use("/api/bundles", bundleRoutes);
+
 
 // ================= INVALID ROUTE =================
 
@@ -81,6 +88,35 @@ app.use((req, res) => {
     res.status(404).json({
         success: false,
         message: "Route not found"
+    });
+});
+
+
+// ================= ERROR HANDLER =================
+
+// Keeps errors thrown before a controller (bad JSON, body too large) in our JSON shape.
+// Express only treats this as an error handler because it takes all four arguments.
+app.use((error, req, res, next) => {
+
+    if (error.type === "entity.parse.failed") {
+        return res.status(400).json({
+            success: false,
+            message: "Request body must be valid JSON"
+        });
+    }
+
+    if (error.type === "entity.too.large") {
+        return res.status(413).json({
+            success: false,
+            message: "Request body is too large"
+        });
+    }
+
+    console.error("Unhandled error:", error.message);
+
+    return res.status(500).json({
+        success: false,
+        message: "Internal server error"
     });
 });
 
