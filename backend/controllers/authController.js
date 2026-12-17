@@ -16,6 +16,7 @@ const USERS_TABLE = process.env.USERS_TABLE;
 
 export const register = async (req, res) => {
     try {
+
         const { name, email, password } = req.body || {};
 
         // Validate required fields
@@ -49,7 +50,10 @@ export const register = async (req, res) => {
         }
 
         // Validate name
-        if (name.trim().length < 2 || name.trim().length > 100) {
+        if (
+            name.trim().length < 2 ||
+            name.trim().length > 100
+        ) {
             return res.status(400).json({
                 success: false,
                 message: "Name must contain 2 to 100 characters"
@@ -78,6 +82,7 @@ export const register = async (req, res) => {
             passwordHash: hashedPassword,
             role: null,
             isProfileComplete: false,
+            tokenVersion: 0,
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString()
         };
@@ -94,6 +99,7 @@ export const register = async (req, res) => {
         return res.status(201).json({
             success: true,
             message: "Registration successful",
+
             user: {
                 userId: user.userId,
                 name: user.name,
@@ -126,8 +132,10 @@ export const register = async (req, res) => {
 
 export const login = async (req, res) => {
     try {
+
         const { email, password } = req.body || {};
 
+        // Validate required fields
         if (
             typeof email !== "string" ||
             typeof password !== "string" ||
@@ -157,7 +165,10 @@ export const login = async (req, res) => {
 
         const user = result.Item;
 
-        if (!user || Buffer.byteLength(password, "utf8") > 72) {
+        if (
+            !user ||
+            Buffer.byteLength(password, "utf8") > 72
+        ) {
             return res.status(401).json({
                 success: false,
                 message: "Invalid email or password"
@@ -181,7 +192,8 @@ export const login = async (req, res) => {
         const token = jwt.sign(
             {
                 userId: user.userId,
-                email: user.email
+                email: user.email,
+                tokenVersion: user.tokenVersion ?? 0
             },
             process.env.JWT_SECRET,
             {
@@ -200,11 +212,13 @@ export const login = async (req, res) => {
                 name: user.name,
                 email: user.email,
                 role: user.role,
+                profile: user.profile || null,
                 isProfileComplete: user.isProfileComplete
             }
         });
 
     } catch (error) {
+
         console.error("Login error:", error.message);
 
         return res.status(500).json({
@@ -218,8 +232,10 @@ export const login = async (req, res) => {
 // ================= GET CURRENT USER =================
 
 export const getMe = async (req, res) => {
+
     return res.status(200).json({
         success: true,
         user: req.user
     });
+
 };

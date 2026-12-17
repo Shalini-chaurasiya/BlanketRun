@@ -266,6 +266,15 @@ const Login = () => {
 
                         </div>
 
+                        <div className="flex justify-end">
+                            <Link
+                                to={`/forgot-password?role=${encodeURIComponent(selectedRole)}`}
+                                className="text-sm text-secondary font-semibold hover:underline"
+                            >
+                                Forgot password?
+                            </Link>
+                        </div>
+
                         {/* Login Button */}
 
                         <button

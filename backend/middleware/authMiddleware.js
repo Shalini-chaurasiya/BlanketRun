@@ -13,6 +13,7 @@ const USERS_TABLE = process.env.USERS_TABLE;
 
 export const protect = async (req, res, next) => {
     try {
+
         const authorization = req.headers.authorization;
 
         if (
@@ -34,7 +35,7 @@ export const protect = async (req, res, next) => {
             });
         }
 
-        // Verify token
+        // Verify JWT token
         const decoded = jwt.verify(
             token,
             process.env.JWT_SECRET,
@@ -43,7 +44,7 @@ export const protect = async (req, res, next) => {
             }
         );
 
-        // Fetch latest user details
+        // Fetch latest user details from DynamoDB
         const result = await docClient.send(
             new GetCommand({
                 TableName: USERS_TABLE,
@@ -58,6 +59,7 @@ export const protect = async (req, res, next) => {
 
         const user = result.Item;
 
+        // Check whether user exists
         if (!user || user.userId !== decoded.userId) {
             return res.status(401).json({
                 success: false,
@@ -65,10 +67,28 @@ export const protect = async (req, res, next) => {
             });
         }
 
-        // Exclude password
-        const { passwordHash, ...safeUser } = user;
+        // Invalidate previous sessions after password reset
+        if (
+            (decoded.tokenVersion ?? 0) !==
+            (user.tokenVersion ?? 0)
+        ) {
+            return res.status(401).json({
+                success: false,
+                message: "Session expired. Please login again"
+            });
+        }
 
-        req.user = safeUser;
+        // Attach only safe user information
+        req.user = {
+            userId: user.userId,
+            name: user.name,
+            email: user.email,
+            role: user.role,
+            profile: user.profile || null,
+            isProfileComplete: user.isProfileComplete,
+            createdAt: user.createdAt,
+            updatedAt: user.updatedAt
+        };
 
         next();
 
@@ -81,7 +101,10 @@ export const protect = async (req, res, next) => {
             });
         }
 
-        if (error.name === "JsonWebTokenError") {
+        if (
+            error.name === "JsonWebTokenError" ||
+            error.name === "NotBeforeError"
+        ) {
             return res.status(401).json({
                 success: false,
                 message: "Invalid token"
@@ -101,9 +124,13 @@ export const protect = async (req, res, next) => {
 // ================= ROLE AUTHORIZATION =================
 
 export const authorizeRoles = (...roles) => {
+
     return (req, res, next) => {
 
-        if (!req.user || !roles.includes(req.user.role)) {
+        if (
+            !req.user ||
+            !roles.includes(req.user.role)
+        ) {
             return res.status(403).json({
                 success: false,
                 message: "You are not authorized"

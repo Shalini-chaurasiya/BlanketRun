@@ -13,6 +13,8 @@ import Home from "./pages/Home.jsx";
 import Login from "./pages/auth/Login.jsx";
 import Register from "./pages/auth/Register.jsx";
 import RoleSelection from "./pages/auth/RoleSelection.jsx";
+import ForgotPassword from "./pages/auth/ForgotPassword.jsx";
+import ResetPassword from "./pages/auth/ResetPassword.jsx";
 
 // Protected Route
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
@@ -67,6 +69,16 @@ const App = () => {
                             <Login />
                         </RequireRoleChoice>
                     }
+                />
+
+                <Route
+                    path="/forgot-password"
+                    element={<ForgotPassword />}
+                />
+
+                <Route
+                    path="/reset-password"
+                    element={<ResetPassword />}
                 />
 
 
