@@ -13,6 +13,7 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 
 import docClient, { client } from "../config/dynamodb.js";
+import { CLAIMS_INDEX, claimFields } from "../utils/claims.js";
 
 
 // ================= TABLE NAME =================
@@ -20,6 +21,67 @@ import docClient, { client } from "../config/dynamodb.js";
 const REQUESTS_TABLE =
     process.env.REQUESTS_TABLE ||
     "BlanketRunRequests";
+
+
+// ================= ADD MISSING INDEX =================
+
+const ensureIndex = async (IndexName, hashKey, rangeKey, ProjectionType) => {
+
+    const findIndex = async () => {
+
+        const { Table } = await client.send(
+            new DescribeTableCommand({
+                TableName: REQUESTS_TABLE
+            })
+        );
+
+        return Table.GlobalSecondaryIndexes?.find(
+            (item) => item.IndexName === IndexName
+        );
+    };
+
+    let index = await findIndex();
+
+    if (!index) {
+
+        await client.send(
+            new UpdateTableCommand({
+                TableName: REQUESTS_TABLE,
+                AttributeDefinitions: [hashKey, rangeKey].map(
+                    (AttributeName) => ({
+                        AttributeName,
+                        AttributeType: "S"
+                    })
+                ),
+                GlobalSecondaryIndexUpdates: [
+                    {
+                        Create: {
+                            IndexName,
+                            KeySchema: [
+                                {
+                                    AttributeName: hashKey,
+                                    KeyType: "HASH"
+                                },
+                                {
+                                    AttributeName: rangeKey,
+                                    KeyType: "RANGE"
+                                }
+                            ],
+                            Projection: { ProjectionType }
+                        }
+                    }
+                ]
+            })
+        );
+    }
+
+    while (index?.IndexStatus !== "ACTIVE") {
+
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+
+        index = await findIndex();
+    }
+};
 
 
 // ================= CREATE REQUESTS TABLE =================
@@ -51,6 +113,16 @@ const createRequestsTable = async () => {
 
                 {
                     AttributeName: "requiredBy",
+                    AttributeType: "S"
+                },
+
+                {
+                    AttributeName: "claimState",
+                    AttributeType: "S"
+                },
+
+                {
+                    AttributeName: "claimExpiresAt",
                     AttributeType: "S"
                 }
             ],
@@ -100,6 +172,28 @@ const createRequestsTable = async () => {
                     Projection: {
                         ProjectionType: "ALL"
                     }
+                },
+
+                // Only holds requests with an uncollected volunteer claim.
+                {
+                    IndexName: CLAIMS_INDEX,
+
+                    KeySchema: [
+
+                        {
+                            AttributeName: "claimState",
+                            KeyType: "HASH"
+                        },
+
+                        {
+                            AttributeName: "claimExpiresAt",
+                            KeyType: "RANGE"
+                        }
+                    ],
+
+                    Projection: {
+                        ProjectionType: "KEYS_ONLY"
+                    }
                 }
             ],
 
@@ -145,79 +239,26 @@ const createRequestsTable = async () => {
     );
 
 
-    // ================= VERIFY TABLE =================
+    // ================= ADD INDEXES TO OLDER TABLES =================
 
-    const result = await client.send(
+    // DynamoDB builds one new index at a time.
 
-        new DescribeTableCommand({
+    await ensureIndex(
+        "OpenRequirementsIndex",
+        "openState",
+        "requiredBy",
+        "ALL"
+    );
 
-            TableName: REQUESTS_TABLE
-        })
+    await ensureIndex(
+        CLAIMS_INDEX,
+        "claimState",
+        "claimExpiresAt",
+        "KEYS_ONLY"
     );
 
 
-    let table = result.Table;
-
-    let index = table.GlobalSecondaryIndexes?.find(
-        (item) => item.IndexName === "ShelterIndex"
-    );
-    let openIndex = table.GlobalSecondaryIndexes?.find(
-        (item) => item.IndexName === "OpenRequirementsIndex"
-    );
-
-    if (!openIndex) {
-        await client.send(
-            new UpdateTableCommand({
-                TableName: REQUESTS_TABLE,
-                AttributeDefinitions: [
-                    {
-                        AttributeName: "openState",
-                        AttributeType: "S"
-                    },
-                    {
-                        AttributeName: "requiredBy",
-                        AttributeType: "S"
-                    }
-                ],
-                GlobalSecondaryIndexUpdates: [
-                    {
-                        Create: {
-                            IndexName: "OpenRequirementsIndex",
-                            KeySchema: [
-                                {
-                                    AttributeName: "openState",
-                                    KeyType: "HASH"
-                                },
-                                {
-                                    AttributeName: "requiredBy",
-                                    KeyType: "RANGE"
-                                }
-                            ],
-                            Projection: {
-                                ProjectionType: "ALL"
-                            }
-                        }
-                    }
-                ]
-            })
-        );
-    }
-
-    while (!openIndex || openIndex.IndexStatus !== "ACTIVE") {
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-
-        const updatedDescription = await client.send(
-            new DescribeTableCommand({
-                TableName: REQUESTS_TABLE
-            })
-        );
-
-        openIndex =
-            updatedDescription.Table.GlobalSecondaryIndexes?.find(
-                (item) =>
-                    item.IndexName === "OpenRequirementsIndex"
-            );
-    }
+    // ================= FILL IN INDEX FIELDS =================
 
     let lastKey;
 
@@ -256,27 +297,65 @@ const createRequestsTable = async () => {
                     })
                 );
             }
+
+            // Claims that were open before the expiry feature.
+            const { claimState, claimExpiresAt } =
+                claimFields(request.deliveries);
+
+            if (claimState && request.claimState !== claimState) {
+
+                try {
+
+                    await docClient.send(
+                        new UpdateCommand({
+                            TableName: REQUESTS_TABLE,
+                            Key: {
+                                requestId: request.requestId
+                            },
+                            UpdateExpression:
+                                "SET claimState = :state, claimExpiresAt = :expiry",
+                            ConditionExpression: "#version = :version",
+                            ExpressionAttributeNames: {
+                                "#version": "version"
+                            },
+                            ExpressionAttributeValues: {
+                                ":state": claimState,
+                                ":expiry": claimExpiresAt,
+                                ":version": request.version
+                            }
+                        })
+                    );
+
+                } catch (error) {
+
+                    // Changed meanwhile: the API filled in the fields itself.
+                    if (error.name !== "ConditionalCheckFailedException") {
+                        throw error;
+                    }
+                }
+            }
         }
 
         lastKey = scan.LastEvaluatedKey;
     } while (lastKey);
 
-    const refreshedTable = await client.send(
+
+    // ================= VERIFY TABLE =================
+
+    const { Table: table } = await client.send(
         new DescribeTableCommand({
             TableName: REQUESTS_TABLE
         })
     );
 
-    table = refreshedTable.Table;
-
-    index = refreshedTable.Table.GlobalSecondaryIndexes?.find(
-        (item) => item.IndexName === "ShelterIndex"
-    );
-    openIndex =
-        refreshedTable.Table.GlobalSecondaryIndexes?.find(
-            (item) =>
-                item.IndexName === "OpenRequirementsIndex"
+    const findIndex = (name) =>
+        table.GlobalSecondaryIndexes?.find(
+            (item) => item.IndexName === name
         );
+
+    const index = findIndex("ShelterIndex");
+    const openIndex = findIndex("OpenRequirementsIndex");
+    const claimsIndex = findIndex(CLAIMS_INDEX);
 
 
     if (
@@ -287,13 +366,17 @@ const createRequestsTable = async () => {
         openIndex?.KeySchema[0].AttributeName !== "openState" ||
         openIndex?.KeySchema[1].AttributeName !== "requiredBy" ||
         openIndex?.Projection.ProjectionType !== "ALL" ||
+        claimsIndex?.KeySchema[0].AttributeName !== "claimState" ||
+        claimsIndex?.KeySchema[1].AttributeName !== "claimExpiresAt" ||
         table.AttributeDefinitions.some(
             (attribute) =>
                 [
                     "requestId",
                     "shelterId",
                     "openState",
-                    "requiredBy"
+                    "requiredBy",
+                    "claimState",
+                    "claimExpiresAt"
                 ].includes(
                     attribute.AttributeName
                 ) &&
@@ -302,7 +385,7 @@ const createRequestsTable = async () => {
     ) {
 
         throw new Error(
-            "Invalid table structure or ShelterIndex missing"
+            "Invalid table structure or missing index"
         );
     }
 
@@ -320,6 +403,11 @@ const createRequestsTable = async () => {
     console.log(
         "OpenRequirementsIndex",
         openIndex.IndexStatus
+    );
+
+    console.log(
+        CLAIMS_INDEX,
+        claimsIndex.IndexStatus
     );
 };
 

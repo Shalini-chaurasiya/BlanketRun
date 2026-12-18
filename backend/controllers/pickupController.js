@@ -8,6 +8,11 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 
 import db from "../config/dynamodb.js";
+import {
+    CLAIM_TTL_MINUTES,
+    claimExpiryOf,
+    expiryFor
+} from "../utils/claims.js";
 import { describeItems, notify } from "../utils/notify.js";
 
 import {
@@ -200,7 +205,9 @@ export const list = async (req, res) => {
                         ? "returned"
                         : delivery.reassignedQuantity > 0
                             ? "reassigned"
-                            : "cancelled"
+                            : delivery.releaseReason === "expired"
+                                ? "expired"
+                                : "cancelled"
             };
 
             const status = statusMap[delivery.status];
@@ -240,6 +247,11 @@ export const list = async (req, res) => {
                 deliveredAt: delivery.deliveredAt,
 
                 cancelledAt: delivery.cancelledAt,
+
+                claimExpiresAt:
+                    delivery.status === "Claimed"
+                        ? claimExpiryOf(delivery)
+                        : undefined,
 
                 returnedAt: delivery.returnedAt,
 
@@ -813,6 +825,369 @@ export const requestReturn = async (req, res) => {
 };
 
 
+// ================= SAVE PICKUP CHANGE =================
+
+// Saves the request, centre stock and centre record together, or nothing.
+// Returns null when someone else changed one of them first.
+const saveChange = async ({
+    request,
+    delivery,
+    now,
+    available,
+    reserved,
+    previous,
+    eventStatus
+}) => {
+
+    // ================= UPDATE DELIVERY TIMESTAMP =================
+
+    delivery.updatedAt = now;
+
+
+    // ================= UPDATE SHELTER REQUIREMENT =================
+
+    const updated = summarize({
+
+        ...request,
+
+        version: request.version + 1,
+
+        updatedAt: now
+    });
+
+
+    // ================= DYNAMODB TRANSACTION =================
+
+    const writes = [
+
+        {
+            Put: {
+
+                TableName: requests,
+
+                Item: updated,
+
+                ConditionExpression: "#v = :version",
+
+                ExpressionAttributeNames: {
+
+                    "#v": "version"
+                },
+
+                ExpressionAttributeValues: {
+
+                    ":version": request.version
+                }
+            }
+        }
+    ];
+
+
+    // ================= UPDATE INVENTORY =================
+
+    if (available !== 0 || reserved !== 0) {
+
+        writes.push({
+
+            Update: {
+
+                TableName: inventory,
+
+                Key: {
+
+                    centreId: delivery.centreId,
+
+                    itemType: request.itemType
+                },
+
+                UpdateExpression:
+
+                    "SET updatedAt = :now " +
+
+                    "ADD availableQuantity :available, " +
+
+                    "reservedQuantity :reserved",
+
+
+                // Prevent negative inventory.
+
+                ConditionExpression:
+
+                    "availableQuantity >= :minAvailable " +
+
+                    "AND reservedQuantity >= :minReserved",
+
+
+                ExpressionAttributeValues: {
+
+                    ":now": now,
+
+                    ":available": available,
+
+                    ":reserved": reserved,
+
+                    ":minAvailable": Math.max(
+                        0,
+                        -available
+                    ),
+
+                    ":minReserved": Math.max(
+                        0,
+                        -reserved
+                    )
+                }
+            }
+        });
+    }
+
+    // ================= UPDATE CENTRE EVENTS =================
+
+    if (eventStatus) {
+
+        writes.push({
+
+            Put: {
+
+                TableName: events,
+
+                Item: {
+
+                    centreId: delivery.centreId,
+
+                    id: delivery.deliveryId,
+
+                    requestId: request.requestId,
+
+                    volunteerManaged: true,
+
+                    volunteer: delivery.volunteerName,
+
+                    shelterName: request.shelterName,
+
+                    itemType: request.itemType,
+
+                    quantity: delivery.quantity,
+
+                    originalQuantity: delivery.originalQuantity,
+
+                    reassignedQuantity: delivery.reassignedQuantity,
+
+                    status: eventStatus,
+
+                    createdAt: delivery.createdAt,
+
+                    updatedAt: now
+                },
+
+
+                ...(previous
+
+                    ? {
+
+                        ConditionExpression:
+
+                            "#status = :previous " +
+
+                            "AND volunteerManaged = :yes " +
+
+                            "AND requestId = :requestId",
+
+                        ExpressionAttributeNames: {
+
+                            "#status": "status"
+                        },
+
+                        ExpressionAttributeValues: {
+
+                            ":previous": previous,
+
+                            ":yes": true,
+
+                            ":requestId": request.requestId
+                        }
+                    }
+
+                    : {
+
+                        ConditionExpression:
+
+                            "attribute_not_exists(centreId)"
+                    }
+                )
+            }
+        });
+    }
+
+
+    // ================= EXECUTE TRANSACTION =================
+
+    try {
+
+        await db.send(
+
+            new TransactWriteCommand({
+
+                TransactItems: writes
+            })
+        );
+
+    } catch (error) {
+
+
+        // ================= LOST THE RACE =================
+
+        if (
+
+            error.name === "TransactionCanceledException" &&
+
+            error.CancellationReasons?.some(
+
+                (reason) =>
+
+                    [
+                        "ConditionalCheckFailed",
+                        "TransactionConflict"
+                    ].includes(reason.Code)
+            )
+
+        ) {
+
+            return null;
+        }
+
+
+        // Forward unexpected errors to the caller.
+
+        throw error;
+    }
+
+
+    return updated;
+};
+
+
+// ================= RELEASE A CLAIM =================
+
+// Shared by "Cancel claim" and the expiry job, so both return stock the
+// same way. Only for items that have not left the centre.
+const release = (request, delivery, now) => {
+
+    delivery.status = "Cancelled";
+
+    delivery.cancelledAt = now;
+
+    // Release shelter reservation.
+    request.reservedQuantity -= delivery.quantity;
+
+    return {
+
+        // Restore collection centre inventory.
+        available: delivery.quantity,
+
+        reserved: -delivery.quantity,
+
+        previous: "Reserved",
+
+        eventStatus: "Released"
+    };
+};
+
+
+const reopenedNote = (request) =>
+    request.openState === "OPEN"
+        ? " Your request is open to other volunteers again."
+        : "";
+
+
+// ================= EXPIRED CLAIM RESPONSE =================
+
+const hasExpired = (request, deliveryId, volunteerId) =>
+    (request?.deliveries || []).some(
+        (delivery) =>
+            delivery.deliveryId === deliveryId &&
+            delivery.volunteerId === volunteerId &&
+            delivery.releaseReason === "expired"
+    );
+
+
+const claimExpired = (res) => {
+
+    return res.status(409).json({
+
+        success: false,
+
+        message:
+            `Your claim expired because the items were not collected within ${CLAIM_TTL_MINUTES} minutes. ` +
+            "They are back in stock, so you can claim them again if they are still available."
+    });
+};
+
+
+// ================= EXPIRE A CLAIM =================
+
+// Called by jobs/releaseExpiredClaims.js. Returns false when there is nothing
+// to release, or when the volunteer or shelter changed the request first.
+export const expireClaim = async (requestId, now) => {
+
+    const request = await readRequest(requestId);
+
+    const delivery = (request?.deliveries || []).find(
+        (item) =>
+            item.status === "Claimed" &&
+            claimExpiryOf(item) <= now
+    );
+
+    if (!delivery) {
+        return false;
+    }
+
+    if ((request.reservedQuantity ?? 0) < delivery.quantity) {
+        throw new Error("Reserved quantity does not match the claim");
+    }
+
+    delivery.releaseReason = "expired";
+
+    const updated = await saveChange({
+        request,
+        delivery,
+        now,
+        ...release(request, delivery, now)
+    });
+
+    if (!updated) {
+        return false;
+    }
+
+    const items = describeItems(delivery.quantity, request.itemType);
+    const name = delivery.volunteerName;
+
+    const expired = {
+        type: "claim_expired",
+        title: "Claim expired"
+    };
+
+    await notify([
+        {
+            userId: delivery.volunteerId,
+            ...expired,
+            message: `Your claim on ${items} for ${request.shelterName} expired because they were not collected in time. They are back in stock.`
+        },
+        {
+            userId: request.shelterId,
+            ...expired,
+            message: `${name} did not collect ${items} in time.${reopenedNote(updated)}`
+        },
+        {
+            userId: delivery.centreId,
+            ...expired,
+            message: `${name} did not collect ${items} in time. They are back in your available stock.`
+        }
+    ]);
+
+    return true;
+};
+
+
 // ================= PICKUP OPERATIONS =================
 
 export const change = (action) => async (req, res) => {
@@ -855,6 +1230,14 @@ export const change = (action) => async (req, res) => {
 
             message: "Request not found"
         });
+    }
+
+
+    // ================= EXPIRED CLAIM =================
+
+    if (hasExpired(request, deliveryId, req.user.userId)) {
+
+        return claimExpired(res);
     }
 
 
@@ -953,7 +1336,9 @@ export const change = (action) => async (req, res) => {
 
             status: "Claimed",
 
-            createdAt: now
+            createdAt: now,
+
+            claimExpiresAt: expiryFor(now)
         };
 
 
@@ -1088,31 +1473,12 @@ export const change = (action) => async (req, res) => {
 
         } else if (action === "cancel") {
 
-
-            delivery.status = "Cancelled";
-
-            delivery.cancelledAt = now;
-
-
-            // Release shelter reservation.
-
-            request.reservedQuantity -= delivery.quantity;
-
-
-            // Restore collection centre inventory.
-
-            available = delivery.quantity;
-
-            reserved = beforeCollection
-
-                ? -delivery.quantity
-
-                : 0;
-
-
-            previous = "Reserved";
-
-            eventStatus = "Released";
+            ({
+                available,
+                reserved,
+                previous,
+                eventStatus
+            } = release(request, delivery, now));
 
         } else {
 
@@ -1126,226 +1492,26 @@ export const change = (action) => async (req, res) => {
     }
 
 
-    // ================= UPDATE DELIVERY TIMESTAMP =================
+    // ================= SAVE THE CHANGE =================
 
-    delivery.updatedAt = now;
-
-
-    // ================= UPDATE SHELTER REQUIREMENT =================
-
-    const updated = summarize({
-
-        ...request,
-
-        version: version + 1,
-
-        updatedAt: now
+    const updated = await saveChange({
+        request,
+        delivery,
+        now,
+        available,
+        reserved,
+        previous,
+        eventStatus
     });
 
+    if (!updated) {
 
-    // ================= DYNAMODB TRANSACTION =================
+        // Say so when the expiry job was the one that got there first.
+        const latest = deliveryId && await readRequest(requestId);
 
-    const writes = [
-
-        {
-            Put: {
-
-                TableName: requests,
-
-                Item: updated,
-
-                ConditionExpression: "#v = :version",
-
-                ExpressionAttributeNames: {
-
-                    "#v": "version"
-                },
-
-                ExpressionAttributeValues: {
-
-                    ":version": version
-                }
-            }
-        }
-    ];
-
-
-    // ================= UPDATE INVENTORY =================
-
-    if (available !== 0 || reserved !== 0) {
-
-        writes.push({
-
-            Update: {
-
-                TableName: inventory,
-
-                Key: {
-
-                    centreId: delivery.centreId,
-
-                    itemType: request.itemType
-                },
-
-                UpdateExpression:
-
-                    "SET updatedAt = :now " +
-
-                    "ADD availableQuantity :available, " +
-
-                    "reservedQuantity :reserved",
-
-
-                // Prevent negative inventory.
-
-                ConditionExpression:
-
-                    "availableQuantity >= :minAvailable " +
-
-                    "AND reservedQuantity >= :minReserved",
-
-
-                ExpressionAttributeValues: {
-
-                    ":now": now,
-
-                    ":available": available,
-
-                    ":reserved": reserved,
-
-                    ":minAvailable": Math.max(
-                        0,
-                        -available
-                    ),
-
-                    ":minReserved": Math.max(
-                        0,
-                        -reserved
-                    )
-                }
-            }
-        });
-    }
-
-    // ================= UPDATE CENTRE EVENTS =================
-
-    if (eventStatus) {
-
-        writes.push({
-
-            Put: {
-
-                TableName: events,
-
-                Item: {
-
-                    centreId: delivery.centreId,
-
-                    id: delivery.deliveryId,
-
-                    requestId,
-
-                    volunteerManaged: true,
-
-                    volunteer: delivery.volunteerName,
-
-                    shelterName: request.shelterName,
-
-                    itemType: request.itemType,
-
-                    quantity: delivery.quantity,
-
-                    originalQuantity: delivery.originalQuantity,
-
-                    reassignedQuantity: delivery.reassignedQuantity,
-
-                    status: eventStatus,
-
-                    createdAt: delivery.createdAt,
-
-                    updatedAt: now
-                },
-
-
-                ...(previous
-
-                    ? {
-
-                        ConditionExpression:
-
-                            "#status = :previous " +
-
-                            "AND volunteerManaged = :yes " +
-
-                            "AND requestId = :requestId",
-
-                        ExpressionAttributeNames: {
-
-                            "#status": "status"
-                        },
-
-                        ExpressionAttributeValues: {
-
-                            ":previous": previous,
-
-                            ":yes": true,
-
-                            ":requestId": requestId
-                        }
-                    }
-
-                    : {
-
-                        ConditionExpression:
-
-                            "attribute_not_exists(centreId)"
-                    }
-                )
-            }
-        });
-    }
-
-
-    // ================= EXECUTE TRANSACTION =================
-
-    try {
-
-        await db.send(
-
-            new TransactWriteCommand({
-
-                TransactItems: writes
-            })
-        );
-
-    } catch (error) {
-
-
-        // ================= DOUBLE CLAIM PREVENTION =================
-
-        if (
-
-            error.name === "TransactionCanceledException" &&
-
-            error.CancellationReasons?.some(
-
-                (reason) =>
-
-                    [
-                        "ConditionalCheckFailed",
-                        "TransactionConflict"
-                    ].includes(reason.Code)
-            )
-
-        ) {
-
-            return conflict(res);
-        }
-
-
-        // Forward unexpected errors to Express error handler.
-
-        throw error;
+        return hasExpired(latest, deliveryId, req.user.userId)
+            ? claimExpired(res)
+            : conflict(res);
     }
 
 
@@ -1380,7 +1546,7 @@ export const change = (action) => async (req, res) => {
         cancel: [
             "pickup_cancelled",
             "Pickup cancelled",
-            `${name} can no longer bring ${items}. Your request is open to other volunteers again.`,
+            `${name} can no longer bring ${items}.${reopenedNote(updated)}`,
             `${name} cancelled the pickup of ${items}. They are back in your available stock.`
         ]
 

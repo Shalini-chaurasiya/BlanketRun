@@ -17,6 +17,7 @@ const sections = {
         "delivered",
         "confirmed",
         "cancelled",
+        "expired",
         "return_pending",
         "returned",
         "reassigned",

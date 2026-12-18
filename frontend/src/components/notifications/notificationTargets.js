@@ -5,7 +5,7 @@ const targets = {
 
     volunteer: ({ type, about }) => {
         if (about === "donation") return "Home Pickups";
-        return ["delivery_completed", "return_confirmed"].includes(type)
+        return ["delivery_completed", "return_confirmed", "claim_expired"].includes(type)
             ? "Delivery History"
             : "Dashboard";
     },
@@ -14,13 +14,15 @@ const targets = {
         if (about === "donation") {
             return type === "donation_cancelled" ? "History" : "Collection";
         }
-        return ["delivery_completed", "pickup_cancelled"].includes(type)
+        return ["delivery_completed", "pickup_cancelled", "claim_expired"].includes(type)
             ? "History"
             : "Pickups";
     },
 
     shelter: ({ type }) =>
-        type === "pickup_cancelled" ? "My Requirements" : "Incoming Deliveries",
+        ["pickup_cancelled", "claim_expired"].includes(type)
+            ? "My Requirements"
+            : "Incoming Deliveries",
 };
 
 export const targetFor = (role, notification) =>
