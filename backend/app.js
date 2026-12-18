@@ -12,6 +12,7 @@ import profileRoutes from "./routes/profileRoutes.js";
 import inventoryRoutes from "./routes/inventoryRoutes.js";
 import requirementRoutes from "./routes/requirementRoutes.js";
 import pickupRoutes from "./routes/pickupRoutes.js";
+import donationRoutes from "./routes/donationRoutes.js";
 
 
 // ================= INITIALIZE EXPRESS =================
@@ -77,6 +78,10 @@ const requestsTable =
     process.env.REQUESTS_TABLE ||
     "BlanketRunRequests";
 
+const donationsTable =
+    process.env.DONATIONS_TABLE ||
+    "BlanketRunDonations";
+
 
 // ================= DYNAMODB TABLE VALIDATION =================
 
@@ -88,7 +93,9 @@ const tableNames = [
 
     centreEventsTable,
 
-    requestsTable
+    requestsTable,
+
+    donationsTable
 ];
 
 
@@ -247,6 +254,16 @@ app.use(
 );
 
 
+// ================= DONOR ROUTES =================
+
+app.use(
+
+    "/api/donations",
+
+    donationRoutes
+);
+
+
 // ================= COLLECTION CENTRE ROUTES =================
 
 app.use(
@@ -386,7 +403,7 @@ app.use((err, req, res, next) => {
             success: false,
 
             message:
-                "Stock, pickup or shelter requirement has changed. Please refresh and try again."
+                "Donation, inventory, pickup or shelter requirement has changed. Please refresh and try again."
         });
     }
 

@@ -2,7 +2,7 @@ import { Layers, Bell, UserCircle } from "lucide-react";
 import { Link } from "react-router-dom";
 export default function VolunteerNavbar({ go, busy }) {
     return (
-        <header className="bg-[#073e30] text-white flex items-center px-5 sm:px-10 h-20 gap-5">
+        <header className="bg-[#073e30] text-white flex h-20 shrink-0 items-center gap-5 px-5 sm:px-10">
             <Link to="/" className="flex gap-3 font-bold text-2xl">
                 <Layers size={32} />
                 Blanket Run

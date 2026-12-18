@@ -23,7 +23,7 @@ export default function VolunteerSidebar({ page, go, logout, busy }) {
     return (
         <nav
             aria-label="Volunteer"
-            className="flex lg:flex-col gap-2 p-3 lg:pt-7 lg:w-64 shrink-0 overflow-x-auto border-b lg:border-r border-stone-200"
+            className="flex shrink-0 gap-2 overflow-x-auto overflow-y-hidden border-b border-stone-200 p-3 lg:h-full lg:w-64 lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto lg:border-b-0 lg:border-r lg:pt-7"
         >
             {menu.map(([title, Icon]) => (
                 <button

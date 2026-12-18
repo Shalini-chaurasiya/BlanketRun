@@ -29,6 +29,16 @@ import MyProfile from "./pages/profile/MyProfile.jsx";
 import EditProfile from "./pages/profile/EditProfile.jsx";
 
 
+// ================= DONOR PAGES =================
+
+import DonorDashboard from "./pages/donor/DonorDashboard.jsx";
+
+
+// ================= VOLUNTEER PAGES =================
+
+import VolunteerDashboard from "./pages/volunteer/VolunteerDashboard.jsx";
+
+
 // ================= COLLECTION CENTRE PAGES =================
 
 import CentreDashboard from "./pages/center/CentreDashboard.jsx";
@@ -37,11 +47,6 @@ import CentreDashboard from "./pages/center/CentreDashboard.jsx";
 // ================= SHELTER PAGES =================
 
 import ShelterDashboard from "./pages/shelter/ShelterDashboard.jsx";
-
-
-// ================= VOLUNTEER PAGES =================
-
-import VolunteerDashboard from "./pages/volunteer/VolunteerDashboard.jsx";
 
 
 // ================= PROTECTED ROUTE =================
@@ -200,7 +205,7 @@ const App = () => {
                     path="/donor/dashboard"
                     element={
                         <ProtectedRoute allowedRoles={["donor"]}>
-                            <h1>Donor Dashboard</h1>
+                            <DonorDashboard />
                         </ProtectedRoute>
                     }
                 />

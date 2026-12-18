@@ -39,16 +39,16 @@ function Workspace({ user, logout }) {
         .sort((a, b) => Date.parse(b.updated) - Date.parse(a.updated));
 
     return (
-        <div className="min-h-screen bg-[#faf8f1] text-[#073e30]">
+        <div className="flex h-dvh flex-col overflow-hidden bg-[#faf8f1] text-[#073e30]">
             <VolunteerNavbar go={go} busy={busy} />
-            <div className="flex min-h-[calc(100vh-5rem)] flex-col lg:flex-row">
+            <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
                 <VolunteerSidebar
                     page={page}
                     go={go}
                     logout={logout}
                     busy={busy}
                 />
-                <main className="min-w-0 flex-1 space-y-6 p-5 lg:p-9">
+                <main className="min-h-0 min-w-0 flex-1 space-y-6 overflow-y-auto overscroll-y-contain p-5 lg:p-9">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <h1 className="text-3xl font-bold">
                             {dashboard ? `Welcome, ${user.name}` : page}
