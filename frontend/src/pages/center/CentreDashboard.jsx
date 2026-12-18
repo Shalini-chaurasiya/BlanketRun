@@ -84,11 +84,11 @@ export default function CentreDashboard() {
         }
     }
     return (
-        <div className="min-h-screen bg-[#faf7f1] text-[#101b19]">
+        <div className="flex h-dvh flex-col overflow-hidden bg-[#faf7f1] text-[#101b19]">
             <DashboardNavbar navigate={navigate} busy={busy} />
-            <div className="flex flex-col lg:flex-row min-h-[calc(100vh-76px)]">
+            <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
                 <Sidebar page={page} navigate={navigate} busy={busy} logout={logout} />
-                <main className="flex-1 min-w-0 w-full max-w-6xl mx-auto p-4 sm:p-8 lg:p-10 space-y-6">
+                <main className="min-h-0 min-w-0 w-full max-w-6xl flex-1 space-y-6 overflow-y-auto overscroll-y-contain p-4 sm:p-8 lg:p-10">
                     <div>
                         <h1 className="font-bold text-2xl sm:text-4xl tracking-tight break-words">
                             {overview

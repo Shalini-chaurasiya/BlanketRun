@@ -10,6 +10,7 @@ import authRoutes from "./routes/authRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import profileRoutes from "./routes/profileRoutes.js";
 import inventoryRoutes from "./routes/inventoryRoutes.js";
+import requirementRoutes from "./routes/requirementRoutes.js";
 
 
 // ================= INITIALIZE EXPRESS =================
@@ -60,6 +61,8 @@ if (process.env.JWT_SECRET.trim().length < 32) {
 
 // ================= DYNAMODB TABLE CONFIGURATION =================
 
+const usersTable = process.env.USERS_TABLE;
+
 const inventoryTable =
     process.env.INVENTORY_TABLE ||
     "BlanketRunInventory";
@@ -68,21 +71,42 @@ const centreEventsTable =
     process.env.CENTRE_EVENTS_TABLE ||
     "BlanketRunCentreEvents";
 
+const requestsTable =
+    process.env.REQUESTS_TABLE ||
+    "BlanketRunRequests";
 
-if (!inventoryTable.trim() || !centreEventsTable.trim()) {
 
-    throw new Error(
-        "Invalid inventory table configuration"
-    );
+// ================= DYNAMODB TABLE VALIDATION =================
+
+const tableNames = [
+
+    usersTable,
+
+    inventoryTable,
+
+    centreEventsTable,
+
+    requestsTable
+];
+
+
+for (const tableName of tableNames) {
+
+    if (
+        !tableName.trim() ||
+        tableName !== tableName.trim()
+    ) {
+
+        throw new Error(
+            "Invalid DynamoDB table name configuration"
+        );
+    }
 }
 
-if (
-    new Set([
-        process.env.USERS_TABLE,
-        inventoryTable,
-        centreEventsTable
-    ]).size !== 3
-) {
+
+// Ensure all table names are different
+
+if (new Set(tableNames).size !== tableNames.length) {
 
     throw new Error(
         "DynamoDB table names must be different"
@@ -149,16 +173,24 @@ app.use(
         origin: frontendOrigin,
 
         methods: [
+
             "GET",
+
             "POST",
+
             "PUT",
+
             "PATCH",
+
             "DELETE",
+
             "OPTIONS"
         ],
 
         allowedHeaders: [
+
             "Content-Type",
+
             "Authorization"
         ]
     })
@@ -194,7 +226,9 @@ app.get("/api/health", (req, res) => {
 // ================= AUTHENTICATION ROUTES =================
 
 app.use(
+
     "/api/auth",
+
     authRoutes
 );
 
@@ -202,7 +236,9 @@ app.use(
 // ================= PROFILE ROUTES =================
 
 app.use(
+
     "/api/users",
+
     profileRoutes
 );
 
@@ -210,16 +246,30 @@ app.use(
 // ================= USER ROUTES =================
 
 app.use(
+
     "/api/users",
+
     userRoutes
 );
 
 
-// ================= INVENTORY ROUTES =================
+// ================= COLLECTION CENTRE ROUTES =================
 
 app.use(
+
     "/api/inventory",
+
     inventoryRoutes
+);
+
+
+// ================= SHELTER REQUIREMENT ROUTES =================
+
+app.use(
+
+    "/api/requests",
+
+    requirementRoutes
 );
 
 
@@ -246,7 +296,7 @@ app.use((err, req, res, next) => {
     }
 
 
-    // Invalid JSON
+    // ================= INVALID JSON =================
 
     if (err.type === "entity.parse.failed") {
 
@@ -259,7 +309,7 @@ app.use((err, req, res, next) => {
     }
 
 
-    // Request body too large
+    // ================= REQUEST BODY TOO LARGE =================
 
     if (err.type === "entity.too.large") {
 
@@ -272,12 +322,14 @@ app.use((err, req, res, next) => {
     }
 
 
-    // DynamoDB table not found
+    // ================= DYNAMODB RESOURCE NOT FOUND =================
 
     if (err.name === "ResourceNotFoundException") {
 
         console.error(
+
             "DynamoDB resource not found:",
+
             err.message
         );
 
@@ -290,7 +342,7 @@ app.use((err, req, res, next) => {
     }
 
 
-    // DynamoDB conditional write conflict
+    // ================= DYNAMODB WRITE CONFLICT =================
 
     if (err.name === "ConditionalCheckFailedException") {
 
@@ -298,15 +350,18 @@ app.use((err, req, res, next) => {
 
             success: false,
 
-            message: "Data has changed. Please refresh and try again."
+            message:
+                "Data has changed. Please refresh and try again."
         });
     }
 
 
-    // Internal server error
+    // ================= INTERNAL SERVER ERROR =================
 
     console.error(
+
         "Server error:",
+
         err.message
     );
 

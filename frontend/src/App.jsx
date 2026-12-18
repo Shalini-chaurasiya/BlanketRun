@@ -34,6 +34,11 @@ import EditProfile from "./pages/profile/EditProfile.jsx";
 import CentreDashboard from "./pages/center/CentreDashboard.jsx";
 
 
+// ================= SHELTER PAGES =================
+
+import ShelterDashboard from "./pages/shelter/ShelterDashboard.jsx";
+
+
 // ================= PROTECTED ROUTE =================
 
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
@@ -228,7 +233,7 @@ const App = () => {
                     path="/shelter/dashboard"
                     element={
                         <ProtectedRoute allowedRoles={["shelter"]}>
-                            <h1>Shelter Dashboard</h1>
+                            <ShelterDashboard />
                         </ProtectedRoute>
                     }
                 />

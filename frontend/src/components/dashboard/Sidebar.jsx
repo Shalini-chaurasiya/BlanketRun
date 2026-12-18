@@ -25,7 +25,7 @@ export default function Sidebar({ page, navigate, busy, logout }) {
     return (
         <nav
             aria-label="Collection centre"
-            className="flex lg:flex-col gap-2 px-3 py-3 lg:py-8 lg:w-60 shrink-0 border-b lg:border-r border-stone-200 overflow-x-auto"
+            className="collection-centre-sidebar flex shrink-0 gap-2 overflow-x-auto overflow-y-hidden border-b border-stone-200 px-3 py-3 lg:h-full lg:w-60 lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto lg:border-b-0 lg:border-r lg:py-8"
         >
             <Link className="flex items-center gap-3 p-3 font-semibold" to="/">
                 <House size={20} />

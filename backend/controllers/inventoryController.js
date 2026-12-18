@@ -19,6 +19,10 @@ const EVENTS_TABLE =
     process.env.CENTRE_EVENTS_TABLE ||
     "BlanketRunCentreEvents";
 
+const REQUESTS_TABLE =
+    process.env.REQUESTS_TABLE ||
+    "BlanketRunRequests";
+
 
 // ================= VALID ITEM TYPES =================
 
@@ -59,13 +63,14 @@ const sendError = (res, status, message) => {
 
 // ================= VALIDATION HELPERS =================
 
-const validate = (condition, message) => {
+const validate = (condition, message, httpStatus = 400) => {
 
     if (!condition) {
 
         const error = new Error(message);
 
         error.invalid = true;
+        error.httpStatus = httpStatus;
 
         throw error;
     }
@@ -119,6 +124,195 @@ const resolveItem = (itemType, itemName) => {
     return {
         itemType: customType,
         itemName: name
+    };
+};
+
+
+const buildRequirementUpdate = async (
+    record,
+    status,
+    body,
+    now,
+    centreName
+) => {
+    const transitions = {
+        Outgoing: {
+            from: "Reserved",
+            to: "In Transit",
+            timestamp: "pickedUpAt"
+        },
+        Delivered: {
+            from: "In Transit",
+            to: "Delivered",
+            timestamp: "deliveredAt"
+        },
+        Released: {
+            from: "Reserved",
+            to: "Cancelled",
+            timestamp: "cancelledAt"
+        }
+    };
+
+    if (status === "Reserved") {
+        validate(
+            typeof body.shelterRequestId === "string" &&
+            /^[a-zA-Z0-9_-]{8,80}$/.test(body.shelterRequestId),
+            "Select a shelter requirement"
+        );
+
+        record.shelterRequestId = body.shelterRequestId;
+    } else if (!record.shelterRequestId || !transitions[status]) {
+        return null;
+    }
+
+    const result = await docClient.send(
+        new GetCommand({
+            TableName: REQUESTS_TABLE,
+            Key: {
+                requestId: record.shelterRequestId
+            },
+            ConsistentRead: true
+        })
+    );
+
+    const request = result.Item;
+
+    validate(
+        Boolean(request),
+        "Shelter requirement not found",
+        404
+    );
+
+    const reservedQuantity = request.reservedQuantity ?? 0;
+    const receivedQuantity = request.receivedQuantity ?? 0;
+    const deliveries = request.deliveries || [];
+    let updatedDeliveries;
+    let nextReservedQuantity = reservedQuantity;
+
+    validate(
+        typeof request.shelterId === "string" &&
+        Number.isSafeInteger(request.version) &&
+        Number.isSafeInteger(request.requiredQuantity) &&
+        Number.isSafeInteger(receivedQuantity) &&
+        Number.isSafeInteger(reservedQuantity) &&
+        Array.isArray(deliveries),
+        "Shelter requirement data is invalid",
+        409
+    );
+
+    if (status === "Reserved") {
+        const remainingQuantity = Math.max(
+            0,
+            request.requiredQuantity - receivedQuantity - reservedQuantity
+        );
+
+        validate(
+            !request.cancelled,
+            "Shelter requirement is cancelled",
+            409
+        );
+
+        validate(
+            request.itemType === record.itemType,
+            "Pickup item does not match the shelter requirement",
+            409
+        );
+
+        validate(
+            record.quantity <= remainingQuantity,
+            "Requested quantity is no longer available",
+            409
+        );
+
+        const delivery = {
+            deliveryId: record.id,
+            centreName,
+            volunteerName: record.volunteer,
+            itemType: record.itemType,
+            quantity: record.quantity,
+            status: "Reserved",
+            createdAt: now
+        };
+
+        record.shelterName = request.shelterName;
+        updatedDeliveries = [...deliveries, delivery];
+        nextReservedQuantity += record.quantity;
+    } else {
+        const transition = transitions[status];
+        const deliveryIndex = deliveries.findIndex(
+            (item) => item.deliveryId === record.id
+        );
+        const delivery = deliveries[deliveryIndex];
+
+        validate(
+            delivery && delivery.status === transition.from,
+            "Shelter delivery has changed. Refresh and try again.",
+            409
+        );
+
+        if (status === "Released") {
+            validate(
+                reservedQuantity >= record.quantity,
+                "Shelter reservation quantity mismatch",
+                409
+            );
+
+            nextReservedQuantity -= record.quantity;
+        }
+
+        updatedDeliveries = [...deliveries];
+        updatedDeliveries[deliveryIndex] = {
+            ...delivery,
+            status: transition.to,
+            [transition.timestamp]: now
+        };
+    }
+
+    const remainingQuantity = Math.max(
+        0,
+        request.requiredQuantity - receivedQuantity - nextReservedQuantity
+    );
+    const openState =
+        !request.cancelled && remainingQuantity > 0
+            ? "OPEN"
+            : "CLOSED";
+
+    return {
+        Update: {
+            TableName: REQUESTS_TABLE,
+            Key: {
+                requestId: request.requestId
+            },
+            UpdateExpression:
+                "SET #deliveries = :deliveries, #reserved = :newReserved, #version = :newVersion, #updatedAt = :now, #openState = :openState",
+            ConditionExpression:
+                "attribute_exists(#requestId) AND #shelterId = :shelterId AND #version = :oldVersion AND #reserved = :oldReserved AND #received = :oldReceived AND #required = :required AND #cancelled = :cancelled",
+            ExpressionAttributeNames: {
+                "#requestId": "requestId",
+                "#shelterId": "shelterId",
+                "#deliveries": "deliveries",
+                "#reserved": "reservedQuantity",
+                "#version": "version",
+                "#updatedAt": "updatedAt",
+                "#openState": "openState",
+                "#received": "receivedQuantity",
+                "#required": "requiredQuantity",
+                "#cancelled": "cancelled"
+            },
+            ExpressionAttributeValues: {
+                ":shelterId": request.shelterId,
+                ":deliveries": updatedDeliveries,
+                ":newReserved": nextReservedQuantity,
+                ":oldReserved": reservedQuantity,
+                ":oldReceived": receivedQuantity,
+                ":required": request.requiredQuantity,
+                ":oldVersion": request.version,
+                ":newVersion": request.version + 1,
+                ":cancelled": Boolean(request.cancelled),
+                ":now": now,
+                ":openState": openState
+            }
+        }
     };
 };
 
@@ -354,6 +548,8 @@ const inventoryOperation = (status) => {
             Received: "Expected",
 
             Outgoing: "Reserved",
+
+            Delivered: "Outgoing",
 
             Released: "Reserved"
 
@@ -681,6 +877,21 @@ const inventoryOperation = (status) => {
 
             const transactions = [eventTransaction];
 
+            const requirementTransaction =
+                await buildRequirementUpdate(
+                    record,
+                    status,
+                    body,
+                    now,
+                    req.user.profile?.centreName ||
+                    req.user.name ||
+                    "Collection Centre"
+                );
+
+            if (requirementTransaction) {
+                transactions.push(requirementTransaction);
+            }
+
 
             // ================= INVENTORY TRANSACTION =================
 
@@ -808,7 +1019,7 @@ const inventoryOperation = (status) => {
 
                 return sendError(
                     res,
-                    400,
+                    error.httpStatus || 400,
                     error.message
                 );
             }
@@ -901,3 +1112,8 @@ export const confirmHandover =
 
 export const cancelPickup =
     inventoryOperation("Released");
+
+// Mark an assigned delivery as received by its shelter
+
+export const markDelivered =
+    inventoryOperation("Delivered");

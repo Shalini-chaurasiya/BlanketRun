@@ -3,7 +3,7 @@ import { Layers, Bell } from "lucide-react";
 
 export default function DashboardNavbar({ navigate, busy }) {
     return (
-        <header className="bg-[#073e30] text-white flex items-center justify-between gap-4 px-5 sm:px-10 h-[76px]">
+        <header className="bg-[#073e30] text-white flex h-[76px] shrink-0 items-center justify-between gap-4 px-5 sm:px-10">
             <Link to="/" className="flex items-center gap-3 text-2xl font-bold tracking-tight">
                 <Layers size={34} />
                 Blanket Run

@@ -16,7 +16,9 @@ import {
 
     confirmHandover,
 
-    cancelPickup
+    cancelPickup,
+
+    markDelivered
 
 } from "../controllers/inventoryController.js";
 
@@ -107,6 +109,13 @@ router.post(
 router.post(
     "/pickups/:id/handover",
     confirmHandover
+);
+
+// ================= MARK SHELTER DELIVERY COMPLETE =================
+
+router.post(
+    "/pickups/:id/delivered",
+    markDelivered
 );
 
 

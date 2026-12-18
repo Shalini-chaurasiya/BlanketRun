@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Check, ArrowLeft } from "lucide-react";
-import { getItemLabel } from "../../hooks/useInventory.js";
+import { getItemLabel, labels } from "../../hooks/useInventory.js";
 
 const field =
     "mt-2 block w-full rounded-lg border border-stone-300 bg-white px-3 py-3 font-normal focus:outline-emerald-800";
@@ -17,9 +17,18 @@ export default function StockForm({ form, items, save, close, busy }) {
     const request = useRef(null);
     const [selectedItemType, setSelectedItemType] = useState(form.itemType || "");
     const [customItemName, setCustomItemName] = useState("");
+    const [selectedShelterRequestId, setSelectedShelterRequestId] = useState("");
     const receipt = kind === "walk" || kind === "receive";
     const selectedItem = items.find(
         (item) => item.itemType === selectedItemType
+    );
+    const availableRequirements = (form.requirements || []).filter(
+        (requirement) =>
+            !selectedItemType || requirement.itemType === selectedItemType
+    );
+    const selectedRequirement = availableRequirements.find(
+        (requirement) =>
+            requirement.requestId === selectedShelterRequestId
     );
 
     function submit(e) {
@@ -88,7 +97,10 @@ export default function StockForm({ form, items, save, close, busy }) {
                                 name="itemType"
                                 className={field}
                                     value={selectedItemType}
-                                    onChange={(event) => setSelectedItemType(event.target.value)}
+                                    onChange={(event) => {
+                                        setSelectedItemType(event.target.value);
+                                        setSelectedShelterRequestId("");
+                                    }}
                                 required
                             >
                                 <option value="" disabled>
@@ -148,15 +160,52 @@ export default function StockForm({ form, items, save, close, busy }) {
                         </>
                     )}
                     {kind === "reserve" && (
-                        <label>
-                            Volunteer name
-                            <input
-                                required
-                                name="volunteer"
-                                maxLength={100}
-                                className={field}
-                            />
-                        </label>
+                        <>
+                            <label>
+                                Shelter requirement
+                                <select
+                                    name="shelterRequestId"
+                                    className={field}
+                                    required
+                                    value={selectedShelterRequestId}
+                                    onChange={(event) =>
+                                        setSelectedShelterRequestId(
+                                            event.target.value,
+                                        )
+                                    }
+                                >
+                                    <option value="" disabled>
+                                        Choose an open requirement
+                                    </option>
+                                    {availableRequirements.map((requirement) => (
+                                        <option
+                                            key={requirement.requestId}
+                                            value={requirement.requestId}
+                                        >
+                                            {requirement.shelterName} ·{" "}
+                                            {labels[requirement.itemType] ||
+                                                requirement.itemType} ·{" "}
+                                            {requirement.remainingQuantity} needed ·{" "}
+                                            due {requirement.requiredBy}
+                                        </option>
+                                    ))}
+                                </select>
+                                {!availableRequirements.length && (
+                                    <span className="mt-1 block text-sm text-stone-600">
+                                        No open requirement matches this item.
+                                    </span>
+                                )}
+                            </label>
+                            <label>
+                                Volunteer name
+                                <input
+                                    required
+                                    name="volunteer"
+                                    maxLength={100}
+                                    className={field}
+                                />
+                            </label>
+                        </>
                     )}
                     {receipt && (
                         <label>
@@ -197,7 +246,11 @@ export default function StockForm({ form, items, save, close, busy }) {
                                 type="number"
                                 name="quantity"
                                 min="1"
-                                max="99999"
+                                max={
+                                    kind === "reserve" && selectedRequirement
+                                        ? selectedRequirement.remainingQuantity
+                                        : 99999
+                                }
                                 required
                                 defaultValue={row?.expected}
                             />

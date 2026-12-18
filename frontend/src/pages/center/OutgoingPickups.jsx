@@ -1,13 +1,43 @@
+import { useState } from "react";
+import API from "../../services/api.js";
 import { action, panel, linkButton } from "../../components/dashboard/dashboardStyles.js";
 import { getItemLabel } from "../../hooks/useInventory.js";
+
 export default function OutgoingPickups({ records, setForm, busy, save }) {
     const pickups = records.filter((d) => d.status === "Reserved");
+    const inTransit = records.filter((d) => d.status === "Outgoing");
+    const [loadingRequirements, setLoadingRequirements] = useState(false);
+    const [requirementsError, setRequirementsError] = useState("");
+
+    async function reservePickup() {
+        setLoadingRequirements(true);
+        setRequirementsError("");
+        try {
+            const { data } = await API.get("/requests/open");
+            setForm({
+                kind: "reserve",
+                requirements: data.requests || [],
+            });
+        } catch (error) {
+            setRequirementsError(
+                error.response?.data?.message ||
+                    "Unable to load open shelter requirements.",
+            );
+        } finally {
+            setLoadingRequirements(false);
+        }
+    }
 
     return (
         <>
-            <button className={action} onClick={() => setForm({ kind: "reserve" })}>
-                Reserve pickup
+            <button
+                className={action}
+                onClick={reservePickup}
+                disabled={busy || loadingRequirements}
+            >
+                {loadingRequirements ? "Loading requirements…" : "Reserve pickup"}
             </button>
+            {requirementsError && <p role="alert">{requirementsError}</p>}
             {!pickups.length && <p>No pickups are ready.</p>}
             {pickups.map((d) => (
                 <section className={panel} key={d.id}>
@@ -16,6 +46,10 @@ export default function OutgoingPickups({ records, setForm, busy, save }) {
                     </h2>
                     <p className="my-5">
                         {d.volunteer} · {getItemLabel(d.itemType, d.itemName)} × {d.quantity}
+                    </p>
+                    <p className="mb-5">
+                        Delivering to {d.shelterName || "Shelter"} ·{" "}
+                        {d.shelterRequestId}
                     </p>
                     <div className="flex gap-5 flex-wrap">
                         {["handover", "cancel"].map((op) => (
@@ -38,6 +72,33 @@ export default function OutgoingPickups({ records, setForm, busy, save }) {
                             </button>
                         ))}
                     </div>
+                </section>
+            ))}
+            {!inTransit.length && <p>No deliveries are in transit.</p>}
+            {inTransit.map((d) => (
+                <section className={panel} key={d.id}>
+                    <h2 className="text-xl font-bold rounded-xl bg-[#e6f1da] p-4">
+                        Delivery {d.id.slice(0, 8)} · In Transit
+                    </h2>
+                    <p className="my-5">
+                        {getItemLabel(d.itemType, d.itemName)} × {d.quantity} ·{" "}
+                        {d.shelterName || "Shelter"}
+                    </p>
+                    <button
+                        disabled={busy}
+                        className={action}
+                        onClick={() => {
+                            if (
+                                window.confirm(
+                                    "Confirm this shipment was delivered to the shelter?",
+                                )
+                            ) {
+                                save("/pickups/" + d.id + "/delivered", {});
+                            }
+                        }}
+                    >
+                        Mark Delivered
+                    </button>
                 </section>
             ))}
         </>
