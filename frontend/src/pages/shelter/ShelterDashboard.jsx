@@ -4,6 +4,8 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import useRequirements from "../../hooks/useRequirements.js";
 import useLiveRefresh from "../../hooks/useLiveRefresh.js";
 import NotificationPanel from "../../components/notifications/NotificationPanel.jsx";
+import AppShell from "../../components/ui/AppShell.jsx";
+import PageHeader from "../../components/ui/PageHeader.jsx";
 import ShelterNavbar from "../../components/shelter/ShelterNavbar.jsx";
 import ShelterSidebar from "../../components/shelter/ShelterSidebar.jsx";
 import RequirementCard from "../../components/shelter/RequirementCard.jsx";
@@ -12,6 +14,39 @@ import RequirementForm from "./RequirementForm.jsx";
 import IncomingDeliveries from "./IncomingDeliveries.jsx";
 import DeliveryHistory from "./DeliveryHistory.jsx";
 import ShelterNotifications from "./ShelterNotifications.jsx";
+
+// What each page is called and what it is for.
+const headings = {
+    Dashboard: {
+        description:
+            "What you asked for, what is on the way and what has arrived. Cancelled needs are left out.",
+    },
+    "My Requirements": {
+        title: "My requirements",
+        description: "Everything you have asked for, including cancelled needs.",
+    },
+    "Create Requirement": {
+        title: "Create requirement",
+        description: "Volunteers see it as soon as a centre has the items.",
+    },
+    "Edit Remaining Need": {
+        title: "Edit remaining need",
+        description:
+            "If your need changes, volunteers already on the way are told.",
+    },
+    "Incoming Deliveries": {
+        title: "Incoming deliveries",
+        description: "Count each delivery when it arrives, then confirm it.",
+    },
+    "Delivery History": {
+        title: "Delivery history",
+        description: "Deliveries you have confirmed.",
+    },
+    Notifications: {
+        title: "Notifications",
+        description: "Changes to your needs and deliveries.",
+    },
+};
 
 export default function ShelterDashboard() {
     const { user, logout } = useAuth();
@@ -107,32 +142,28 @@ function Workspace({ user, logout }) {
                 );
         }
     }
+    const showRefresh =
+        (!page.includes("Requirement") && !id) ||
+        Boolean(error) ||
+        page === "My Requirements";
+
     return (
-        <div className="flex h-dvh flex-col overflow-hidden bg-[#faf7f1] text-[#10241e]">
-            <ShelterNavbar go={go} busy={busy} />
-            <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-                <ShelterSidebar page={page} logout={logout} go={go} busy={busy} />
-                <main className="min-h-0 min-w-0 w-full max-w-6xl flex-1 space-y-6 overflow-y-auto overscroll-y-contain p-4 sm:p-8">
-                    <div className="flex items-center justify-between gap-3">
-                        <h1 className="text-2xl sm:text-4xl font-bold tracking-tight">
-                            {page === "Dashboard" ? "Shelter Dashboard" : page}
-                        </h1>
-                        {((!page.includes("Requirement") && !id) ||
-                            error ||
-                            page === "My Requirements") && (
-                            <button
-                                className="underline"
-                                disabled={busy || loading}
-                                onClick={refresh}
-                            >
-                                Refresh
-                            </button>
-                        )}
-                    </div>
-                    <p className="font-medium">
-                        {user.profile?.shelterName || user.name}{" "}
-                        {page === "Dashboard" && " · Needs overview (excluding cancellations)"}
-                    </p>
+        <AppShell
+            bar={<ShelterNavbar go={go} busy={busy} />}
+            nav={<ShelterSidebar page={page} logout={logout} go={go} busy={busy} />}
+        >
+            <PageHeader
+                title={
+                    page === "Dashboard"
+                        ? user.profile?.shelterName || user.name
+                        : headings[page].title
+                }
+                description={headings[page].description}
+                source={requests}
+                live={!loading && !error}
+                onRefresh={showRefresh ? refresh : undefined}
+                refreshDisabled={busy || loading}
+            />
                     {requests.some((r) => r.excessQuantity > 0) && (
                         <button
                             className="rounded-xl bg-amber-100 p-3"
@@ -142,8 +173,6 @@ function Workspace({ user, logout }) {
                         </button>
                     )}
                     {content()}
-                </main>
-            </div>
-        </div>
+        </AppShell>
     );
 }

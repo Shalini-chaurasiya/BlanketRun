@@ -1,51 +1,52 @@
 import {
-    House,
+    Bell,
     ClipboardList,
+    History,
+    House,
+    LayoutDashboard,
     Package,
     Truck,
-    History,
-    Bell,
-    User,
-    LogOut,
 } from "lucide-react";
-import { Link } from "react-router-dom";
-const menu = [
-    ["Dashboard", House],
-    ["Available Pickups", ClipboardList],
-    ["Home Pickups", House],
-    ["My Pickups", Package],
-    ["Active Deliveries", Truck],
-    ["Delivery History", History],
-    ["Notifications", Bell],
+import RoleNav from "../ui/RoleNav.jsx";
+
+// `page` is the value the hooks and notifications use. Do not rename it.
+const groups = [
+    [
+        { page: "Dashboard", label: "Dashboard", icon: LayoutDashboard },
+        {
+            page: "Available Pickups",
+            label: "Available pickups",
+            short: "Available",
+            icon: ClipboardList,
+        },
+        { page: "Home Pickups", label: "Home pickups", icon: House },
+        { page: "My Pickups", label: "My pickups", icon: Package },
+        {
+            page: "Active Deliveries",
+            label: "Active deliveries",
+            short: "In transit",
+            icon: Truck,
+        },
+    ],
+    [
+        { page: "Delivery History", label: "Delivery history", icon: History },
+        { page: "Notifications", label: "Notifications", icon: Bell },
+    ],
 ];
+
+const tabs = ["Dashboard", "Available Pickups", "My Pickups", "Active Deliveries"];
+
 export default function VolunteerSidebar({ page, go, logout, busy }) {
-    const style =
-        "flex items-center gap-3 p-3 font-medium whitespace-nowrap rounded-xl hover:bg-[#e9f3df]";
     return (
-        <nav
-            aria-label="Volunteer"
-            className="flex shrink-0 gap-2 overflow-x-auto overflow-y-hidden border-b border-stone-200 p-3 lg:h-full lg:w-64 lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto lg:border-b-0 lg:border-r lg:pt-7"
-        >
-            {menu.map(([title, Icon]) => (
-                <button
-                    key={title}
-                    disabled={busy}
-                    aria-pressed={page === title}
-                    onClick={() => go(title)}
-                    className={style + (page === title ? " bg-[#d7ebc6]" : "")}
-                >
-                    <Icon size={20} />
-                    {title}
-                </button>
-            ))}
-            <Link className={style + " lg:mt-auto"} to="/profile">
-                <User />
-                My Profile
-            </Link>
-            <button className={style} disabled={busy} onClick={logout}>
-                <LogOut />
-                Logout
-            </button>
-        </nav>
+        <RoleNav
+            label="Volunteer"
+            groups={groups}
+            tabs={tabs}
+            page={page}
+            go={go}
+            busy={busy}
+            logout={logout}
+            logoutDisabled={busy}
+        />
     );
 }

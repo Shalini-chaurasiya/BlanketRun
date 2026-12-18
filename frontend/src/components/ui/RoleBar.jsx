@@ -15,11 +15,11 @@ export default function RoleBar({ role, go, busy }) {
             <div className="flex min-w-0 flex-col sm:flex-row sm:items-center sm:gap-4">
                 <Link
                     to="/"
-                    className="flex min-h-9 items-center rounded-control sm:min-h-11"
+                    className="flex min-h-11 items-center rounded-control"
                 >
                     <Logo light />
                 </Link>
-                <span className="-mt-1 truncate text-xs text-pine-tint sm:mt-0 sm:border-l sm:border-paper/30 sm:pl-4 sm:text-sm">
+                <span className="-mt-2 truncate text-xs text-pine-tint sm:mt-0 sm:border-l sm:border-paper/30 sm:pl-4 sm:text-sm">
                     {city ? `${role}, ${city}` : role}
                 </span>
             </div>

@@ -10,6 +10,8 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import useDonations from "../../hooks/useDonations.js";
 import useLiveRefresh from "../../hooks/useLiveRefresh.js";
 import NotificationPanel from "../../components/notifications/NotificationPanel.jsx";
+import AppShell from "../../components/ui/AppShell.jsx";
+import PageHeader from "../../components/ui/PageHeader.jsx";
 import DonorNavbar from "../../components/donor/DonorNavbar.jsx";
 import DonorSidebar from "../../components/donor/DonorSidebar.jsx";
 import DonationList from "../../components/donor/DonationList.jsx";
@@ -43,11 +45,36 @@ function Workspace({ user, logout }) {
         sync,
     } = useDonations();
     useLiveRefresh(sync, { paused: busy });
-    const titles = {
-        Dashboard: "Donor dashboard",
-        "Donate Items": "Choose a donation mode",
-        Schedule: choice?.mode === "Home pickup" ? "Request home pickup" : "Schedule drop-off"
+    const headings = {
+        Dashboard: [
+            `Welcome, ${user.name}`,
+            "Your upcoming donations are listed below.",
+        ],
+        "Donate Items": [
+            "Choose a donation mode",
+            "Bring items to a centre, or ask a volunteer to collect them.",
+        ],
+        "Collection Centres": [
+            "Collection centres",
+            "Where you can drop off blankets and woollens.",
+        ],
+        Schedule: [
+            choice?.mode === "Home pickup"
+                ? "Request home pickup"
+                : "Schedule drop-off",
+            "Tell the centre what is coming and when.",
+        ],
+        "My Donations": [
+            "My donations",
+            "Donations you have scheduled but not handed over yet.",
+        ],
+        "Donation History": [
+            "Donation history",
+            "Donations that are completed or cancelled.",
+        ],
+        Notifications: ["Notifications", "Changes to your donations."],
     };
+    const [title, description] = headings[page];
 
     function content() {
         switch (page) {
@@ -88,7 +115,6 @@ function Workspace({ user, logout }) {
                 return <NotificationPanel go={go} />;
             default: return (
                 <>
-                    <p>Welcome, {user.name}. Your upcoming donations are listed below.</p>
                     <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
                         {[
                             {
@@ -151,26 +177,25 @@ function Workspace({ user, logout }) {
     }
 
     return (
-        <div className="min-h-screen bg-[#faf8f1] text-[#073e30]">
-            <DonorNavbar go={go} busy={busy} />
-            <div className="flex flex-col lg:flex-row min-h-[calc(100vh-5rem)]">
+        <AppShell
+            bar={<DonorNavbar go={go} busy={busy} />}
+            nav={
                 <DonorSidebar
                     page={page === "Schedule" ? "Donate Items" : page}
                     go={go}
                     logout={logout}
                     busy={busy}
                 />
-                <main className="flex-1 min-w-0 p-5 lg:p-9 space-y-5 max-w-5xl mx-auto w-full">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <h1 className="text-3xl font-bold">{titles[page] || page}</h1>
-                        <button
-                            className="underline"
-                            disabled={loading || centresLoading || busy}
-                            onClick={refresh}
-                        >
-                            Refresh
-                        </button>
-                    </div>
+            }
+        >
+            <PageHeader
+                title={title}
+                description={description}
+                source={rows}
+                live={!loading && !error}
+                onRefresh={refresh}
+                refreshDisabled={loading || centresLoading || busy}
+            />
                     {error && (
                         <p role="alert" className={panel}>
                             {error}
@@ -184,8 +209,6 @@ function Workspace({ user, logout }) {
                     ) : (
                         content()
                     )}
-                </main>
-            </div>
-        </div>
+        </AppShell>
     );
 }

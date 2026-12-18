@@ -12,7 +12,41 @@ import StockForm from "./StockForm.jsx";
 import { linkButton } from "../../components/dashboard/dashboardStyles.js";
 import useInventory from "../../hooks/useInventory.js";
 import useLiveRefresh from "../../hooks/useLiveRefresh.js";
+import AppShell from "../../components/ui/AppShell.jsx";
+import PageHeader from "../../components/ui/PageHeader.jsx";
 import NotificationPanel from "../../components/notifications/NotificationPanel.jsx";
+
+// What each page is called and what it is for.
+const headings = {
+    Collection: {
+        description: "Stock and incoming donations at this collection centre.",
+    },
+    Donations: {
+        title: "Incoming donations",
+        description: "Donations that are expected but not counted in yet.",
+    },
+    Inventory: {
+        title: "Inventory",
+        description: "What is on the shelf, and how much of it is promised.",
+    },
+    "Add Donation": {
+        title: "Add donation",
+        description: "Count in items that someone brought to the centre.",
+    },
+    Pickups: {
+        title: "Outgoing pickups",
+        description: "Items leaving the centre for a shelter, and returns.",
+    },
+    History: {
+        title: "Centre history",
+        description: "Every change to this centre’s stock.",
+    },
+    Notifications: {
+        title: "Notifications",
+        description: "Changes to your donations, pickups and stock.",
+    },
+};
+
 export default function CentreDashboard() {
     const { user, logout } = useAuth();
     const centre = user?.profile?.centreName || user?.name || "Collection Centre";
@@ -90,43 +124,25 @@ export default function CentreDashboard() {
         }
     }
     return (
-        <div className="flex h-dvh flex-col overflow-hidden bg-[#faf7f1] text-[#101b19]">
-            <DashboardNavbar navigate={navigate} busy={busy} />
-            <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        <AppShell
+            bar={<DashboardNavbar navigate={navigate} busy={busy} />}
+            nav={
                 <Sidebar page={page} navigate={navigate} busy={busy} logout={logout} />
-                <main className="min-h-0 min-w-0 w-full max-w-6xl flex-1 space-y-6 overflow-y-auto overscroll-y-contain p-4 sm:p-8 lg:p-10">
-                    <div>
-                        <h1 className="font-bold text-2xl sm:text-4xl tracking-tight break-words">
-                            {overview
-                                ? "Collection Centre Dashboard: " + centre
-                                : {
-                                      Donations: "Incoming Donations",
-                                      Pickups: "Outgoing Pickups",
-                                      History: "Centre History",
-                                  }[page] || page}
-                        </h1>
-                        {overview && (
-                            <p className="mt-2">
-                                Manage stock and incoming donations for this collection centre.
-                            </p>
-                        )}
-                        {!form && (
-                            <button
-                                className={linkButton + " mt-3 text-sm"}
-                                disabled={busy}
-                                onClick={reload}
-                            >
-                                Refresh
-                            </button>
-                        )}
-                    </div>
+            }
+        >
+            <PageHeader
+                title={overview ? centre : headings[page].title}
+                description={headings[page].description}
+                source={records}
+                live={!loading && !error}
+                onRefresh={form ? undefined : reload}
+                refreshDisabled={busy}
+            />
 
                     {!form && !loading && !error && (overview || page === "Inventory") && (
                         <StockSummary centre={centre} stock={stock} />
                     )}
                     {renderPanel()}
-                </main>
-            </div>
-        </div>
+        </AppShell>
     );
 }

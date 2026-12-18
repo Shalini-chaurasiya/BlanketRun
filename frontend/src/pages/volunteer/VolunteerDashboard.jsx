@@ -8,6 +8,8 @@ import VolunteerSidebar from "../../components/volunteer/VolunteerSidebar.jsx";
 import PickupCard from "../../components/volunteer/PickupCard.jsx";
 import HomePickupBoard from "../../components/volunteer/HomePickupBoard.jsx";
 import { panel } from "../../components/dashboard/dashboardStyles.js";
+import AppShell from "../../components/ui/AppShell.jsx";
+import PageHeader from "../../components/ui/PageHeader.jsx";
 
 const sections = {
     "Available Pickups": ["available"],
@@ -21,6 +23,37 @@ const sections = {
         "returned",
         "reassigned",
     ],
+};
+
+// What each page is called and what it is for.
+const headings = {
+    Dashboard: {
+        description: "Pick up from a centre, deliver to a shelter.",
+    },
+    "Available Pickups": {
+        title: "Available pickups",
+        description: "Shelter needs that a centre can fill right now.",
+    },
+    "Home Pickups": {
+        title: "Home pickups",
+        description: "Donations to collect from homes and bring to a centre.",
+    },
+    "My Pickups": {
+        title: "My pickups",
+        description: "Claimed by you and waiting at the centre.",
+    },
+    "Active Deliveries": {
+        title: "Active deliveries",
+        description: "In your vehicle, on the way to a shelter.",
+    },
+    "Delivery History": {
+        title: "Delivery history",
+        description: "Delivered, returned and cancelled pickups.",
+    },
+    Notifications: {
+        title: "Notifications",
+        description: "Changes to your pickups and deliveries.",
+    },
 };
 
 // New shelter needs and home pickups are open to every volunteer, so nobody
@@ -67,28 +100,25 @@ function Workspace({ user, logout }) {
     const requirementChanges = rows.filter((row) => row.needsReview);
 
     return (
-        <div className="flex h-dvh flex-col overflow-hidden bg-[#faf8f1] text-[#073e30]">
-            <VolunteerNavbar go={go} busy={busy} />
-            <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        <AppShell
+            bar={<VolunteerNavbar go={go} busy={busy} />}
+            nav={
                 <VolunteerSidebar
                     page={page}
                     go={go}
                     logout={logout}
                     busy={pageBusy}
                 />
-                <main className="min-h-0 min-w-0 flex-1 space-y-6 overflow-y-auto overscroll-y-contain p-5 lg:p-9">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <h1 className="text-3xl font-bold">
-                            {dashboard ? `Welcome, ${user.name}` : page}
-                        </h1>
-                        <button
-                            className="underline"
-                            onClick={pageRefresh}
-                            disabled={pageLoading || pageBusy}
-                        >
-                            Refresh
-                        </button>
-                    </div>
+            }
+        >
+            <PageHeader
+                title={dashboard ? `Welcome, ${user.name}` : headings[page].title}
+                description={headings[page].description}
+                source={isHomePickupPage ? homePickups.rows : rows}
+                live={!pageLoading && !pageError}
+                onRefresh={pageRefresh}
+                refreshDisabled={pageLoading || pageBusy}
+            />
 
                     {pageError ? (
                         <p role="alert" className={panel}>
@@ -208,8 +238,6 @@ function Workspace({ user, logout }) {
                             )}
                         </>
                     )}
-                </main>
-            </div>
-        </div>
+        </AppShell>
     );
 }
