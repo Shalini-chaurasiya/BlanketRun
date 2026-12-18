@@ -1,24 +1,133 @@
 @import "tailwindcss";
 
 
+/* ================= DESIGN TOKENS ================= */
+
 @theme {
-    --color-primary: #064e3b;
-    --color-secondary: #047857;
-    --color-cream: #faf8f2;
-    --color-sage: #e8f2e5;
-    --color-accent: #f59e0b;
+    /* Surfaces and text */
+    --color-frost: #f2f4f1;
+    --color-paper: #ffffff;
+    --color-pine: #0b4d3b;
+    --color-pine-deep: #083a2d;
+    --color-ink: #14231e;
+    --color-slate: #5b6b65;
+    --color-rule: #d9ded9;
+    /* Input borders need 3:1 against paper, which --color-rule does not give */
+    --color-control: #7c8a84;
+
+    /* Status colours. Each has a tint for backgrounds. */
+    --color-marigold: #e9a825;
+    --color-brick: #b5382c;
+    --color-wool: #3c6888;
+    --color-moss: #4e7a3a;
+    --color-pine-tint: #dbe3df;
+    --color-marigold-tint: #f1e8d0;
+    --color-brick-tint: #ece1dd;
+    --color-wool-tint: #e0e6e7;
+    --color-moss-tint: #e2e8df;
+    --color-slate-tint: #e3e6e3;
+    /* Marigold is too light for icons and text, so this is its dark form */
+    --color-marigold-ink: #7a5200;
+
+    /* Docket stubs, by item type */
+    --color-stub-blanket: #dde6ec;
+    --color-stub-jacket: #e3e9dc;
+    --color-stub-sweater: #efe4d2;
+    --color-stub-other: #e4e8e4;
+
+    /* ProtectedRoute still uses these names */
+    --color-primary: var(--color-pine);
+    --color-secondary: var(--color-pine-deep);
+    --color-cream: var(--color-frost);
+
+    --font-sans: "Archivo", "Helvetica Neue", Arial, sans-serif;
+
+    --text-*: initial;
+    --text-xs: 0.8125rem;
+    --text-xs--line-height: 1.4;
+    --text-sm: 0.875rem;
+    --text-sm--line-height: 1.5;
+    --text-base: 1rem;
+    --text-base--line-height: 1.55;
+    --text-lg: 1.125rem;
+    --text-lg--line-height: 1.5;
+    --text-xl: 1.375rem;
+    --text-xl--line-height: 1.25;
+    --text-2xl: 1.75rem;
+    --text-2xl--line-height: 1.2;
+    --text-3xl: 2.25rem;
+    --text-3xl--line-height: 1.12;
+    --text-4xl: 3rem;
+    --text-4xl--line-height: 1.05;
+
+    /* Radius has meaning: controls, panels, the docket */
+    --radius-*: initial;
+    --radius-control: 6px;
+    --radius-panel: 10px;
+    --radius-docket: 14px;
+    --radius-xl: var(--radius-control);
+    --radius-3xl: var(--radius-panel);
+
+    /* Depth comes from borders. This is the only shadow in the app. */
+    --shadow-*: initial;
+    --shadow-docket: 0 1px 2px rgba(20, 35, 30, 0.06),
+        0 6px 16px rgba(20, 35, 30, 0.06);
 }
 
-html {
-    scroll-behavior: smooth;
-    scroll-padding-top: 80px;
+
+/* ================= BASE ================= */
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+        scroll-padding-top: 80px;
+    }
+
+    body {
+        margin: 0;
+        background-color: var(--color-frost);
+        color: var(--color-ink);
+        font-family: var(--font-sans);
+        line-height: 1.55;
+    }
+
+    h1,
+    h2,
+    h3 {
+        font-weight: 700;
+        font-stretch: 87.5%;
+        letter-spacing: -0.01em;
+        text-wrap: balance;
+    }
+
+    p {
+        text-wrap: pretty;
+    }
+
+    button:not(:disabled),
+    summary {
+        cursor: pointer;
+    }
+
+    button:disabled {
+        cursor: not-allowed;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-pine);
+        outline-offset: 2px;
+    }
+
+    /* A pine outline cannot be seen on a pine bar */
+    .on-pine :focus-visible {
+        outline-color: var(--color-paper);
+    }
 }
 
-body {
-    margin: 0;
-    font-family: "Segoe UI", sans-serif;
-    background-color: #faf8f2;
-    color: #172b24;
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
 }
 
 html,
@@ -36,18 +145,104 @@ body *::-webkit-scrollbar {
     height: 0 !important;
 }
 
-.collection-centre-sidebar {
-    scrollbar-width: none !important;
-    -ms-overflow-style: none !important;
+
+/* ================= SHARED TYPE ================= */
+
+/* Quantities and counters: the most important data in the app */
+@utility numeral {
+    font-weight: 800;
+    font-stretch: 75%;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
 }
 
-.collection-centre-sidebar::-webkit-scrollbar,
-.collection-centre-sidebar *::-webkit-scrollbar {
-    display: none !important;
-    width: 0 !important;
-    height: 0 !important;
+@utility condensed {
+    font-stretch: 87.5%;
+    letter-spacing: -0.01em;
 }
 
-button {
-    cursor: pointer;
+
+/* ================= FORM FIELDS ================= */
+
+/* The message shows once the browser marks the field as invalid */
+@layer components {
+    .field-error {
+        display: none;
+    }
+
+    .field:has(:user-invalid) .field-error {
+        display: flex;
+    }
+
+    .field :is(input, select, textarea):user-invalid {
+        border-color: var(--color-brick);
+    }
+}
+
+
+/* ================= TABLES ON PHONES ================= */
+
+/* Below 768px each row becomes a labelled list, so nothing scrolls sideways */
+@layer components {
+    @media (width < 48rem) {
+        .data-table thead {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+
+        .data-table,
+        .data-table tbody,
+        .data-table tr {
+            display: block;
+        }
+
+        .data-table tr {
+            padding-block: 0.75rem;
+        }
+
+        .data-table td {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 0.25rem 0;
+            text-align: right;
+            overflow-wrap: anywhere;
+        }
+
+        .data-table td::before {
+            content: attr(data-label);
+            flex-shrink: 0;
+            color: var(--color-slate);
+            font-weight: 400;
+            font-size: var(--text-sm);
+        }
+    }
+}
+
+
+/* ================= EXPANDING PANELS ================= */
+
+@media (prefers-reduced-motion: no-preference) {
+    :root {
+        interpolate-size: allow-keywords;
+    }
+
+    details::details-content {
+        height: 0;
+        opacity: 0;
+        overflow: clip;
+        transition:
+            height 200ms ease-out,
+            opacity 200ms ease-out,
+            content-visibility 200ms allow-discrete;
+    }
+
+    details[open]::details-content {
+        height: auto;
+        opacity: 1;
+    }
 }
