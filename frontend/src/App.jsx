@@ -54,6 +54,11 @@ import ShelterDashboard from "./pages/shelter/ShelterDashboard.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 
 
+// ================= NOTIFICATIONS =================
+
+import NotificationProvider from "./context/NotificationContext.jsx";
+
+
 // ================= VALID ROLES =================
 
 const validRoles = new Set([
@@ -76,6 +81,19 @@ const RequireRoleChoice = ({ children }) => {
         ? children
         : <Navigate to="/select-role" replace />;
 };
+
+
+// ================= DASHBOARD ROUTE =================
+
+// Notifications are only polled while a dashboard is open.
+
+const DashboardRoute = ({ role, children }) => (
+    <ProtectedRoute allowedRoles={[role]}>
+        <NotificationProvider>
+            {children}
+        </NotificationProvider>
+    </ProtectedRoute>
+);
 
 
 // ================= PASSWORD RESET HANDLING =================
@@ -204,9 +222,9 @@ const App = () => {
                 <Route
                     path="/donor/dashboard"
                     element={
-                        <ProtectedRoute allowedRoles={["donor"]}>
+                        <DashboardRoute role="donor">
                             <DonorDashboard />
-                        </ProtectedRoute>
+                        </DashboardRoute>
                     }
                 />
 
@@ -216,9 +234,9 @@ const App = () => {
                 <Route
                     path="/volunteer/dashboard"
                     element={
-                        <ProtectedRoute allowedRoles={["volunteer"]}>
+                        <DashboardRoute role="volunteer">
                             <VolunteerDashboard />
-                        </ProtectedRoute>
+                        </DashboardRoute>
                     }
                 />
 
@@ -228,11 +246,9 @@ const App = () => {
                 <Route
                     path="/centre/dashboard"
                     element={
-                        <ProtectedRoute
-                            allowedRoles={["collectionCentre"]}
-                        >
+                        <DashboardRoute role="collectionCentre">
                             <CentreDashboard />
-                        </ProtectedRoute>
+                        </DashboardRoute>
                     }
                 />
 
@@ -242,9 +258,9 @@ const App = () => {
                 <Route
                     path="/shelter/dashboard"
                     element={
-                        <ProtectedRoute allowedRoles={["shelter"]}>
+                        <DashboardRoute role="shelter">
                             <ShelterDashboard />
-                        </ProtectedRoute>
+                        </DashboardRoute>
                     }
                 />
 

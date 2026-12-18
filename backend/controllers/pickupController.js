@@ -8,6 +8,7 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 
 import db from "../config/dynamodb.js";
+import { describeItems, notify } from "../utils/notify.js";
 
 import {
     summarize
@@ -197,7 +198,9 @@ export const list = async (req, res) => {
                     ? "return_pending"
                     : delivery.returnedAt
                         ? "returned"
-                        : "cancelled"
+                        : delivery.reassignedQuantity > 0
+                            ? "reassigned"
+                            : "cancelled"
             };
 
             const status = statusMap[delivery.status];
@@ -489,7 +492,7 @@ export const reassignExcess = async (req, res) => {
     if (
         !delivery ||
         delivery.status !== "In Transit" ||
-        source.reservedQuantity !== delivery.quantity ||
+        (source.reservedQuantity ?? 0) < delivery.quantity ||
         quantity > excessQuantity ||
         destination.cancelled ||
         source.itemType !== destination.itemType ||
@@ -524,6 +527,12 @@ export const reassignExcess = async (req, res) => {
         }
     ];
     delivery.updatedAt = now;
+
+    // Nothing left to deliver here, so close this shipment.
+    if (delivery.quantity === 0) {
+        delivery.status = "Cancelled";
+        delivery.cancelledAt = now;
+    }
 
     source.reservedQuantity -= quantity;
     source.version += 1;
@@ -563,7 +572,7 @@ export const reassignExcess = async (req, res) => {
                     id: deliveryId
                 },
                 UpdateExpression:
-                    "SET quantity = :quantity, " +
+                    "SET #status = :nextStatus, quantity = :quantity, " +
                     "originalQuantity = if_not_exists(originalQuantity, :original), " +
                     "reassignedQuantity = :reassigned, updatedAt = :now",
                 ConditionExpression:
@@ -573,6 +582,8 @@ export const reassignExcess = async (req, res) => {
                     "#status": "status"
                 },
                 ExpressionAttributeValues: {
+                    ":nextStatus":
+                        delivery.quantity === 0 ? "Reassigned" : "Outgoing",
                     ":quantity": delivery.quantity,
                     ":original": originalQuantity,
                     ":reassigned": delivery.reassignedQuantity,
@@ -591,6 +602,7 @@ export const reassignExcess = async (req, res) => {
                     centreId: delivery.centreId,
                     id: newDeliveryId,
                     requestId: destinationRequestId,
+                    shelterName: destination.shelterName,
                     volunteerManaged: true,
                     volunteer: delivery.volunteerName,
                     itemType: source.itemType,
@@ -615,6 +627,23 @@ export const reassignExcess = async (req, res) => {
         }
         throw error;
     }
+
+    const moved = describeItems(quantity, source.itemType);
+
+    await notify([
+        {
+            userId: destination.shelterId,
+            type: "items_reassigned",
+            title: "Extra items on the way",
+            message: `${delivery.volunteerName} is bringing you ${moved} that another shelter no longer needs.`
+        },
+        {
+            userId: delivery.centreId,
+            type: "items_reassigned",
+            title: "Excess items reassigned",
+            message: `${moved} moved from ${source.shelterName} to ${destination.shelterName}.`
+        }
+    ]);
 
     return res.status(200).json({
         success: true,
@@ -657,7 +686,7 @@ export const requestReturn = async (req, res) => {
     if (
         !delivery ||
         delivery.status !== "In Transit" ||
-        request.reservedQuantity !== delivery.quantity ||
+        (request.reservedQuantity ?? 0) < delivery.quantity ||
         !Number.isSafeInteger(quantity) ||
         quantity < 1 ||
         quantity > maxReturn
@@ -702,6 +731,7 @@ export const requestReturn = async (req, res) => {
         id: returnId,
         requestId,
         deliveryId,
+        shelterName: request.shelterName,
         volunteerManaged: true,
         volunteer: delivery.volunteerName,
         itemType: request.itemType,
@@ -716,6 +746,38 @@ export const requestReturn = async (req, res) => {
         await db.send(new TransactWriteCommand({
             TransactItems: [
                 putRequest(request, requestBefore),
+                {
+                    // Keep the centre's "In Transit" count truthful.
+                    Update: {
+                        TableName: events,
+                        Key: {
+                            centreId: delivery.centreId,
+                            id: deliveryId
+                        },
+                        UpdateExpression:
+                            "SET #status = :nextStatus, quantity = :quantity, " +
+                            "originalQuantity = if_not_exists(originalQuantity, :original), " +
+                            "updatedAt = :now",
+                        ConditionExpression:
+                            "#status = :outgoing AND requestId = :requestId " +
+                            "AND volunteerManaged = :yes",
+                        ExpressionAttributeNames: {
+                            "#status": "status"
+                        },
+                        ExpressionAttributeValues: {
+                            ":nextStatus":
+                                delivery.quantity === 0
+                                    ? "Return Requested"
+                                    : "Outgoing",
+                            ":quantity": delivery.quantity,
+                            ":original": delivery.originalQuantity,
+                            ":now": now,
+                            ":outgoing": "Outgoing",
+                            ":requestId": requestId,
+                            ":yes": true
+                        }
+                    }
+                },
                 {
                     Put: {
                         TableName: events,
@@ -732,6 +794,15 @@ export const requestReturn = async (req, res) => {
         }
         throw error;
     }
+
+    await notify([
+        {
+            userId: delivery.centreId,
+            type: "return_requested",
+            title: "Items coming back",
+            message: `${delivery.volunteerName} is returning ${describeItems(quantity, request.itemType)}. Confirm when they arrive to restore stock.`
+        }
+    ]);
 
     return res.status(201).json({
         success: true,
@@ -947,7 +1018,8 @@ export const change = (action) => async (req, res) => {
 
         if (
             delivery.status !== expectedStatus ||
-            request.reservedQuantity !== delivery.quantity
+            // The shelter may hold other reservations besides this one.
+            (request.reservedQuantity ?? 0) < delivery.quantity
         ) {
 
             return conflict(res);
@@ -1177,9 +1249,15 @@ export const change = (action) => async (req, res) => {
 
                     volunteer: delivery.volunteerName,
 
+                    shelterName: request.shelterName,
+
                     itemType: request.itemType,
 
                     quantity: delivery.quantity,
+
+                    originalQuantity: delivery.originalQuantity,
+
+                    reassignedQuantity: delivery.reassignedQuantity,
 
                     status: eventStatus,
 
@@ -1269,6 +1347,59 @@ export const change = (action) => async (req, res) => {
 
         throw error;
     }
+
+
+    // ================= NOTIFICATIONS =================
+
+    const items = describeItems(delivery.quantity, request.itemType);
+    const name = delivery.volunteerName;
+
+    const [type, title, shelterMessage, centreMessage] = {
+
+        claim: [
+            "pickup_claimed",
+            "Pickup claimed",
+            `${name} will bring you ${items} from ${delivery.centreName}.`,
+            `${name} is coming to collect ${items} for ${request.shelterName}.`
+        ],
+
+        collect: [
+            "items_collected",
+            "Items collected",
+            `${name} has picked up ${items} and is on the way to you.`,
+            `${name} collected ${items} for ${request.shelterName}.`
+        ],
+
+        deliver: [
+            "delivery_completed",
+            "Delivery completed",
+            `${name} delivered ${items}. Please confirm how many you received.`,
+            `${name} delivered ${items} to ${request.shelterName}.`
+        ],
+
+        cancel: [
+            "pickup_cancelled",
+            "Pickup cancelled",
+            `${name} can no longer bring ${items}. Your request is open to other volunteers again.`,
+            `${name} cancelled the pickup of ${items}. They are back in your available stock.`
+        ]
+
+    }[action];
+
+    await notify([
+        {
+            userId: request.shelterId,
+            type,
+            title,
+            message: shelterMessage
+        },
+        {
+            userId: delivery.centreId,
+            type,
+            title,
+            message: centreMessage
+        }
+    ]);
 
 
     // ================= SUCCESS RESPONSE =================

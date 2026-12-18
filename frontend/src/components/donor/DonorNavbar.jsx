@@ -1,5 +1,6 @@
-import { Layers, Bell, UserCircle } from "lucide-react";
+import { Layers, UserCircle } from "lucide-react";
 import { Link } from "react-router-dom";
+import NotificationBell from "../notifications/NotificationBell.jsx";
 export default function DonorNavbar({ go, busy }) {
     return (
         <header className="bg-[#073e30] text-white flex items-center px-5 sm:px-10 h-20 gap-5">
@@ -10,14 +11,7 @@ export default function DonorNavbar({ go, busy }) {
             <span className="hidden sm:block pl-5 border-l border-white/40">
                 Donor account
             </span>
-            <button
-                className="ml-auto"
-                disabled={busy}
-                aria-label="Notifications"
-                onClick={() => go("Notifications")}
-            >
-                <Bell />
-            </button>
+            <NotificationBell className="ml-auto" go={go} busy={busy} />
             <Link to="/profile" aria-label="My profile">
                 <UserCircle size={28} />
             </Link>

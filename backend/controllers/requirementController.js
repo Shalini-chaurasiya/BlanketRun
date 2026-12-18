@@ -5,6 +5,7 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 
 import docClient from "../config/dynamodb.js";
+import { describeItems, notify } from "../utils/notify.js";
 
 
 // ================= TABLE CONFIGURATION =================
@@ -245,6 +246,94 @@ const calculateRequirementStatus = (request) => {
 // Used by pickupController.js
 
 export const summarize = calculateRequirementStatus;
+
+
+// ================= REQUIREMENT NOTIFICATIONS =================
+
+// Tells the people already working on this requirement what changed.
+
+const requirementNotifications = (operation, previous, request, deliveryId) => {
+
+    const { itemType, shelterName } = request;
+
+    if (operation === "confirm") {
+
+        const delivery = request.deliveries.find(
+            (item) => item.deliveryId === deliveryId
+        );
+
+        const receipt = {
+            type: "delivery_completed",
+            title: "Delivery confirmed",
+            message: `${shelterName} received ${delivery.actualQuantity} of ${describeItems(delivery.quantity, itemType)}.`
+        };
+
+        return [
+            { userId: delivery.volunteerId, ...receipt },
+            { userId: delivery.centreId, ...receipt }
+        ];
+    }
+
+    const needChanged =
+        operation === "cancel" ||
+        previous.requiredQuantity !== request.requiredQuantity ||
+        previous.requiredBy !== request.requiredBy;
+
+    if (!needChanged) {
+        return [];
+    }
+
+    const need = request.cancelled
+        ? 0
+        : Math.max(0, request.requiredQuantity - request.receivedQuantity);
+
+    const active = request.deliveries.filter((delivery) =>
+        ["Reserved", "Claimed", "In Transit"].includes(delivery.status)
+    );
+
+    const changed = {
+        type: "requirement_changed",
+        title: "Shelter requirement changed",
+        message: request.cancelled
+            ? `${shelterName} no longer needs ${itemType} items.`
+            : `${shelterName} now needs ${describeItems(need, itemType)} by ${request.requiredBy}.`
+    };
+
+    // One notice per person, even with several deliveries.
+    const people = new Set(
+        active.flatMap((delivery) =>
+            [delivery.volunteerId, delivery.centreId].filter(Boolean)
+        )
+    );
+
+    const notifications = [...people].map((userId) => ({
+        userId,
+        ...changed
+    }));
+
+    for (const delivery of active) {
+
+        const excess = Math.max(0, delivery.quantity - need);
+
+        if (!excess) continue;
+
+        const items = describeItems(excess, itemType);
+
+        notifications.push({
+            // Centre-managed deliveries have no volunteer account.
+            userId: delivery.volunteerId || delivery.centreId,
+            type: "excess_inventory",
+            title: "Excess items need a new home",
+            message: delivery.status === "In Transit"
+                ? delivery.volunteerId
+                    ? `You are carrying ${items} more than ${shelterName} needs. Reassign them to another shelter or return them.`
+                    : `${delivery.volunteerName} is carrying ${items} more than ${shelterName} needs. Contact them to redirect the extra.`
+                : `${items} reserved for ${shelterName} are no longer needed. Cancel the pickup and reserve the new amount.`
+        });
+    }
+
+    return notifications;
+};
 
 
 // ================= GET SHELTER REQUIREMENTS =================
@@ -508,6 +597,8 @@ export const save = (operation) => {
 
             let request;
 
+            let previousRequest;
+
             let condition;
 
 
@@ -585,6 +676,8 @@ export const save = (operation) => {
 
 
                 const currentRequest = result.Item;
+
+                previousRequest = currentRequest;
 
 
                 // ================= VERIFY SHELTER OWNERSHIP =================
@@ -867,6 +960,19 @@ export const save = (operation) => {
 
 
             await docClient.send(command);
+
+
+            if (previousRequest) {
+
+                await notify(
+                    requirementNotifications(
+                        operation,
+                        previousRequest,
+                        updatedRequest,
+                        req.params.deliveryId
+                    )
+                );
+            }
 
 
             // ================= SUCCESS MESSAGES =================

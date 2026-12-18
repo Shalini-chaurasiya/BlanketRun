@@ -44,7 +44,10 @@ export default function useInventory(
 
     const [busy, setBusy] = useState(false);
 
-    const [version, setVersion] = useState(0);
+    // A silent load keeps the current data on screen while it runs
+    const [request, setRequest] = useState({ silent: false });
+
+    const loaded = useRef(false);
 
     const lock = useRef(false);
 
@@ -63,13 +66,20 @@ export default function useInventory(
 
                 if (!controller.signal.aborted) {
 
+                    loaded.current = true;
+
+                    setError("");
+
                     setData(data);
                 }
             })
 
             .catch((err) => {
 
-                if (!controller.signal.aborted) {
+                if (
+                    !controller.signal.aborted &&
+                    !(request.silent && loaded.current)
+                ) {
 
                     setError(
                         err.response?.data?.message ||
@@ -83,7 +93,7 @@ export default function useInventory(
 
         return () => controller.abort();
 
-    }, [version, userId]);
+    }, [request, userId]);
 
 
     // ================= RELOAD INVENTORY =================
@@ -94,7 +104,14 @@ export default function useInventory(
 
         setData(null);
 
-        setVersion((prev) => prev + 1);
+        loaded.current = false;
+
+        setRequest({ silent: false });
+    }
+
+    function sync() {
+
+        setRequest({ silent: true });
     }
 
 
@@ -209,6 +226,8 @@ export default function useInventory(
 
         save,
 
-        reload
+        reload,
+
+        sync
     };
 }

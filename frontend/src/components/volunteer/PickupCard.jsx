@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { action, badge, linkButton, panel } from "../dashboard/dashboardStyles.js";
 import { getItemLabel } from "../../hooks/useInventory.js";
+import useDraft from "../../hooks/useDraft.js";
 
 const statusLabels = {
     available: "Available",
@@ -11,6 +12,7 @@ const statusLabels = {
     cancelled: "Cancelled",
     return_pending: "Return awaiting centre confirmation",
     returned: "Returned to centre",
+    reassigned: "Reassigned to another shelter",
 };
 
 const formatDate = (value) => {
@@ -24,23 +26,18 @@ export default function PickupCard({
     busy,
     loadAlternatives,
 }) {
-    const [quantity, setQuantity] = useState(String(row.quantity));
-    const [returnQuantity, setReturnQuantity] = useState(
+    const [quantity, setQuantity] = useDraft(String(row.quantity));
+    const [returnQuantity, setReturnQuantity] = useDraft(
         String(row.excessQuantity || row.quantity),
     );
-    const [alternatives, setAlternatives] = useState([]);
+    // null until the volunteer has searched
+    const [alternatives, setAlternatives] = useState(null);
     const [selectedRequestId, setSelectedRequestId] = useState("");
     const [reassignQuantity, setReassignQuantity] = useState("");
     const [alternativesLoading, setAlternativesLoading] = useState(false);
-    const selectedAlternative = alternatives.find(
+    const selectedAlternative = alternatives?.find(
         (item) => item.requestId === selectedRequestId,
     );
-
-    useEffect(() => {
-        setReturnQuantity(
-            String(row.excessQuantity || row.quantity),
-        );
-    }, [row.excessQuantity, row.quantity]);
 
     function claim(event) {
         event.preventDefault();
@@ -107,7 +104,8 @@ export default function PickupCard({
         <article className={panel + " space-y-4"}>
             <span className={badge}>{statusLabels[row.status] || row.status}</span>
             <h2 className="text-xl font-bold">
-                {getItemLabel(row.itemType, row.itemName)} · {row.quantity} items
+                {getItemLabel(row.itemType, row.itemName)} ·{" "}
+                {row.quantity || row.originalQuantity} items
             </h2>
             <dl className="grid gap-2 sm:grid-cols-2">
                 <div>
@@ -132,15 +130,18 @@ export default function PickupCard({
                 <p role="alert" className="rounded-xl bg-amber-100 p-3 text-amber-900">
                     The shelter requirement changed. Current need:{" "}
                     <strong>{row.currentNeed}</strong>; excess in this shipment:{" "}
-                    <strong>{row.excessQuantity}</strong>. Resolve the excess before
-                    delivery.
+                    <strong>{row.excessQuantity}</strong>.{" "}
+                    {row.status === "claimed"
+                        ? "Cancel this claim, then claim the new quantity."
+                        : "Resolve the excess before delivery."}
                 </p>
             )}
 
             {row.originalQuantity > row.quantity && (
                 <p className="text-sm text-stone-700">
-                    Original pickup: {row.originalQuantity} · reassigned:{" "}
-                    {row.reassignedQuantity}
+                    Original pickup: {row.originalQuantity}
+                    {row.reassignedQuantity > 0 &&
+                        ` · reassigned: ${row.reassignedQuantity}`}
                 </p>
             )}
 
@@ -167,8 +168,8 @@ export default function PickupCard({
             {row.status === "claimed" && (
                 <div className="flex flex-wrap gap-3">
                     <button
-                        className={action}
-                        disabled={busy}
+                        className={action + " disabled:opacity-50"}
+                        disabled={busy || row.needsReview}
                         onClick={() => {
                             if (window.confirm("Confirm you collected these items?")) {
                                 advance(row, "collect");
@@ -220,7 +221,7 @@ export default function PickupCard({
                         )}
                     </div>
 
-                    {row.needsReview && alternatives.length > 0 && (
+                    {row.needsReview && alternatives?.length > 0 && (
                         <form
                             className="flex flex-wrap items-end gap-3 rounded-xl bg-emerald-50 p-4"
                             onSubmit={reassign}
@@ -284,7 +285,7 @@ export default function PickupCard({
                         </form>
                     )}
 
-                    {row.needsReview && alternatives.length === 0 && (
+                    {row.needsReview && alternatives?.length === 0 && (
                         <p className="text-sm text-stone-700">
                             No alternative shelter need is currently available. You can
                             request a return to the collection centre instead.

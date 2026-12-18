@@ -8,6 +8,7 @@ import {
 
 import docClient from "../config/dynamodb.js";
 import { summarize } from "./requirementController.js";
+import { describeItems, notify } from "../utils/notify.js";
 
 
 // ================= TABLE NAMES =================
@@ -334,6 +335,8 @@ const buildRequirementUpdate = async (
         const delivery = {
 
             deliveryId: record.id,
+
+            centreId: record.centreId,
 
             centreName,
 
@@ -689,7 +692,7 @@ export const getInventory = async (req, res) => {
 
             completedPickups: records.filter(
                 (record) =>
-                    record.status === "Outgoing"
+                    ["Outgoing", "Delivered"].includes(record.status)
             ).length,
 
             lowStock: stock.filter(
@@ -903,6 +906,15 @@ export const confirmPickupReturn = async (req, res) => {
                 }
             ]
         }));
+
+        await notify([
+            {
+                userId: delivery.volunteerId,
+                type: "return_confirmed",
+                title: "Return confirmed",
+                message: `${delivery.centreName} received the ${describeItems(event.quantity, event.itemType)} you returned.`
+            }
+        ]);
 
         return res.status(200).json({
             success: true,
@@ -1586,6 +1598,82 @@ const inventoryOperation = (status) => {
 
 
             await docClient.send(command);
+
+
+            // ================= NOTIFICATIONS =================
+
+            const items = describeItems(
+                record.quantity ?? record.expected,
+                record.itemType,
+                record.itemName
+            );
+
+            const centreName =
+                req.user.profile?.centreName || req.user.name;
+
+            if (donorDonation) {
+
+                const receipt = {
+                    type: "donation_received",
+                    about: "donation",
+                    title: "Donation received"
+                };
+
+                await notify([
+                    {
+                        ...receipt,
+                        userId: donorDonation.donorId,
+                        message: `${centreName} received ${items}. Thank you!`
+                    },
+                    {
+                        ...receipt,
+                        userId: donorDonation.assignedVolunteerId,
+                        message: `${centreName} verified the ${items} you brought in.`
+                    }
+                ]);
+            }
+
+            if (requirementTransaction) {
+
+                const [type, title, message] = {
+
+                    Reserved: [
+                        "pickup_claimed",
+                        "Pickup claimed",
+                        `${centreName} set aside ${items} for you. ${record.volunteer} will bring them.`
+                    ],
+
+                    Outgoing: [
+                        "items_collected",
+                        "Items collected",
+                        `${record.volunteer} picked up ${items} and is on the way to you.`
+                    ],
+
+                    Delivered: [
+                        "delivery_completed",
+                        "Delivery completed",
+                        `${items} from ${centreName} were delivered. Please confirm how many you received.`
+                    ],
+
+                    Released: [
+                        "pickup_cancelled",
+                        "Pickup cancelled",
+                        `${centreName} cancelled the delivery of ${items}. Your request is open again.`
+                    ]
+
+                }[status];
+
+                await notify([
+                    {
+                        userId:
+                            requirementTransaction.Update
+                                .ExpressionAttributeValues[":shelterId"],
+                        type,
+                        title,
+                        message
+                    }
+                ]);
+            }
 
 
             // ================= SUCCESS RESPONSE =================

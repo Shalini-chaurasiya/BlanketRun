@@ -23,7 +23,10 @@ export default function useRequirements() {
 
     const [busy, setBusy] = useState(false);
 
-    const [tick, setTick] = useState(0);
+    // A silent load keeps the current data on screen while it runs
+    const [request, setRequest] = useState({ silent: false });
+
+    const loaded = useRef(false);
 
     const lock = useRef(false);
 
@@ -36,7 +39,12 @@ export default function useRequirements() {
 
         setError("");
 
-        setTick((prev) => prev + 1);
+        setRequest({ silent: false });
+    };
+
+    const sync = () => {
+
+        setRequest({ silent: true });
     };
 
 
@@ -55,13 +63,36 @@ export default function useRequirements() {
 
                 if (!controller.signal.aborted) {
 
-                    setRequests(data.requests);
+                    loaded.current = true;
+
+                    setError("");
+
+                    // The index behind this list can lag a moment behind a
+                    // save, so never replace a row with an older version.
+                    setRequests((current) => {
+
+                        const known = new Map(
+                            current.map((row) => [row.requestId, row])
+                        );
+
+                        return data.requests.map((row) => {
+
+                            const local = known.get(row.requestId);
+
+                            return local?.version > row.version
+                                ? local
+                                : row;
+                        });
+                    });
                 }
             })
 
             .catch((error) => {
 
-                if (!controller.signal.aborted) {
+                if (
+                    !controller.signal.aborted &&
+                    !(request.silent && loaded.current)
+                ) {
 
                     setError(
                         error.response?.data?.message ||
@@ -83,7 +114,7 @@ export default function useRequirements() {
 
         return () => controller.abort();
 
-    }, [tick]);
+    }, [request]);
 
 
     // ================= SAVE REQUIREMENT =================
@@ -163,6 +194,8 @@ export default function useRequirements() {
         busy,
 
         refresh,
+
+        sync,
 
         save
     };

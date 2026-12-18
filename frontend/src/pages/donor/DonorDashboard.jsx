@@ -8,6 +8,8 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import useDonations from "../../hooks/useDonations.js";
+import useLiveRefresh from "../../hooks/useLiveRefresh.js";
+import NotificationPanel from "../../components/notifications/NotificationPanel.jsx";
 import DonorNavbar from "../../components/donor/DonorNavbar.jsx";
 import DonorSidebar from "../../components/donor/DonorSidebar.jsx";
 import DonationList from "../../components/donor/DonationList.jsx";
@@ -38,7 +40,9 @@ function Workspace({ user, logout }) {
         centresError,
         busy,
         refresh,
+        sync,
     } = useDonations();
+    useLiveRefresh(sync, { paused: busy });
     const titles = {
         Dashboard: "Donor dashboard",
         "Donate Items": "Choose a donation mode",
@@ -81,11 +85,7 @@ function Workspace({ user, logout }) {
                 );
             case "Donation History": return <DonationList rows={rows.filter(r => r.status !== "Scheduled")} />;
             case "Notifications":
-                return rows.length ? rows.map(r => (
-                    <p key={r.id} className={panel}>
-                        {r.mode} at {r.centre} · {r.date} · {r.status}
-                    </p>
-                )) : <p className={panel}>No updates yet.</p>;
+                return <NotificationPanel go={go} />;
             default: return (
                 <>
                     <p>Welcome, {user.name}. Your upcoming donations are listed below.</p>
@@ -178,6 +178,7 @@ function Workspace({ user, logout }) {
                     )}
                     {page !== "Collection Centres" &&
                         page !== "Schedule" &&
+                        page !== "Notifications" &&
                         loading ? (
                         <p role="status">Loading your donations…</p>
                     ) : (

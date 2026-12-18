@@ -29,7 +29,10 @@ const useDonations = () => {
     const [error, setError] = useState("");
     const [centresError, setCentresError] = useState("");
     const [busy, setBusy] = useState(false);
-    const [tick, setTick] = useState(0);
+    // A silent load keeps the current data on screen while it runs
+    const [request, setRequest] = useState({ silent: false });
+    const [centresTick, setCentresTick] = useState(0);
+    const loaded = useRef(false);
     const lock = useRef(false);
 
     function refresh() {
@@ -37,7 +40,13 @@ const useDonations = () => {
         setCentresError("");
         setLoading(true);
         setCentresLoading(true);
-        setTick((current) => current + 1);
+        setRequest({ silent: false });
+        setCentresTick((current) => current + 1);
+    }
+
+    // Reloads donations only: centres rarely change and cost a full scan
+    function sync() {
+        setRequest({ silent: true });
     }
 
     useEffect(() => {
@@ -60,12 +69,17 @@ const useDonations = () => {
                 }
 
                 if (!controller.signal.aborted) {
+                    loaded.current = true;
+                    setError("");
                     setRows(data.donations.map(toDonationRow));
                     setStats(data.stats);
                 }
             })
             .catch((requestError) => {
-                if (!controller.signal.aborted) {
+                if (
+                    !controller.signal.aborted &&
+                    !(request.silent && loaded.current)
+                ) {
                     setError(
                         requestError.response?.data?.message ||
                             requestError.message ||
@@ -76,6 +90,12 @@ const useDonations = () => {
             .finally(() => {
                 if (!controller.signal.aborted) setLoading(false);
             });
+
+        return () => controller.abort();
+    }, [request]);
+
+    useEffect(() => {
+        const controller = new AbortController();
 
         API.get("/donations/centres", { signal: controller.signal })
             .then(({ data }) => {
@@ -101,7 +121,7 @@ const useDonations = () => {
             });
 
         return () => controller.abort();
-    }, [tick]);
+    }, [centresTick]);
 
     function choose(mode, centreId) {
         const selectedCentreId = centreId || centres[0]?.id;
@@ -138,7 +158,7 @@ const useDonations = () => {
             ]);
             toast.success(data.message || "Donation scheduled successfully");
             go("My Donations");
-            refresh();
+            sync();
             return true;
         } catch (requestError) {
             toast.error(
@@ -174,7 +194,7 @@ const useDonations = () => {
             );
             toast.success(data.message || "Donation cancelled successfully");
             go("Donation History");
-            refresh();
+            sync();
             return true;
         } catch (requestError) {
             toast.error(
@@ -206,6 +226,7 @@ const useDonations = () => {
         centresError,
         busy,
         refresh,
+        sync,
     };
 };
 

@@ -5,6 +5,7 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 
 import docClient from "../config/dynamodb.js";
+import { describeItems, notify } from "../utils/notify.js";
 
 const DONATIONS_TABLE =
     process.env.DONATIONS_TABLE ||
@@ -349,6 +350,37 @@ export const change = (action) => async (req, res) => {
                 TransactItems: transactions
             })
         );
+
+        const items = describeItems(donation.quantity, donation.itemType);
+        const name = req.user.name;
+
+        const update = {
+            claim: {
+                type: "pickup_claimed",
+                title: "Pickup claimed",
+                message: `${name} will collect ${items} on ${donation.date} at ${donation.time} IST.`
+            },
+            collect: {
+                type: "items_collected",
+                title: "Items collected",
+                message: `${name} collected ${items} and is heading to ${donation.centreName}.`
+            },
+            deliver: {
+                type: "delivery_completed",
+                title: "Delivery completed",
+                message: `${name} delivered ${items} to ${donation.centreName}. The centre will verify them next.`
+            },
+            cancel: {
+                type: "pickup_cancelled",
+                title: "Pickup cancelled",
+                message: `${name} can no longer collect ${items}. The pickup is open to other volunteers again.`
+            }
+        }[action];
+
+        await notify([
+            { userId: donation.donorId, about: "donation", ...update },
+            { userId: donation.centreId, about: "donation", ...update }
+        ]);
 
         const messages = {
             claim: "Home pickup claimed successfully",

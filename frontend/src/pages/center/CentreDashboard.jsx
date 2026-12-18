@@ -11,6 +11,8 @@ import StockAlerts from "./StockAlerts.jsx";
 import StockForm from "./StockForm.jsx";
 import { linkButton } from "../../components/dashboard/dashboardStyles.js";
 import useInventory from "../../hooks/useInventory.js";
+import useLiveRefresh from "../../hooks/useLiveRefresh.js";
+import NotificationPanel from "../../components/notifications/NotificationPanel.jsx";
 export default function CentreDashboard() {
     const { user, logout } = useAuth();
     const centre = user?.profile?.centreName || user?.name || "Collection Centre";
@@ -24,11 +26,9 @@ export default function CentreDashboard() {
     }
     const overview = page === "Collection";
 
-    const { stock, records, loading, error, busy, save, reload } = useInventory(
-        user.userId,
-        navigate,
-        setType,
-    );
+    const { stock, records, loading, error, busy, save, reload, sync } =
+        useInventory(user.userId, navigate, setType);
+    useLiveRefresh(sync, { paused: busy });
     function renderPanel() {
         if (error)
             return (
@@ -78,7 +78,13 @@ export default function CentreDashboard() {
             case "History":
                 return <TransactionHistory stock={stock} records={records} />;
             case "Notifications":
-                return <StockAlerts stock={stock} />;
+                return (
+                    <>
+                        <NotificationPanel go={navigate} />
+                        <h2 className="text-xl font-bold">Low stock</h2>
+                        <StockAlerts stock={stock} />
+                    </>
+                );
             default:
                 return null;
         }

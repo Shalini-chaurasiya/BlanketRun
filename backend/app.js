@@ -14,6 +14,9 @@ import requirementRoutes from "./routes/requirementRoutes.js";
 import pickupRoutes from "./routes/pickupRoutes.js";
 import homePickupRoutes from "./routes/homePickupRoutes.js";
 import donationRoutes from "./routes/donationRoutes.js";
+import notificationRoutes from "./routes/notificationRoutes.js";
+
+import { isEmailConfigured } from "./utils/sendEmail.js";
 
 
 // ================= INITIALIZE EXPRESS =================
@@ -29,15 +32,7 @@ const requiredEnvVariables = [
 
     "USERS_TABLE",
 
-    "FRONTEND_URL",
-
-    "SMTP_HOST",
-
-    "SMTP_PORT",
-
-    "SMTP_USER",
-
-    "SMTP_PASS"
+    "FRONTEND_URL"
 ];
 
 
@@ -83,6 +78,10 @@ const donationsTable =
     process.env.DONATIONS_TABLE ||
     "BlanketRunDonations";
 
+const notificationsTable =
+    process.env.NOTIFICATIONS_TABLE ||
+    "BlanketRunNotifications";
+
 
 // ================= DYNAMODB TABLE VALIDATION =================
 
@@ -96,7 +95,9 @@ const tableNames = [
 
     requestsTable,
 
-    donationsTable
+    donationsTable,
+
+    notificationsTable
 ];
 
 
@@ -124,11 +125,20 @@ if (new Set(tableNames).size !== tableNames.length) {
 }
 
 
-// ================= SMTP PORT VALIDATION =================
+// ================= SMTP VALIDATION =================
+
+// Email is only needed for password resets, so the API
+// still starts (for example on Lambda) without it.
 
 const smtpPort = Number(process.env.SMTP_PORT);
 
-if (
+if (!isEmailConfigured()) {
+
+    console.warn(
+        "SMTP is not configured: password reset emails are disabled"
+    );
+
+} else if (
     !Number.isInteger(smtpPort) ||
     smtpPort < 1 ||
     smtpPort > 65535
@@ -297,6 +307,14 @@ app.use(
 app.use(
     "/api/home-pickups",
     homePickupRoutes
+);
+
+
+// ================= NOTIFICATION ROUTES =================
+
+app.use(
+    "/api/notifications",
+    notificationRoutes
 );
 
 

@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Package, Truck, CheckCircle } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import useRequirements from "../../hooks/useRequirements.js";
+import useLiveRefresh from "../../hooks/useLiveRefresh.js";
+import NotificationPanel from "../../components/notifications/NotificationPanel.jsx";
 import ShelterNavbar from "../../components/shelter/ShelterNavbar.jsx";
 import ShelterSidebar from "../../components/shelter/ShelterSidebar.jsx";
 import RequirementCard from "../../components/shelter/RequirementCard.jsx";
@@ -18,7 +20,12 @@ export default function ShelterDashboard() {
 function Workspace({ user, logout }) {
     const [page, setPage] = useState("Dashboard");
     const [id, setId] = useState(null);
-    const { requests, loading, error, busy, refresh, save } = useRequirements();
+    const { requests, loading, error, busy, refresh, sync, save } =
+        useRequirements();
+    // A reload would reset an open edit form, so wait until it closes.
+    useLiveRefresh(sync, {
+        paused: busy || (page === "Edit Remaining Need" && Boolean(id)),
+    });
     function go(next, key = null) {
         setPage(next);
         setId(key);
@@ -87,7 +94,17 @@ function Workspace({ user, logout }) {
                     />
                 );
             case "Notifications":
-                return <ShelterNotifications rows={requests} incoming={incoming} go={go} />;
+                return (
+                    <>
+                        <NotificationPanel go={go} />
+                        <h2 className="text-xl font-bold">Needs attention</h2>
+                        <ShelterNotifications
+                            rows={requests}
+                            incoming={incoming}
+                            go={go}
+                        />
+                    </>
+                );
         }
     }
     return (

@@ -8,13 +8,19 @@ const usePickups = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
-    const [tick, setTick] = useState(0);
+    // A silent load keeps the current data on screen while it runs
+    const [request, setRequest] = useState({ silent: false });
+    const loaded = useRef(false);
     const lock = useRef(false);
 
     function refresh() {
         setError("");
         setLoading(true);
-        setTick((current) => current + 1);
+        setRequest({ silent: false });
+    }
+
+    function sync() {
+        setRequest({ silent: true });
     }
 
     useEffect(() => {
@@ -27,11 +33,16 @@ const usePickups = () => {
                 }
 
                 if (!controller.signal.aborted) {
+                    loaded.current = true;
+                    setError("");
                     setRows(data.rows);
                 }
             })
             .catch((requestError) => {
-                if (!controller.signal.aborted) {
+                if (
+                    !controller.signal.aborted &&
+                    !(request.silent && loaded.current)
+                ) {
                     setError(
                         requestError.response?.data?.message ||
                             requestError.message ||
@@ -46,15 +57,7 @@ const usePickups = () => {
             });
 
         return () => controller.abort();
-    }, [tick]);
-
-    useEffect(() => {
-        const timer = window.setInterval(() => {
-            setTick((current) => current + 1);
-        }, 30000);
-
-        return () => window.clearInterval(timer);
-    }, []);
+    }, [request]);
 
     async function loadAlternatives(row) {
         const requestId = encodeURIComponent(row.requestId);
@@ -142,6 +145,7 @@ const usePickups = () => {
         error,
         busy,
         refresh,
+        sync,
         advance,
         loadAlternatives,
     };

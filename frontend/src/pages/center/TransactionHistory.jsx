@@ -35,7 +35,11 @@ export default function TransactionHistory({ stock, records }) {
                         "Released",
                         "Outgoing",
                         "Delivered",
+                        "Return Pending",
+                        "Return Requested",
                         "Returned",
+                        "Reassigned",
+                        "Cancelled",
                     ].map((t) => (
                         <option key={t}>{t}</option>
                     ))}
@@ -70,7 +74,7 @@ export default function TransactionHistory({ stock, records }) {
                         <tr key={d.id}>
                             <td>{d.status}</td>
                             <td>{getItemLabel(d.itemType, d.itemName)}</td>
-                            <td>{d.quantity}</td>
+                            <td>{d.quantity || d.originalQuantity || d.expected}</td>
                             <td className="whitespace-normal break-words">
                                 {[d.donor, d.volunteer, d.condition, d.notes]
                                     .filter(Boolean)
