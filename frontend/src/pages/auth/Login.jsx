@@ -1,20 +1,15 @@
 import { useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
-import {
-    Mail,
-    Lock,
-    Eye,
-    EyeOff,
-    ArrowRight,
-    ArrowLeft,
-    Layers
-} from "lucide-react";
-
-import { motion } from "framer-motion";
 import toast from "react-hot-toast";
 
 import { useAuth } from "../../context/AuthContext.jsx";
+import AuthShell from "../../components/ui/AuthShell.jsx";
+import Button from "../../components/ui/Button.jsx";
+import Field from "../../components/ui/Field.jsx";
+import PasswordInput from "../../components/ui/PasswordInput.jsx";
+import { roleTiles } from "../../components/ui/roles.js";
+import { control } from "../../components/ui/styles.js";
 
 const Login = () => {
 
@@ -29,8 +24,9 @@ const Login = () => {
         password: ""
     });
 
-    const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
+
+    const role = roleTiles.find((tile) => tile.id === selectedRole);
 
     const handleChange = (e) => {
         setFormData({
@@ -64,7 +60,7 @@ const Login = () => {
                 const roleNames = {
                     donor: "Donor",
                     volunteer: "Volunteer",
-                    collectionCentre: "Collection Centre",
+                    collectionCentre: "Collection centre",
                     shelter: "Shelter"
                 };
 
@@ -92,213 +88,78 @@ const Login = () => {
     };
 
     return (
-        <div className="min-h-screen bg-cream flex items-center justify-center px-5 py-10">
+        <AuthShell
+            back={{ to: "/", label: "Back to home" }}
+            image="/Login.webp"
+            imageAlt="A snow-covered cabin at dusk with its windows lit"
+            caption="Someone is waiting for a warm place tonight. See where you are needed."
+        >
+            <h1 className="text-2xl sm:text-3xl">Log in</h1>
+            <p className="mt-1 text-slate">
+                To your {role?.title.toLowerCase()} account.
+            </p>
 
-            <div className="w-full max-w-6xl grid lg:grid-cols-2 bg-white rounded-3xl overflow-hidden shadow-xl">
-
-                {/* Left Section */}
-
-                <div className="hidden lg:flex flex-col justify-center items-center bg-sage p-12">
-
-                    <Link
-                        to="/"
-                        className="flex items-center gap-3 text-primary mb-8"
-                    >
-
-                        <Layers size={36} />
-
-                        <h2 className="text-3xl font-bold">
-                            Blanket Run
-                        </h2>
-
-                    </Link>
-
-                    <img
-                        src="/Login.png"
-                        alt="Login illustration"
-                        className="w-full max-w-sm object-contain"
-                    />
-
-                    <h1 className="text-3xl font-bold text-primary mt-8 text-center">
-                        Welcome Back!
-                    </h1>
-
-                    <p className="text-gray-600 text-center mt-4 leading-7 max-w-sm">
-
-                        Every contribution matters. Continue your
-                        journey of making someone's winter warmer.
-
-                    </p>
-
-                </div>
-
-                {/* Right Section */}
-
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5 }}
-                    className="p-7 sm:p-12 lg:p-16 flex flex-col justify-center"
+            <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+                <Field
+                    label="Email address"
+                    htmlFor="email"
+                    error="Enter a full email address, like name@example.com."
                 >
+                    <input
+                        id="email"
+                        type="email"
+                        name="email"
+                        placeholder="name@example.com"
+                        value={formData.email}
+                        onChange={handleChange}
+                        autoComplete="email"
+                        required
+                        className={control}
+                    />
+                </Field>
 
-                    <Link
-                        to="/"
-                        className="flex items-center gap-2 text-gray-500 hover:text-primary mb-8 w-fit"
-                    >
-                        <ArrowLeft size={18} />
-                        Back to Home
-                    </Link>
+                <Field
+                    label="Password"
+                    htmlFor="password"
+                    error="Enter your password."
+                >
+                    <PasswordInput
+                        id="password"
+                        name="password"
+                        value={formData.password}
+                        onChange={handleChange}
+                        autoComplete="current-password"
+                        required
+                    />
+                </Field>
 
-                    <h1 className="text-3xl sm:text-4xl font-bold text-primary mb-3">
-                        Sign In
-                    </h1>
+                <Button
+                    type="submit"
+                    className="w-full"
+                    loading={loading}
+                    loadingLabel="Logging in…"
+                >
+                    Log in
+                </Button>
+            </form>
 
-                    <p className="text-gray-500 mb-8">
-                        Login to your Blanket Run account.
-                    </p>
-
-                    <form
-                        onSubmit={handleSubmit}
-                        className="space-y-6"
-                    >
-
-                        {/* Email */}
-
-                        <div>
-
-                            <label
-                                htmlFor="email"
-                                className="block text-sm font-semibold mb-2"
-                            >
-                                Email Address
-                            </label>
-
-                            <div className="relative">
-
-                                <Mail
-                                    size={20}
-                                    className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
-                                />
-
-                                <input
-                                    id="email"
-                                    type="email"
-                                    name="email"
-                                    placeholder="Enter your email"
-                                    value={formData.email}
-                                    onChange={handleChange}
-                                    autoComplete="email"
-                                    required
-                                    className="w-full border border-gray-300 rounded-xl pl-12 pr-4 py-3.5 outline-none focus:border-primary focus:ring-2 focus:ring-emerald-100 transition"
-                                />
-
-                            </div>
-
-                        </div>
-
-                        {/* Password */}
-
-                        <div>
-
-                            <label
-                                htmlFor="password"
-                                className="block text-sm font-semibold mb-2"
-                            >
-                                Password
-                            </label>
-
-                            <div className="relative">
-
-                                <Lock
-                                    size={20}
-                                    className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
-                                />
-
-                                <input
-                                    id="password"
-                                    type={showPassword ? "text" : "password"}
-                                    name="password"
-                                    placeholder="Enter your password"
-                                    value={formData.password}
-                                    onChange={handleChange}
-                                    autoComplete="current-password"
-                                    required
-                                    className="w-full border border-gray-300 rounded-xl px-12 py-3.5 outline-none focus:border-primary focus:ring-2 focus:ring-emerald-100 transition"
-                                />
-
-                                <button
-                                    type="button"
-                                    aria-label={
-                                        showPassword
-                                            ? "Hide password"
-                                            : "Show password"
-                                    }
-                                    onClick={() =>
-                                        setShowPassword(!showPassword)
-                                    }
-                                    className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-primary"
-                                >
-                                    {showPassword
-                                        ? <EyeOff size={20} />
-                                        : <Eye size={20} />
-                                    }
-                                </button>
-
-                            </div>
-
-                        </div>
-
-                        <div className="flex justify-end">
-                            <Link
-                                to={`/forgot-password?role=${encodeURIComponent(selectedRole)}`}
-                                className="text-sm text-secondary font-semibold hover:underline"
-                            >
-                                Forgot password?
-                            </Link>
-                        </div>
-
-                        {/* Login Button */}
-
-                        <button
-                            type="submit"
-                            disabled={loading}
-                            className="w-full bg-primary hover:bg-secondary text-white py-3.5 rounded-xl font-semibold flex items-center justify-center gap-2 transition disabled:opacity-60 disabled:cursor-not-allowed"
-                        >
-
-                            {loading ? (
-                                <>
-                                    <span className="h-5 w-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                                    Signing In...
-                                </>
-                            ) : (
-                                <>
-                                    Login
-                                    <ArrowRight size={20} />
-                                </>
-                            )}
-
-                        </button>
-
-                    </form>
-
-                    <p className="text-center text-gray-600 mt-7">
-
-                        Don't have an account?{" "}
-
-                        <Link
-                            to={`/register?role=${selectedRole}`}
-                            className="text-secondary font-semibold hover:underline"
-                        >
-                            Register
-                        </Link>
-
-                    </p>
-
-                </motion.div>
-
+            <div className="mt-4 flex flex-col items-start">
+                <Button
+                    to={`/forgot-password?role=${encodeURIComponent(selectedRole)}`}
+                    variant="quiet"
+                    className="-ml-2"
+                >
+                    Forgot password?
+                </Button>
+                <Button
+                    to={`/register?role=${selectedRole}`}
+                    variant="quiet"
+                    className="-ml-2"
+                >
+                    New here? Create an account
+                </Button>
             </div>
-
-        </div>
+        </AuthShell>
     );
 };
 

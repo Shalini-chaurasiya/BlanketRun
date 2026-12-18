@@ -1,84 +1,65 @@
 import { useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { useAuth } from "../../context/AuthContext.jsx";
-import { Link, Navigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
+import Button from "../../components/ui/Button.jsx";
+import Field from "../../components/ui/Field.jsx";
+import Panel from "../../components/ui/Panel.jsx";
+import SimpleBar from "../../components/ui/SimpleBar.jsx";
+import Steps from "../../components/ui/Steps.jsx";
+import { control } from "../../components/ui/styles.js";
 
-import {
-    Layers,
-    User,
-    Mail,
-    Phone,
-    MapPin,
-    Building2,
-    Hash,
-    Truck,
-    Clock,
-    HeartHandshake,
-    Package,
-    House,
-    Users,
-    Navigation,
-    ArrowRight,
-    Check,
-    ShieldCheck,
-    HandHeart,
-    CalendarDays,
-    Sparkles
-} from "lucide-react";
-
+// What each role is called, and why we ask for these details.
 const roleConfig = {
     donor: {
         title: "Donor",
-        heading: "Give warmth. Spread kindness.",
-        description:
-            "Your small contribution can make someone's winter a little warmer.",
-        icon: HandHeart,
-        features: [
-            "Donate blankets and winter essentials",
-            "Support shelters through online donations",
-            "Track your donation history"
-        ]
+        line: "A volunteer uses this to find you when you ask for a home pickup.",
     },
-
     volunteer: {
         title: "Volunteer",
-        heading: "Be the reason someone smiles.",
-        description:
-            "Connect generous donors with people who need warmth the most.",
-        icon: Truck,
-        features: [
-            "Discover nearby pickup opportunities",
-            "Deliver winter essentials to shelters",
-            "Track your volunteering activities"
-        ]
+        line: "Centres and shelters use this to reach you about a pickup.",
     },
-
     collectionCentre: {
-        title: "Collection Centre",
-        heading: "Collect kindness. Deliver warmth.",
-        description:
-            "Manage donations and ensure every winter essential reaches the right destination.",
-        icon: Package,
-        features: [
-            "Manage donated inventory",
-            "Coordinate volunteer pickups",
-            "Track available and reserved stock"
-        ]
+        title: "Collection centre",
+        line: "Donors and volunteers use this to find you while you are open.",
     },
-
     shelter: {
         title: "Shelter",
-        heading: "A warmer winter starts here.",
-        description:
-            "Share your requirements and receive support from your community.",
-        icon: House,
-        features: [
-            "Request winter essentials",
-            "Track incoming deliveries",
-            "Manage changing requirements"
-        ]
-    }
+        line: "Volunteers use this to find you when they bring items.",
+    },
 };
+
+// A label, its control and its messages, tied together by one id.
+function TextField({ name, label, hint, error, className, ...input }) {
+    return (
+        <Field
+            label={label}
+            htmlFor={name}
+            hint={hint}
+            error={error}
+            className={className}
+        >
+            <input
+                id={name}
+                name={name}
+                className={control + " read-only:border-rule read-only:bg-frost read-only:text-slate"}
+                {...input}
+            />
+        </Field>
+    );
+}
+
+function SelectField({ name, label, error, children, ...select }) {
+    return (
+        <Field label={label} htmlFor={name} error={error}>
+            <select id={name} name={name} className={control} {...select}>
+                {children}
+            </select>
+        </Field>
+    );
+}
+
+const group = "grid gap-5 sm:grid-cols-2";
 
 function buildProfile(role, fields) {
     const profile = {
@@ -167,7 +148,6 @@ const CompleteProfile = () => {
 function ProfileForm({ user, completeProfile, logout, fetchUser }) {
     const role = user.role;
     const config = roleConfig[role];
-    const RoleIcon = config.icon;
     const [loading, setLoading] = useState(false);
     const submitting = useRef(false);
 
@@ -223,672 +203,205 @@ function ProfileForm({ user, completeProfile, logout, fetchUser }) {
         }
     };
 
-    const inputClass =
-        "w-full border border-gray-200 rounded-xl pl-11 pr-4 py-3.5 bg-white text-gray-800 placeholder:text-gray-400 outline-none focus:border-primary focus:ring-2 focus:ring-emerald-100 transition duration-200 text-sm";
-
-    const labelClass =
-        "block text-sm font-semibold text-gray-700 mb-2";
-
-    const iconClass =
-        "absolute left-4 top-1/2 -translate-y-1/2 text-gray-400";
+    // The value, handler and required flag every editable field shares.
+    const bind = (name) => ({
+        name,
+        value: formData[name],
+        onChange: handleChange,
+        required: true,
+    });
 
     return (
-        <div className="min-h-screen bg-cream">
-            {/* ================= NAVBAR ================= */}
-            <header className="bg-white border-b border-gray-100">
-                <div className="max-w-7xl mx-auto px-5 lg:px-10 h-20 flex items-center justify-between">
-                    <Link
-                        to="/"
-                        className="flex items-center gap-3 text-primary"
-                    >
-                        <Layers size={34} />
-                        <span className="text-xl sm:text-2xl font-bold">
-                            Blanket Run
-                        </span>
-                    </Link>
-                    <div className="flex items-center gap-3">
-                        <div className="hidden sm:block text-right">
-                            <p className="text-sm font-semibold text-gray-800">
-                                {user.name}
-                            </p>
-                            <p className="text-xs text-gray-500">
-                                {config.title}
-                            </p>
-                        </div>
-                        <div className="w-11 h-11 rounded-full bg-primary text-white flex items-center justify-center font-bold text-lg">
-                            {user.name?.charAt(0).toUpperCase() || "U"}
-                        </div>
-                    </div>
+        <div className="min-h-dvh bg-frost text-ink">
+            <SimpleBar className="max-w-3xl">
+                <p className="min-w-0 truncate text-sm">
+                    {user.name}, {config.title.toLowerCase()}
+                </p>
+            </SimpleBar>
+
+            <main className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-8 sm:py-10">
+                <Steps
+                    steps={["Choose your role", "Log in", "Complete your profile"]}
+                    current={3}
+                />
+
+                <div>
+                    <h1 className="text-2xl sm:text-3xl">Complete your profile</h1>
+                    <p className="mt-1 max-w-[65ch] text-slate">
+                        {config.line} Every field is needed.
+                    </p>
                 </div>
-            </header>
-            {/* ================= PROGRESS BAR ================= */}
-            <div className="max-w-3xl mx-auto px-5 pt-10 pb-8">
-                <div className="flex items-center justify-center">
-                    {[
-                        "Choose Role",
-                        "Authentication",
-                        "Complete Profile"
-                    ].map((step, index) => (
-                        <div
-                            key={step}
-                            className="flex items-center flex-1 last:flex-none"
-                        >
-                            <div className="flex flex-col items-center gap-2">
-                                <div
-                                    className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold ${
-                                        index < 2
-                                            ? "bg-primary text-white"
-                                            : "bg-amber-400 text-primary ring-4 ring-amber-100"
-                                    }`}
+
+                <Panel as="form" className="space-y-8" onSubmit={handleSubmit}>
+                    <section className="space-y-5">
+                        <h2 className="text-xl">About you</h2>
+                        <div className={group}>
+                            <TextField
+                                name="name"
+                                label="Full name"
+                                type="text"
+                                value={user.name || ""}
+                                readOnly
+                            />
+                            <TextField
+                                name="email"
+                                label="Email address"
+                                type="email"
+                                value={user.email || ""}
+                                readOnly
+                            />
+                            <TextField
+                                {...bind("phone")}
+                                label="Mobile number"
+                                hint="10 digits, without +91."
+                                error="Enter a 10-digit mobile number that starts with 6, 7, 8 or 9."
+                                type="tel"
+                                maxLength={10}
+                                pattern="[6-9][0-9]{9}"
+                                inputMode="numeric"
+                            />
+                        </div>
+                    </section>
+
+                    {role === "volunteer" && (
+                        <section className="space-y-5">
+                            <h2 className="text-xl">How you help</h2>
+                            <div className={group}>
+                                <SelectField
+                                    {...bind("vehicleType")}
+                                    label="Vehicle"
+                                    error="Choose how you travel."
                                 >
-                                    {index < 2 ? (
-                                        <Check size={20} />
-                                    ) : (
-                                        "3"
-                                    )}
-                                </div>
-                                <span className="text-[10px] sm:text-sm font-medium text-primary whitespace-nowrap">
-                                    {step}
-                                </span>
+                                    <option value="">Select vehicle</option>
+                                    <option value="walking">On foot</option>
+                                    <option value="bicycle">Bicycle</option>
+                                    <option value="bike">Bike or scooter</option>
+                                    <option value="car">Car</option>
+                                    <option value="van">Van</option>
+                                    <option value="truck">Truck</option>
+                                </SelectField>
+                                <SelectField
+                                    {...bind("availability")}
+                                    label="Availability"
+                                    error="Choose when you can help."
+                                >
+                                    <option value="">Select availability</option>
+                                    <option value="weekdays">Weekdays</option>
+                                    <option value="weekends">Weekends</option>
+                                    <option value="everyday">Every day</option>
+                                    <option value="flexible">Flexible</option>
+                                </SelectField>
                             </div>
-                            {index !== 2 && (
-                                <div className="flex-1 h-0.5 bg-primary mx-2 sm:mx-5 mb-6" />
-                            )}
-                        </div>
+                        </section>
+                    )}
 
-                    ))}
-                </div>
-            </div>
-            {/* ================= MAIN CONTAINER ================= */}
-            <main className="max-w-6xl mx-auto px-4 sm:px-6 pb-14">
-                <div className="grid lg:grid-cols-5 bg-white rounded-3xl shadow-xl overflow-hidden">
-                    {/* ================= LEFT SECTION ================= */}
-                    <div className="lg:col-span-2 bg-primary text-white p-8 sm:p-10 lg:p-12 relative overflow-hidden flex flex-col justify-between">
-                        {/* Background decoration */}
-                        <div className="absolute -top-20 -right-20 w-64 h-64 rounded-full bg-white/5" />
-                        <div className="absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-white/5" />
-                        <div className="relative z-10">
-                            {/* Role badge */}
-                            <div className="inline-flex items-center gap-2 bg-white/10 border border-white/20 rounded-full px-4 py-2 mb-8">
-                                <Sparkles
-                                    size={16}
-                                    className="text-amber-300"
+                    {role === "collectionCentre" && (
+                        <section className="space-y-5">
+                            <h2 className="text-xl">Your collection centre</h2>
+                            <div className={group}>
+                                <TextField
+                                    {...bind("centreName")}
+                                    label="Collection centre name"
+                                    error="Enter the name people know the centre by."
+                                    type="text"
+                                    className="sm:col-span-2"
                                 />
-                                <span className="text-sm font-medium">
-                                    {config.title}
-                                </span>
-                            </div>
-                            {/* Role Icon */}
-                            <div className="w-24 h-24 rounded-3xl bg-white/10 border border-white/15 flex items-center justify-center mb-8">
-                                <RoleIcon
-                                    size={48}
-                                    strokeWidth={1.5}
-                                    className="text-amber-300"
+                                <TextField
+                                    {...bind("openingTime")}
+                                    label="Opening time"
+                                    error="Choose an opening time."
+                                    type="time"
+                                />
+                                <TextField
+                                    {...bind("closingTime")}
+                                    label="Closing time"
+                                    error="Choose a closing time."
+                                    type="time"
                                 />
                             </div>
-                            <h1 className="text-3xl lg:text-4xl font-bold leading-tight mb-5">
-                                {config.heading}
-                            </h1>
-                            <p className="text-white/75 leading-7 mb-9">
-                                {config.description}
-                            </p>
-                            {/* Features */}
-                            <div className="space-y-5">
-                                {config.features.map((feature) => (
-                                    <div
-                                        key={feature}
-                                        className="flex items-start gap-3"
-                                    >
-                                        <div className="w-6 h-6 rounded-full bg-white/15 flex items-center justify-center shrink-0">
-                                            <Check
-                                                size={14}
-                                                className="text-amber-300"
-                                            />
-                                        </div>
-                                        <p className="text-sm text-white/90 leading-6">
-                                            {feature}
-                                        </p>
-                                    </div>
+                        </section>
+                    )}
 
-                                ))}
-                            </div>
-                        </div>
-                        {/* Bottom message */}
-                        <div className="relative z-10 mt-12 pt-7 border-t border-white/20">
-                            <div className="flex items-center gap-3">
-                                <HeartHandshake
-                                    size={26}
-                                    className="text-amber-300"
+                    {role === "shelter" && (
+                        <section className="space-y-5">
+                            <h2 className="text-xl">Your shelter</h2>
+                            <div className={group}>
+                                <TextField
+                                    {...bind("shelterName")}
+                                    label="Shelter name"
+                                    error="Enter the name people know the shelter by."
+                                    type="text"
                                 />
-                                <p className="text-sm text-white/80">
-                                    Together, we can make winter warmer.
-                                </p>
+                                <TextField
+                                    {...bind("capacity")}
+                                    label="Accommodation capacity"
+                                    hint="How many people can stay the night."
+                                    error="Enter a whole number, 1 or more."
+                                    type="number"
+                                    min={1}
+                                />
                             </div>
-                        </div>
-                    </div>
-                    {/* ================= RIGHT SECTION ================= */}
-                    <div className="lg:col-span-3 p-6 sm:p-10 lg:p-12">
-                        <div className="mb-8">
-                            <p className="text-primary font-semibold text-sm mb-2 uppercase tracking-wider">
-                                Step 3 of 3
-                            </p>
-                            <h2 className="text-3xl font-bold text-primary mb-3">
-                                Complete Your Profile
-                            </h2>
-                            <p className="text-gray-500 text-sm leading-6">
-                                Just a few more details to get started with
-                                your {config.title.toLowerCase()} dashboard.
-                            </p>
-                        </div>
-                        <form
-                            onSubmit={handleSubmit}
-                            className="space-y-6"
-                        >
-                            {/* ================= PERSONAL DETAILS ================= */}
-                            <div>
-                                <div className="flex items-center gap-2 mb-5">
-                                    <User
-                                        size={20}
-                                        className="text-primary"
-                                    />
-                                    <h3 className="font-bold text-lg text-primary">
-                                        Personal Information
-                                    </h3>
-                                </div>
-                                <div className="space-y-5">
-                                    {/* Name */}
-                                    <div>
-                                        <label
-                                            htmlFor="name"
-                                            className={labelClass}
-                                        >
-                                            Full Name
-                                        </label>
-                                        <div className="relative">
-                                            <User
-                                                size={18}
-                                                className={iconClass}
-                                            />
-                                            <input
-                                                id="name"
-                                                type="text"
-                                                name="name"
-                                                value={user.name || ""}
-                                                readOnly
-                                                className={`${inputClass} bg-gray-50! cursor-not-allowed`}
-                                            />
-                                        </div>
-                                    </div>
-                                    {/* Email */}
-                                    <div>
-                                        <label
-                                            htmlFor="email"
-                                            className={labelClass}
-                                        >
-                                            Email Address
-                                        </label>
-                                        <div className="relative">
-                                            <Mail
-                                                size={18}
-                                                className={iconClass}
-                                            />
-                                            <input
-                                                id="email"
-                                                type="email"
-                                                name="email"
-                                                value={user.email || ""}
-                                                readOnly
-                                                className={`${inputClass} bg-gray-50! cursor-not-allowed`}
-                                            />
-                                        </div>
-                                    </div>
-                                    {/* Phone */}
-                                    <div>
-                                        <label
-                                            htmlFor="phone"
-                                            className={labelClass}
-                                        >
-                                            Phone Number *
-                                        </label>
-                                        <div className="relative">
-                                            <Phone
-                                                size={18}
-                                                className={iconClass}
-                                            />
-                                            <input
-                                                id="phone"
-                                                type="tel"
-                                                name="phone"
-                                                value={formData.phone}
-                                                onChange={handleChange}
-                                                placeholder="Enter 10-digit mobile number"
-                                                maxLength={10}
-                                                pattern="[6-9][0-9]{9}"
-                                                inputMode="numeric"
-                                                required
-                                                className={inputClass}
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <hr className="border-gray-100" />
-                            {/* ================= ADDRESS DETAILS ================= */}
-                            <div>
-                                <div className="flex items-center gap-2 mb-5">
-                                    <MapPin
-                                        size={20}
-                                        className="text-primary"
-                                    />
-                                    <h3 className="font-bold text-lg text-primary">
-                                        Location Details
-                                    </h3>
-                                </div>
-                                <div className="space-y-5">
-                                    {/* Address */}
-                                    <div>
-                                        <label
-                                            htmlFor="address"
-                                            className={labelClass}
-                                        >
-                                            Full Address *
-                                        </label>
-                                        <div className="relative">
-                                            <MapPin
-                                                size={18}
-                                                className="absolute left-4 top-4 text-gray-400"
-                                            />
-                                            <textarea
-                                                id="address"
-                                                name="address"
-                                                value={formData.address}
-                                                onChange={handleChange}
-                                                placeholder="House number, street, locality"
-                                                rows={3}
-                                                required
-                                                className={`${inputClass} resize-none`}
-                                            />
-                                        </div>
-                                    </div>
-                                    {/* City and Pincode */}
-                                    <div className="grid sm:grid-cols-2 gap-5">
-                                        <div>
-                                            <label
-                                                htmlFor="city"
-                                                className={labelClass}
-                                            >
-                                                City *
-                                            </label>
-                                            <div className="relative">
-                                                <Building2
-                                                    size={18}
-                                                    className={iconClass}
-                                                />
-                                                <input
-                                                    id="city"
-                                                    type="text"
-                                                    name="city"
-                                                    value={formData.city}
-                                                    onChange={handleChange}
-                                                    placeholder="Enter city"
-                                                    required
-                                                    className={inputClass}
-                                                />
-                                            </div>
-                                        </div>
-                                        <div>
-                                            <label
-                                                htmlFor="pincode"
-                                                className={labelClass}
-                                            >
-                                                Pincode *
-                                            </label>
-                                            <div className="relative">
-                                                <Hash
-                                                    size={18}
-                                                    className={iconClass}
-                                                />
-                                                <input
-                                                    id="pincode"
-                                                    type="text"
-                                                    name="pincode"
-                                                    value={formData.pincode}
-                                                    onChange={handleChange}
-                                                    placeholder="6-digit pincode"
-                                                    maxLength={6}
-                                                    pattern="[1-9][0-9]{5}"
-                                                    inputMode="numeric"
-                                                    required
-                                                    className={inputClass}
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            {/* ================= VOLUNTEER DETAILS ================= */}
-                            {role === "volunteer" && (
-                                <>
-                                    <hr className="border-gray-100" />
-                                    <div>
-                                        <div className="flex items-center gap-2 mb-5">
-                                            <Truck
-                                                size={20}
-                                                className="text-primary"
-                                            />
-                                            <h3 className="font-bold text-lg text-primary">
-                                                Volunteer Details
-                                            </h3>
-                                        </div>
-                                        <div className="grid sm:grid-cols-2 gap-5">
-                                            <div>
-                                                <label
-                                                    htmlFor="vehicleType"
-                                                    className={labelClass}
-                                                >
-                                                    Vehicle Type *
-                                                </label>
-                                                <div className="relative">
-                                                    <Truck
-                                                        size={18}
-                                                        className={`${iconClass} pointer-events-none`}
-                                                    />
-                                                    <select
-                                                        id="vehicleType"
-                                                        name="vehicleType"
-                                                        value={formData.vehicleType}
-                                                        onChange={handleChange}
-                                                        required
-                                                        className={inputClass}
-                                                    >
-                                                        <option value="">
-                                                            Select vehicle
-                                                        </option>
-                                                        <option value="walking">
-                                                            On Foot
-                                                        </option>
-                                                        <option value="bicycle">
-                                                            Bicycle
-                                                        </option>
-                                                        <option value="bike">
-                                                            Bike / Scooter
-                                                        </option>
-                                                        <option value="car">
-                                                            Car
-                                                        </option>
-                                                        <option value="van">
-                                                            Van
-                                                        </option>
-                                                        <option value="truck">
-                                                            Truck
-                                                        </option>
-                                                    </select>
-                                                </div>
-                                            </div>
-                                            <div>
-                                                <label
-                                                    htmlFor="availability"
-                                                    className={labelClass}
-                                                >
-                                                    Availability *
-                                                </label>
-                                                <div className="relative">
-                                                    <CalendarDays
-                                                        size={18}
-                                                        className={`${iconClass} pointer-events-none`}
-                                                    />
-                                                    <select
-                                                        id="availability"
-                                                        name="availability"
-                                                        value={formData.availability}
-                                                        onChange={handleChange}
-                                                        required
-                                                        className={inputClass}
-                                                    >
-                                                        <option value="">
-                                                            Select availability
-                                                        </option>
-                                                        <option value="weekdays">
-                                                            Weekdays
-                                                        </option>
-                                                        <option value="weekends">
-                                                            Weekends
-                                                        </option>
-                                                        <option value="everyday">
-                                                            Every Day
-                                                        </option>
-                                                        <option value="flexible">
-                                                            Flexible
-                                                        </option>
-                                                    </select>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </>
+                        </section>
+                    )}
 
-                            )}
-                            {/* ================= COLLECTION CENTRE ================= */}
-                            {role === "collectionCentre" && (
-                                <>
-                                    <hr className="border-gray-100" />
-                                    <div>
-                                        <div className="flex items-center gap-2 mb-5">
-                                            <Package
-                                                size={20}
-                                                className="text-primary"
-                                            />
-                                            <h3 className="font-bold text-lg text-primary">
-                                                Collection Centre Details
-                                            </h3>
-                                        </div>
-                                        <div className="space-y-5">
-                                            <div>
-                                                <label
-                                                    htmlFor="centreName"
-                                                    className={labelClass}
-                                                >
-                                                    Collection Centre Name *
-                                                </label>
-                                                <div className="relative">
-                                                    <Building2
-                                                        size={18}
-                                                        className={iconClass}
-                                                    />
-                                                    <input
-                                                        id="centreName"
-                                                        type="text"
-                                                        name="centreName"
-                                                        value={formData.centreName}
-                                                        onChange={handleChange}
-                                                        placeholder="Enter collection centre name"
-                                                        required
-                                                        className={inputClass}
-                                                    />
-                                                </div>
-                                            </div>
-                                            <div className="grid sm:grid-cols-2 gap-5">
-                                                <div>
-                                                    <label
-                                                        htmlFor="openingTime"
-                                                        className={labelClass}
-                                                    >
-                                                        Opening Time *
-                                                    </label>
-                                                    <div className="relative">
-                                                        <Clock
-                                                            size={18}
-                                                            className={iconClass}
-                                                        />
-                                                        <input
-                                                            id="openingTime"
-                                                            type="time"
-                                                            name="openingTime"
-                                                            value={formData.openingTime}
-                                                            onChange={handleChange}
-                                                            required
-                                                            className={inputClass}
-                                                        />
-                                                    </div>
-                                                </div>
-                                                <div>
-                                                    <label
-                                                        htmlFor="closingTime"
-                                                        className={labelClass}
-                                                    >
-                                                        Closing Time *
-                                                    </label>
-                                                    <div className="relative">
-                                                        <Clock
-                                                            size={18}
-                                                            className={iconClass}
-                                                        />
-                                                        <input
-                                                            id="closingTime"
-                                                            type="time"
-                                                            name="closingTime"
-                                                            value={formData.closingTime}
-                                                            onChange={handleChange}
-                                                            required
-                                                            className={inputClass}
-                                                        />
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </>
-
-                            )}
-                            {/* ================= SHELTER DETAILS ================= */}
-                            {role === "shelter" && (
-                                <>
-                                    <hr className="border-gray-100" />
-                                    <div>
-                                        <div className="flex items-center gap-2 mb-5">
-                                            <House
-                                                size={20}
-                                                className="text-primary"
-                                            />
-                                            <h3 className="font-bold text-lg text-primary">
-                                                Shelter Details
-                                            </h3>
-                                        </div>
-                                        <div className="space-y-5">
-                                            <div>
-                                                <label
-                                                    htmlFor="shelterName"
-                                                    className={labelClass}
-                                                >
-                                                    Shelter Name *
-                                                </label>
-                                                <div className="relative">
-                                                    <House
-                                                        size={18}
-                                                        className={iconClass}
-                                                    />
-                                                    <input
-                                                        id="shelterName"
-                                                        type="text"
-                                                        name="shelterName"
-                                                        value={formData.shelterName}
-                                                        onChange={handleChange}
-                                                        placeholder="Enter shelter name"
-                                                        required
-                                                        className={inputClass}
-                                                    />
-                                                </div>
-                                            </div>
-                                            <div>
-                                                <label
-                                                    htmlFor="capacity"
-                                                    className={labelClass}
-                                                >
-                                                    Accommodation Capacity *
-                                                </label>
-                                                <div className="relative">
-                                                    <Users
-                                                        size={18}
-                                                        className={iconClass}
-                                                    />
-                                                    <input
-                                                        id="capacity"
-                                                        type="number"
-                                                        name="capacity"
-                                                        value={formData.capacity}
-                                                        onChange={handleChange}
-                                                        placeholder="Number of people accommodated"
-                                                        min={1}
-                                                        required
-                                                        className={inputClass}
-                                                    />
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </>
-
-                            )}
-                            {/* ================= GOOGLE MAPS ================= */}
-                            {(role === "collectionCentre" ||
-                                role === "shelter") && (
-                                <div>
-                                    <label
-                                        htmlFor="mapsLink"
-                                        className={labelClass}
-                                    >
-                                        Google Maps Location *
-                                    </label>
-                                    <div className="relative">
-                                        <Navigation
-                                            size={18}
-                                            className={iconClass}
-                                        />
-                                        <input
-                                            id="mapsLink"
-                                            type="url"
-                                            name="mapsLink"
-                                            value={formData.mapsLink}
-                                            onChange={handleChange}
-                                            placeholder="Paste Google Maps location link"
-                                            required
-                                            className={inputClass}
-                                        />
-                                    </div>
-                                    <p className="text-xs text-gray-400 mt-2">
-                                        Open Google Maps, select your location
-                                        and copy the share link.
-                                    </p>
-                                </div>
-
-                            )}
-                            {/* ================= SUBMIT BUTTON ================= */}
-                            <button
-                                type="submit"
-                                disabled={loading}
-                                aria-busy={loading}
-                                className="w-full flex items-center justify-center gap-3 bg-primary text-white font-semibold py-4 rounded-xl hover:bg-secondary transition cursor-pointer shadow-md disabled:opacity-60 disabled:cursor-wait"
+                    <section className="space-y-5">
+                        <h2 className="text-xl">Where to find you</h2>
+                        <div className={group}>
+                            <Field
+                                label="Full address"
+                                htmlFor="address"
+                                error="Enter your address, at least 5 characters."
+                                className="sm:col-span-2"
                             >
-                                {loading ? "Saving profile…" : "Complete Profile"}
-                                {!loading && <ArrowRight size={20} />}
-                            </button>
-                            {/* Footer information */}
-                            <div className="flex items-start justify-center gap-2">
-                                <ShieldCheck
-                                    size={18}
-                                    className="text-primary shrink-0"
+                                <textarea
+                                    {...bind("address")}
+                                    id="address"
+                                    placeholder="House number, street, locality"
+                                    rows={3}
+                                    className={control + " resize-none"}
                                 />
-                                <p className="text-xs text-gray-500 text-center leading-5">
-                                    Your profile details help us coordinate
-                                    donations and deliveries.
-                                </p>
-                            </div>
-                        </form>
-                    </div>
-                </div>
+                            </Field>
+                            <TextField
+                                {...bind("city")}
+                                label="City"
+                                error="Enter your city."
+                                type="text"
+                            />
+                            <TextField
+                                {...bind("pincode")}
+                                label="PIN code"
+                                hint="6 digits."
+                                error="Enter a 6-digit PIN code that does not start with 0."
+                                type="text"
+                                maxLength={6}
+                                pattern="[1-9][0-9]{5}"
+                                inputMode="numeric"
+                            />
+                            {(role === "collectionCentre" || role === "shelter") && (
+                                <TextField
+                                    {...bind("mapsLink")}
+                                    label="Google Maps link"
+                                    hint="Open Google Maps, choose your location, then copy the share link."
+                                    error="Paste the full link, starting with https://."
+                                    type="url"
+                                    className="sm:col-span-2"
+                                />
+                            )}
+                        </div>
+                    </section>
+
+                    <Button
+                        type="submit"
+                        loading={loading}
+                        loadingLabel="Saving profile…"
+                        className="w-full sm:w-auto"
+                    >
+                        Complete profile
+                    </Button>
+                </Panel>
             </main>
         </div>
     );
-};
+}
 
 export default CompleteProfile;

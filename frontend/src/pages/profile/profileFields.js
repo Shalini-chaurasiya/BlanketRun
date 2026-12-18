@@ -1,9 +1,25 @@
 export const roles = {
     donor: ["Donor", "/donor/dashboard"],
     volunteer: ["Volunteer", "/volunteer/dashboard"],
-    collectionCentre: ["Collection Centre", "/centre/dashboard"],
+    collectionCentre: ["Collection centre", "/centre/dashboard"],
     shelter: ["Shelter", "/shelter/dashboard"]
 };
+
+// How saved option values read on screen. The values themselves stay the same.
+const optionLabels = {
+    walking: "On foot",
+    bicycle: "Bicycle",
+    bike: "Bike or scooter",
+    car: "Car",
+    van: "Van",
+    truck: "Truck",
+    weekdays: "Weekdays",
+    weekends: "Weekends",
+    everyday: "Every day",
+    flexible: "Flexible"
+};
+
+export const optionLabel = (value) => optionLabels[value] || value;
 
 const extra = {
     donor: [],

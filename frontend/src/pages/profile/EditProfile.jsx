@@ -1,10 +1,21 @@
 import { useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import API from "../../services/api.js";
 import { useAuth } from "../../context/AuthContext.jsx";
+import Button from "../../components/ui/Button.jsx";
+import Field from "../../components/ui/Field.jsx";
+import Panel from "../../components/ui/Panel.jsx";
+import { control } from "../../components/ui/styles.js";
 import ProfileLayout from "./ProfileLayout.jsx";
-import { fieldsFor, roles } from "./profileFields.js";
+import { fieldsFor, optionLabel, roles } from "./profileFields.js";
+
+const errors = {
+    phone: "Enter a 10-digit mobile number that starts with 6, 7, 8 or 9.",
+    pincode: "Enter a 6-digit PIN code that does not start with 0.",
+    capacity: "Enter a whole number, 1 or more.",
+    mapsLink: "Paste the full link, starting with https://."
+};
 
 export default function EditProfile() {
     return <ProfileLayout>{account => <EditForm account={account} />}</ProfileLayout>;
@@ -16,7 +27,6 @@ function EditForm({ account }) {
     const [saving, setSaving] = useState(false);
     const pending = useRef(false);
     const fields = [["name", "Full name"], ...fieldsFor(account.role)];
-    const input = "block w-full px-4 py-3 mt-2 rounded-xl border border-gray-200 bg-white focus:ring-2 focus:ring-emerald-200 outline-none font-normal";
 
     async function submit(event) {
         event.preventDefault();
@@ -49,36 +59,49 @@ function EditForm({ account }) {
     }
 
     return (
-        <form onSubmit={submit} className="bg-white rounded-3xl shadow-lg p-6 sm:p-9">
-            <h1 className="font-bold text-3xl text-primary">Edit profile</h1>
-            <p className="text-gray-500 mt-2 break-words">{account.email} · {roles[account.role][0]}</p>
-            <fieldset disabled={saving} className="grid sm:grid-cols-2 gap-5 mt-7">
+        <Panel as="form" onSubmit={submit}>
+            <h1 className="text-2xl">Edit profile</h1>
+            <p className="mt-1 break-words text-slate">
+                {roles[account.role][0]} account for {account.email}
+            </p>
+            <fieldset disabled={saving} className="mt-6 grid gap-5 sm:grid-cols-2">
                 {fields.map(([key, label, type = "text"]) => {
                     const value = key === "name" ? account.name : account.profile?.[key];
                     return (
-                        <label key={key} className="text-sm font-semibold">
-                            {label}
+                        <Field
+                            key={key}
+                            label={label}
+                            error={errors[key] || "This cannot be empty."}
+                        >
                             {Array.isArray(type) ? (
-                                <select className={input} required name={key} defaultValue={value || ""}>
+                                <select className={control} required name={key} defaultValue={value || ""}>
                                     <option value="">Choose an option</option>
-                                    {type.map(option => <option key={option} value={option}>{option}</option>)}
+                                    {type.map((option) => (
+                                        <option key={option} value={option}>
+                                            {optionLabel(option)}
+                                        </option>
+                                    ))}
                                 </select>
                             ) : (
-                                <input className={input} name={key} type={type} defaultValue={value ?? ""} required
+                                <input className={control} name={key} type={type} defaultValue={value ?? ""} required
                                     min={type === "number" ? 1 : undefined}
                                     pattern={key === "phone" ? "[6-9][0-9]{9}" : key === "pincode" ? "[1-9][0-9]{5}" : undefined}
                                 />
                             )}
-                        </label>
+                        </Field>
                     );
                 })}
-                <div className="sm:col-span-2 flex items-center justify-end gap-5 mt-4">
-                    {!saving && <Link to="/profile" className="text-primary">Cancel</Link>}
-                    <button type="submit" disabled={saving} className="bg-primary text-white rounded-xl font-semibold py-3 px-6 disabled:opacity-60">
-                        {saving ? "Saving…" : "Save changes"}
-                    </button>
+                <div className="mt-2 flex flex-wrap gap-3 sm:col-span-2">
+                    <Button type="submit" loading={saving} loadingLabel="Saving…">
+                        Save changes
+                    </Button>
+                    {!saving && (
+                        <Button to="/profile" variant="quiet">
+                            Cancel
+                        </Button>
+                    )}
                 </div>
             </fieldset>
-        </form>
+        </Panel>
     );
 }

@@ -1,21 +1,15 @@
 import { useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
-import {
-    User,
-    Mail,
-    Lock,
-    Eye,
-    EyeOff,
-    ArrowRight,
-    ArrowLeft,
-    Layers
-} from "lucide-react";
-
-import { motion } from "framer-motion";
 import toast from "react-hot-toast";
 
 import { useAuth } from "../../context/AuthContext.jsx";
+import AuthShell from "../../components/ui/AuthShell.jsx";
+import Button from "../../components/ui/Button.jsx";
+import Field from "../../components/ui/Field.jsx";
+import PasswordInput from "../../components/ui/PasswordInput.jsx";
+import { roleTiles } from "../../components/ui/roles.js";
+import { control } from "../../components/ui/styles.js";
 
 const Register = () => {
 
@@ -31,8 +25,9 @@ const Register = () => {
         password: ""
     });
 
-    const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
+
+    const role = roleTiles.find((tile) => tile.id === selectedRole);
 
     const handleChange = (e) => {
         setFormData({
@@ -78,241 +73,90 @@ const Register = () => {
     };
 
     return (
-        <div className="min-h-screen bg-cream flex items-center justify-center px-5 py-10">
+        <AuthShell
+            back={{ to: "/", label: "Back to home" }}
+            image="/Register.webp"
+            imageAlt="Folded blankets stacked under a scarf and a woollen hat"
+            caption="One spare blanket is one warm night for somebody in your city."
+        >
+            <h1 className="text-2xl sm:text-3xl">Create account</h1>
+            <p className="mt-1 text-slate">
+                You are joining as a {role?.title.toLowerCase()}.
+            </p>
 
-            <div className="w-full max-w-6xl grid lg:grid-cols-2 bg-white rounded-3xl shadow-xl overflow-hidden">
-
-                {/* Left Section */}
-
-                <div className="hidden lg:flex flex-col justify-center items-center bg-sage p-12">
-
-                    <Link
-                        to="/"
-                        className="flex items-center gap-3 text-primary mb-8"
-                    >
-                        <Layers size={36} />
-
-                        <h2 className="text-3xl font-bold">
-                            Blanket Run
-                        </h2>
-                    </Link>
-
-                    <img
-                        src="/Register.png"
-                        alt="Registration illustration"
-                        className="w-full max-w-sm object-contain"
-                    />
-
-                    <h1 className="text-3xl font-bold text-primary mt-8 text-center">
-                        Join Blanket Run
-                    </h1>
-
-                    <p className="text-gray-600 text-center mt-4 leading-7 max-w-sm">
-                        Become part of a caring community and help
-                        bring warmth to those who need it most.
-                    </p>
-
-                </div>
-
-                {/* Right Section */}
-
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5 }}
-                    className="p-7 sm:p-12 lg:p-16 flex flex-col justify-center"
+            <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+                <Field
+                    label="Full name"
+                    htmlFor="name"
+                    error="Enter your name, at least 2 characters."
                 >
+                    <input
+                        id="name"
+                        type="text"
+                        name="name"
+                        value={formData.name}
+                        onChange={handleChange}
+                        autoComplete="name"
+                        minLength={2}
+                        maxLength={100}
+                        required
+                        className={control}
+                    />
+                </Field>
 
-                    <Link
-                        to="/"
-                        className="flex items-center gap-2 text-gray-500 hover:text-primary mb-8 w-fit"
-                    >
-                        <ArrowLeft size={18} />
-                        Back to Home
-                    </Link>
+                <Field
+                    label="Email address"
+                    htmlFor="email"
+                    error="Enter a full email address, like name@example.com."
+                >
+                    <input
+                        id="email"
+                        type="email"
+                        name="email"
+                        placeholder="name@example.com"
+                        value={formData.email}
+                        onChange={handleChange}
+                        autoComplete="email"
+                        required
+                        className={control}
+                    />
+                </Field>
 
-                    <h1 className="text-3xl sm:text-4xl font-bold text-primary mb-3">
-                        Create Account
-                    </h1>
+                <Field
+                    label="Password"
+                    htmlFor="password"
+                    hint="Use at least 8 characters."
+                    error="This password is too short."
+                >
+                    <PasswordInput
+                        id="password"
+                        name="password"
+                        value={formData.password}
+                        onChange={handleChange}
+                        autoComplete="new-password"
+                        minLength={8}
+                        required
+                    />
+                </Field>
 
-                    <p className="text-gray-500 mb-8">
-                        Start your journey of spreading warmth.
-                    </p>
+                <Button
+                    type="submit"
+                    className="w-full"
+                    loading={loading}
+                    loadingLabel="Creating account…"
+                >
+                    Create account
+                </Button>
+            </form>
 
-                    <form
-                        onSubmit={handleSubmit}
-                        className="space-y-5"
-                    >
-
-                        {/* Name */}
-
-                        <div>
-
-                            <label
-                                htmlFor="name"
-                                className="block text-sm font-semibold mb-2"
-                            >
-                                Full Name
-                            </label>
-
-                            <div className="relative">
-
-                                <User
-                                    size={20}
-                                    className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
-                                />
-
-                                <input
-                                    id="name"
-                                    type="text"
-                                    name="name"
-                                    placeholder="Enter your full name"
-                                    value={formData.name}
-                                    onChange={handleChange}
-                                    autoComplete="name"
-                                    minLength={2}
-                                    maxLength={100}
-                                    required
-                                    className="w-full border border-gray-300 rounded-xl pl-12 pr-4 py-3.5 outline-none focus:border-primary focus:ring-2 focus:ring-emerald-100 transition"
-                                />
-
-                            </div>
-
-                        </div>
-
-                        {/* Email */}
-
-                        <div>
-
-                            <label
-                                htmlFor="email"
-                                className="block text-sm font-semibold mb-2"
-                            >
-                                Email Address
-                            </label>
-
-                            <div className="relative">
-
-                                <Mail
-                                    size={20}
-                                    className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
-                                />
-
-                                <input
-                                    id="email"
-                                    type="email"
-                                    name="email"
-                                    placeholder="Enter your email"
-                                    value={formData.email}
-                                    onChange={handleChange}
-                                    autoComplete="email"
-                                    required
-                                    className="w-full border border-gray-300 rounded-xl pl-12 pr-4 py-3.5 outline-none focus:border-primary focus:ring-2 focus:ring-emerald-100 transition"
-                                />
-
-                            </div>
-
-                        </div>
-
-                        {/* Password */}
-
-                        <div>
-
-                            <label
-                                htmlFor="password"
-                                className="block text-sm font-semibold mb-2"
-                            >
-                                Password
-                            </label>
-
-                            <div className="relative">
-
-                                <Lock
-                                    size={20}
-                                    className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
-                                />
-
-                                <input
-                                    id="password"
-                                    type={showPassword ? "text" : "password"}
-                                    name="password"
-                                    placeholder="Create a password"
-                                    value={formData.password}
-                                    onChange={handleChange}
-                                    autoComplete="new-password"
-                                    minLength={8}
-                                    required
-                                    className="w-full border border-gray-300 rounded-xl px-12 py-3.5 outline-none focus:border-primary focus:ring-2 focus:ring-emerald-100 transition"
-                                />
-
-                                <button
-                                    type="button"
-                                    aria-label={
-                                        showPassword
-                                            ? "Hide password"
-                                            : "Show password"
-                                    }
-                                    onClick={() =>
-                                        setShowPassword(!showPassword)
-                                    }
-                                    className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-primary"
-                                >
-                                    {showPassword
-                                        ? <EyeOff size={20} />
-                                        : <Eye size={20} />
-                                    }
-                                </button>
-
-                            </div>
-
-                            <p className="text-xs text-gray-500 mt-2">
-                                Use at least 8 characters.
-                            </p>
-
-                        </div>
-
-                        {/* Submit Button */}
-
-                        <button
-                            type="submit"
-                            disabled={loading}
-                            className="w-full bg-primary hover:bg-secondary text-white py-3.5 rounded-xl font-semibold flex items-center justify-center gap-2 transition disabled:opacity-60 disabled:cursor-not-allowed"
-                        >
-
-                            {loading ? (
-                                <>
-                                    <span className="h-5 w-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                                    Creating Account...
-                                </>
-                            ) : (
-                                <>
-                                    Create Account
-                                    <ArrowRight size={20} />
-                                </>
-                            )}
-
-                        </button>
-
-                    </form>
-
-                    <p className="text-center text-gray-600 mt-7">
-
-                        Already have an account?{" "}
-
-                        <Link
-                            to={`/login?role=${selectedRole}`}
-                            className="text-secondary font-semibold hover:underline"
-                        >
-                            Login
-                        </Link>
-
-                    </p>
-
-                </motion.div>
-
-            </div>
-
-        </div>
+            <Button
+                to={`/login?role=${selectedRole}`}
+                variant="quiet"
+                className="-ml-2 mt-4"
+            >
+                Already have an account? Log in
+            </Button>
+        </AuthShell>
     );
 };
 
