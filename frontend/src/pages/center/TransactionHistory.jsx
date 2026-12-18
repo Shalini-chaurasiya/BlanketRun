@@ -34,6 +34,8 @@ export default function TransactionHistory({ stock, records }) {
                         "Reserved",
                         "Released",
                         "Outgoing",
+                        "Delivered",
+                        "Returned",
                     ].map((t) => (
                         <option key={t}>{t}</option>
                     ))}

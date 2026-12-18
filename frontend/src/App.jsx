@@ -39,6 +39,11 @@ import CentreDashboard from "./pages/center/CentreDashboard.jsx";
 import ShelterDashboard from "./pages/shelter/ShelterDashboard.jsx";
 
 
+// ================= VOLUNTEER PAGES =================
+
+import VolunteerDashboard from "./pages/volunteer/VolunteerDashboard.jsx";
+
+
 // ================= PROTECTED ROUTE =================
 
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
@@ -207,7 +212,7 @@ const App = () => {
                     path="/volunteer/dashboard"
                     element={
                         <ProtectedRoute allowedRoles={["volunteer"]}>
-                            <h1>Volunteer Dashboard</h1>
+                            <VolunteerDashboard />
                         </ProtectedRoute>
                     }
                 />

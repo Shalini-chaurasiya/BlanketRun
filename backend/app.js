@@ -11,6 +11,7 @@ import userRoutes from "./routes/userRoutes.js";
 import profileRoutes from "./routes/profileRoutes.js";
 import inventoryRoutes from "./routes/inventoryRoutes.js";
 import requirementRoutes from "./routes/requirementRoutes.js";
+import pickupRoutes from "./routes/pickupRoutes.js";
 
 
 // ================= INITIALIZE EXPRESS =================
@@ -61,7 +62,8 @@ if (process.env.JWT_SECRET.trim().length < 32) {
 
 // ================= DYNAMODB TABLE CONFIGURATION =================
 
-const usersTable = process.env.USERS_TABLE;
+const usersTable =
+    process.env.USERS_TABLE;
 
 const inventoryTable =
     process.env.INVENTORY_TABLE ||
@@ -173,24 +175,16 @@ app.use(
         origin: frontendOrigin,
 
         methods: [
-
             "GET",
-
             "POST",
-
             "PUT",
-
             "PATCH",
-
             "DELETE",
-
             "OPTIONS"
         ],
 
         allowedHeaders: [
-
             "Content-Type",
-
             "Authorization"
         ]
     })
@@ -270,6 +264,16 @@ app.use(
     "/api/requests",
 
     requirementRoutes
+);
+
+
+// ================= VOLUNTEER PICKUP ROUTES =================
+
+app.use(
+
+    "/api/pickups",
+
+    pickupRoutes
 );
 
 
@@ -356,6 +360,77 @@ app.use((err, req, res, next) => {
     }
 
 
+    // ================= DYNAMODB TRANSACTION CONFLICT =================
+
+    if (
+
+        err.name === "TransactionConflictException" ||
+
+        (
+            err.name === "TransactionCanceledException" &&
+
+            err.CancellationReasons?.some(
+
+                (reason) =>
+
+                    [
+                        "ConditionalCheckFailed",
+                        "TransactionConflict"
+                    ].includes(reason.Code)
+            )
+        )
+    ) {
+
+        return res.status(409).json({
+
+            success: false,
+
+            message:
+                "Stock, pickup or shelter requirement has changed. Please refresh and try again."
+        });
+    }
+
+
+    // ================= DYNAMODB THROTTLING =================
+
+    if (
+
+        err.name === "ProvisionedThroughputExceededException" ||
+
+        err.name === "ThrottlingException"
+
+    ) {
+
+        return res.status(503).json({
+
+            success: false,
+
+            message:
+                "Database is temporarily busy. Please try again later."
+        });
+    }
+
+
+    // ================= DATABASE ACCESS ERROR =================
+
+    if (err.name === "AccessDeniedException") {
+
+        console.error(
+
+            "DynamoDB permission error:",
+
+            err.message
+        );
+
+        return res.status(500).json({
+
+            success: false,
+
+            message: "Database access unavailable"
+        });
+    }
+
+
     // ================= INTERNAL SERVER ERROR =================
 
     console.error(
@@ -364,6 +439,7 @@ app.use((err, req, res, next) => {
 
         err.message
     );
+
 
     return res.status(500).json({
 

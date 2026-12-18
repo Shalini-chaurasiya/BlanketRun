@@ -34,11 +34,18 @@ const itemTypes = [
     "socks"
 ];
 
-const makeCustomItemType = (name) =>
-    `other:${createHash("sha256")
+
+// ================= CUSTOM ITEM TYPE =================
+
+const makeCustomItemType = (name) => {
+
+    const hash = createHash("sha256")
         .update(name.normalize("NFC").toLowerCase())
         .digest("hex")
-        .slice(0, 32)}`;
+        .slice(0, 32);
+
+    return `other:${hash}`;
+};
 
 
 // ================= VALID CONDITIONS =================
@@ -63,7 +70,11 @@ const sendError = (res, status, message) => {
 
 // ================= VALIDATION HELPERS =================
 
-const validate = (condition, message, httpStatus = 400) => {
+const validate = (
+    condition,
+    message,
+    httpStatus = 400
+) => {
 
     if (!condition) {
 
@@ -77,7 +88,7 @@ const validate = (condition, message, httpStatus = 400) => {
 };
 
 
-// Validate text fields
+// ================= VALIDATE TEXT =================
 
 const validateText = (value, max = 100) => {
 
@@ -93,7 +104,7 @@ const validateText = (value, max = 100) => {
 };
 
 
-// Validate item quantity
+// ================= VALIDATE QUANTITY =================
 
 const validateQuantity = (quantity) => {
 
@@ -108,16 +119,27 @@ const validateQuantity = (quantity) => {
     return quantity;
 };
 
+
+// ================= RESOLVE ITEM TYPE =================
+
 const resolveItem = (itemType, itemName) => {
+
     if (itemTypes.includes(itemType)) {
+
         return { itemType };
     }
 
-    const name = validateText(itemName, 80).normalize("NFC");
+    const name = validateText(
+        itemName,
+        80
+    ).normalize("NFC");
+
     const customType = makeCustomItemType(name);
 
     validate(
-        itemType === "other" || itemType === customType,
+        itemType === "other" ||
+        itemType === customType,
+
         "Select Other and enter a valid item name"
     );
 
@@ -128,6 +150,8 @@ const resolveItem = (itemType, itemName) => {
 };
 
 
+// ================= BUILD SHELTER REQUIREMENT UPDATE =================
+
 const buildRequirementUpdate = async (
     record,
     status,
@@ -135,17 +159,21 @@ const buildRequirementUpdate = async (
     now,
     centreName
 ) => {
+
     const transitions = {
+
         Outgoing: {
             from: "Reserved",
             to: "In Transit",
             timestamp: "pickedUpAt"
         },
+
         Delivered: {
             from: "In Transit",
             to: "Delivered",
             timestamp: "deliveredAt"
         },
+
         Released: {
             from: "Reserved",
             to: "Cancelled",
@@ -153,24 +181,44 @@ const buildRequirementUpdate = async (
         }
     };
 
+
+    // ================= VALIDATE SHELTER REQUEST =================
+
     if (status === "Reserved") {
+
         validate(
             typeof body.shelterRequestId === "string" &&
-            /^[a-zA-Z0-9_-]{8,80}$/.test(body.shelterRequestId),
+            /^[a-zA-Z0-9_-]{8,80}$/.test(
+                body.shelterRequestId
+            ),
+
             "Select a shelter requirement"
         );
 
-        record.shelterRequestId = body.shelterRequestId;
-    } else if (!record.shelterRequestId || !transitions[status]) {
+        record.shelterRequestId =
+            body.shelterRequestId;
+
+    } else if (
+        !record.shelterRequestId ||
+        !transitions[status]
+    ) {
+
         return null;
     }
 
+
+    // ================= FETCH SHELTER REQUEST =================
+
     const result = await docClient.send(
+
         new GetCommand({
+
             TableName: REQUESTS_TABLE,
+
             Key: {
                 requestId: record.shelterRequestId
             },
+
             ConsistentRead: true
         })
     );
@@ -183,11 +231,23 @@ const buildRequirementUpdate = async (
         404
     );
 
-    const reservedQuantity = request.reservedQuantity ?? 0;
-    const receivedQuantity = request.receivedQuantity ?? 0;
-    const deliveries = request.deliveries || [];
+
+    const reservedQuantity =
+        request.reservedQuantity ?? 0;
+
+    const receivedQuantity =
+        request.receivedQuantity ?? 0;
+
+    const deliveries =
+        request.deliveries || [];
+
     let updatedDeliveries;
-    let nextReservedQuantity = reservedQuantity;
+
+    let nextReservedQuantity =
+        reservedQuantity;
+
+
+    // ================= VALIDATE REQUEST DATA =================
 
     validate(
         typeof request.shelterId === "string" &&
@@ -196,120 +256,251 @@ const buildRequirementUpdate = async (
         Number.isSafeInteger(receivedQuantity) &&
         Number.isSafeInteger(reservedQuantity) &&
         Array.isArray(deliveries),
+
         "Shelter requirement data is invalid",
+
         409
     );
 
+
+    // ================= RESERVE PICKUP =================
+
     if (status === "Reserved") {
+
+
+        // Prevent a conflicting reservation while
+        // a volunteer-managed pickup is active.
+
+        validate(
+            !deliveries.some((delivery) =>
+
+                delivery.volunteerId &&
+
+                [
+                    "Claimed",
+                    "In Transit",
+                    "Delivered"
+                ].includes(delivery.status)
+            ),
+
+            "A volunteer pickup is still active for this request.",
+
+            409
+        );
+
+
         const remainingQuantity = Math.max(
             0,
-            request.requiredQuantity - receivedQuantity - reservedQuantity
+            request.requiredQuantity -
+            receivedQuantity -
+            reservedQuantity
         );
+
 
         validate(
             !request.cancelled,
+
             "Shelter requirement is cancelled",
+
             409
         );
+
 
         validate(
             request.itemType === record.itemType,
+
             "Pickup item does not match the shelter requirement",
+
             409
         );
+
 
         validate(
             record.quantity <= remainingQuantity,
+
             "Requested quantity is no longer available",
+
             409
         );
 
+
+        // Create delivery record.
+
         const delivery = {
+
             deliveryId: record.id,
+
             centreName,
+
             volunteerName: record.volunteer,
+
             itemType: record.itemType,
+
             quantity: record.quantity,
+
             status: "Reserved",
+
             createdAt: now
         };
 
-        record.shelterName = request.shelterName;
-        updatedDeliveries = [...deliveries, delivery];
+
+        record.shelterName =
+            request.shelterName;
+
+        updatedDeliveries = [
+            ...deliveries,
+            delivery
+        ];
+
         nextReservedQuantity += record.quantity;
+
     } else {
+
+
+        // ================= UPDATE EXISTING DELIVERY =================
+
         const transition = transitions[status];
+
         const deliveryIndex = deliveries.findIndex(
             (item) => item.deliveryId === record.id
         );
+
         const delivery = deliveries[deliveryIndex];
 
+
         validate(
-            delivery && delivery.status === transition.from,
+            delivery &&
+            delivery.status === transition.from,
+
             "Shelter delivery has changed. Refresh and try again.",
+
             409
         );
 
+
+        // ================= RELEASE RESERVED PICKUP =================
+
         if (status === "Released") {
+
             validate(
                 reservedQuantity >= record.quantity,
+
                 "Shelter reservation quantity mismatch",
+
                 409
             );
 
             nextReservedQuantity -= record.quantity;
         }
 
+
         updatedDeliveries = [...deliveries];
+
         updatedDeliveries[deliveryIndex] = {
+
             ...delivery,
+
             status: transition.to,
+
             [transition.timestamp]: now
         };
     }
 
+
+    // ================= CALCULATE REMAINING REQUIREMENT =================
+
     const remainingQuantity = Math.max(
         0,
-        request.requiredQuantity - receivedQuantity - nextReservedQuantity
+        request.requiredQuantity -
+        receivedQuantity -
+        nextReservedQuantity
     );
+
+
     const openState =
         !request.cancelled && remainingQuantity > 0
             ? "OPEN"
             : "CLOSED";
 
+
+    // ================= SHELTER TRANSACTION =================
+
     return {
+
         Update: {
+
             TableName: REQUESTS_TABLE,
+
             Key: {
                 requestId: request.requestId
             },
+
             UpdateExpression:
-                "SET #deliveries = :deliveries, #reserved = :newReserved, #version = :newVersion, #updatedAt = :now, #openState = :openState",
+
+                "SET #deliveries = :deliveries, " +
+                "#reserved = :newReserved, " +
+                "#version = :newVersion, " +
+                "#updatedAt = :now, " +
+                "#openState = :openState",
+
+
             ConditionExpression:
-                "attribute_exists(#requestId) AND #shelterId = :shelterId AND #version = :oldVersion AND #reserved = :oldReserved AND #received = :oldReceived AND #required = :required AND #cancelled = :cancelled",
+
+                "attribute_exists(#requestId) AND " +
+                "#shelterId = :shelterId AND " +
+                "#version = :oldVersion AND " +
+                "#reserved = :oldReserved AND " +
+                "#received = :oldReceived AND " +
+                "#required = :required AND " +
+                "#cancelled = :cancelled",
+
+
             ExpressionAttributeNames: {
+
                 "#requestId": "requestId",
+
                 "#shelterId": "shelterId",
+
                 "#deliveries": "deliveries",
+
                 "#reserved": "reservedQuantity",
+
                 "#version": "version",
+
                 "#updatedAt": "updatedAt",
+
                 "#openState": "openState",
+
                 "#received": "receivedQuantity",
+
                 "#required": "requiredQuantity",
+
                 "#cancelled": "cancelled"
             },
+
+
             ExpressionAttributeValues: {
+
                 ":shelterId": request.shelterId,
+
                 ":deliveries": updatedDeliveries,
+
                 ":newReserved": nextReservedQuantity,
+
                 ":oldReserved": reservedQuantity,
+
                 ":oldReceived": receivedQuantity,
+
                 ":required": request.requiredQuantity,
+
                 ":oldVersion": request.version,
+
                 ":newVersion": request.version + 1,
+
                 ":cancelled": Boolean(request.cancelled),
+
                 ":now": now,
+
                 ":openState": openState
             }
         }
@@ -317,9 +508,12 @@ const buildRequirementUpdate = async (
 };
 
 
-// ================= FETCH CENTRE RECORDS =================
+// ================= FETCH DYNAMODB RECORDS =================
 
-const fetchRecords = async (tableName, centreId) => {
+const fetchRecords = async (
+    tableName,
+    centreId
+) => {
 
     const records = [];
 
@@ -344,6 +538,7 @@ const fetchRecords = async (tableName, centreId) => {
             ExclusiveStartKey: lastKey
         });
 
+
         const result = await docClient.send(command);
 
         records.push(...(result.Items || []));
@@ -356,18 +551,16 @@ const fetchRecords = async (tableName, centreId) => {
 };
 
 
-// ================= GET INVENTORY AND DASHBOARD =================
+// ================= GET INVENTORY =================
 
 export const getInventory = async (req, res) => {
 
     try {
 
-        // Logged-in collection centre ID
-
         const centreId = req.user.userId;
 
 
-        // Fetch inventory and transaction records
+        // Fetch inventory and transaction records.
 
         const [inventory, records] = await Promise.all([
 
@@ -383,12 +576,13 @@ export const getInventory = async (req, res) => {
         ]);
 
 
-        // Format inventory
+        // ================= DEFAULT INVENTORY ITEMS =================
 
         const stock = itemTypes.map((itemType) => {
 
             const item = inventory.find(
-                (record) => record.itemType === itemType
+                (record) =>
+                    record.itemType === itemType
             );
 
             return {
@@ -403,33 +597,50 @@ export const getInventory = async (req, res) => {
             };
         });
 
+
+        // ================= CUSTOM INVENTORY ITEMS =================
+
         const customItems = new Map();
 
         for (const record of [...inventory, ...records]) {
+
             if (
                 record.itemType?.startsWith("other:") &&
                 typeof record.itemName === "string" &&
                 !customItems.has(record.itemType)
             ) {
-                customItems.set(record.itemType, record.itemName);
+
+                customItems.set(
+                    record.itemType,
+                    record.itemName
+                );
             }
         }
 
+
         for (const [itemType, itemName] of customItems) {
+
             const item = inventory.find(
-                (record) => record.itemType === itemType
+                (record) =>
+                    record.itemType === itemType
             );
 
             stock.push({
+
                 itemType,
+
                 itemName,
-                availableQuantity: item?.availableQuantity ?? 0,
-                reservedQuantity: item?.reservedQuantity ?? 0
+
+                availableQuantity:
+                    item?.availableQuantity ?? 0,
+
+                reservedQuantity:
+                    item?.reservedQuantity ?? 0
             });
         }
 
 
-        // Calculate available stock
+        // ================= CALCULATE AVAILABLE STOCK =================
 
         const available = stock.reduce(
 
@@ -440,7 +651,7 @@ export const getInventory = async (req, res) => {
         );
 
 
-        // Calculate reserved stock
+        // ================= CALCULATE RESERVED STOCK =================
 
         const reserved = stock.reduce(
 
@@ -451,7 +662,7 @@ export const getInventory = async (req, res) => {
         );
 
 
-        // Dashboard statistics
+        // ================= DASHBOARD STATISTICS =================
 
         const stats = {
 
@@ -462,24 +673,28 @@ export const getInventory = async (req, res) => {
             reserved,
 
             pending: records.filter(
-                (record) => record.status === "Expected"
+                (record) =>
+                    record.status === "Expected"
             ).length,
 
             pickups: records.filter(
-                (record) => record.status === "Reserved"
+                (record) =>
+                    record.status === "Reserved"
             ).length,
 
             completedPickups: records.filter(
-                (record) => record.status === "Outgoing"
+                (record) =>
+                    record.status === "Outgoing"
             ).length,
 
             lowStock: stock.filter(
-                (item) => item.availableQuantity <= 5
+                (item) =>
+                    item.availableQuantity <= 5
             ).length
         };
 
 
-        // Return only statistics
+        // ================= RETURN ONLY STATS =================
 
         if (req.path === "/stats") {
 
@@ -492,7 +707,7 @@ export const getInventory = async (req, res) => {
         }
 
 
-        // Latest records first
+        // ================= SORT TRANSACTION RECORDS =================
 
         records.sort(
 
@@ -500,6 +715,8 @@ export const getInventory = async (req, res) => {
                 b.updatedAt.localeCompare(a.updatedAt)
         );
 
+
+        // ================= SUCCESS RESPONSE =================
 
         return res.status(200).json({
 
@@ -511,6 +728,7 @@ export const getInventory = async (req, res) => {
 
             records
         });
+
 
     } catch (error) {
 
@@ -541,7 +759,7 @@ const inventoryOperation = (status) => {
         const now = new Date().toISOString();
 
 
-        // Required previous transaction status
+        // ================= PREVIOUS TRANSACTION STATUS =================
 
         const previousStatus = {
 
@@ -556,8 +774,6 @@ const inventoryOperation = (status) => {
         }[status];
 
 
-        // Existing transaction or new transaction
-
         const id = previousStatus
             ? req.params.id
             : body.requestId;
@@ -565,7 +781,8 @@ const inventoryOperation = (status) => {
 
         try {
 
-            // ================= VALIDATE ID =================
+
+            // ================= VALIDATE TRANSACTION ID =================
 
             validate(
                 typeof id === "string" &&
@@ -620,6 +837,23 @@ const inventoryOperation = (status) => {
                 }
 
 
+                // ================= VOLUNTEER PICKUP PROTECTION =================
+
+                // A volunteer-managed pickup must only be
+                // processed through the Volunteer controller.
+
+                if (existingRecord.volunteerManaged === true) {
+
+                    return sendError(
+                        res,
+                        409,
+                        "This pickup must be updated from the Volunteer dashboard."
+                    );
+                }
+
+
+                // ================= PREVENT DUPLICATE OPERATIONS =================
+
                 if (
                     existingRecord.status !== previousStatus
                 ) {
@@ -643,6 +877,7 @@ const inventoryOperation = (status) => {
 
             } else {
 
+
                 // ================= NEW TRANSACTION =================
 
                 record = {
@@ -664,16 +899,25 @@ const inventoryOperation = (status) => {
             }
 
 
+            // ================= RESOLVE ITEM =================
+
             const resolvedItem = resolveItem(
+
                 record.itemType,
+
                 record.itemName ?? body.itemName
             );
 
+
             record.itemType = resolvedItem.itemType;
 
+
             if (resolvedItem.itemName) {
+
                 record.itemName = resolvedItem.itemName;
+
             } else {
+
                 delete record.itemName;
             }
 
@@ -683,9 +927,10 @@ const inventoryOperation = (status) => {
             if (status === "Expected") {
 
                 validate(
-                    ["Drop-off", "Home pickup"].includes(
-                        body.mode
-                    ),
+                    [
+                        "Drop-off",
+                        "Home pickup"
+                    ].includes(body.mode),
 
                     "Select a valid donation mode"
                 );
@@ -749,7 +994,7 @@ const inventoryOperation = (status) => {
                 }
 
 
-                // Only usable items increase available stock
+                // Only usable items increase available stock.
 
                 if (body.condition === "Good") {
 
@@ -758,7 +1003,7 @@ const inventoryOperation = (status) => {
             }
 
 
-            // ================= STOCK CORRECTION =================
+            // ================= INVENTORY CORRECTION =================
 
             else if (status === "Correction") {
 
@@ -776,6 +1021,7 @@ const inventoryOperation = (status) => {
                     500
                 );
 
+
                 record.quantity = body.delta;
 
                 availableChange = body.delta;
@@ -789,16 +1035,12 @@ const inventoryOperation = (status) => {
                 record.volunteer =
                     validateText(body.volunteer);
 
+
                 record.quantity =
                     validateQuantity(body.quantity);
 
 
-                // Reduce available stock
-
                 availableChange = -record.quantity;
-
-
-                // Increase reserved stock
 
                 reservedChange = record.quantity;
             }
@@ -823,12 +1065,7 @@ const inventoryOperation = (status) => {
                 );
 
 
-                // Restore available inventory
-
                 availableChange = quantity;
-
-
-                // Remove reservation
 
                 reservedChange = -quantity;
             }
@@ -847,12 +1084,17 @@ const inventoryOperation = (status) => {
             };
 
 
-            // Prevent duplicate confirmation
+            // ================= PREVENT DUPLICATE CONFIRMATION =================
 
             if (previousStatus) {
 
                 eventTransaction.Put.ConditionExpression =
-                    "#status = :previousStatus";
+
+                    "#status = :previousStatus AND " +
+
+                    "(attribute_not_exists(volunteerManaged) " +
+
+                    "OR volunteerManaged = :manual)";
 
 
                 eventTransaction.Put.ExpressionAttributeNames = {
@@ -863,33 +1105,51 @@ const inventoryOperation = (status) => {
 
                 eventTransaction.Put.ExpressionAttributeValues = {
 
-                    ":previousStatus": previousStatus
+                    ":previousStatus": previousStatus,
+
+                    ":manual": false
                 };
 
             } else {
 
-                // Prevent duplicate request IDs
+
+                // Prevent duplicate transaction IDs.
 
                 eventTransaction.Put.ConditionExpression =
+
                     "attribute_not_exists(centreId)";
             }
 
 
-            const transactions = [eventTransaction];
+            const transactions = [
+                eventTransaction
+            ];
+
+
+            // ================= SHELTER REQUIREMENT TRANSACTION =================
 
             const requirementTransaction =
                 await buildRequirementUpdate(
+
                     record,
+
                     status,
+
                     body,
+
                     now,
+
                     req.user.profile?.centreName ||
                     req.user.name ||
                     "Collection Centre"
                 );
 
+
             if (requirementTransaction) {
-                transactions.push(requirementTransaction);
+
+                transactions.push(
+                    requirementTransaction
+                );
             }
 
 
@@ -909,46 +1169,64 @@ const inventoryOperation = (status) => {
                     ":reserved": reservedChange
                 };
 
+
                 let updateExpression = `
+
                     SET createdAt = if_not_exists(createdAt, :now),
-                        updatedAt = :now
+                    updatedAt = :now
+
                 `;
 
+
+                // Store custom item name.
+
                 if (record.itemName) {
-                    values[":itemName"] = record.itemName;
+
+                    values[":itemName"] =
+                        record.itemName;
+
+
                     updateExpression +=
+
                         ", itemName = if_not_exists(itemName, :itemName)";
                 }
 
+
                 updateExpression += `
+
                     ADD availableQuantity :available,
                         reservedQuantity :reserved
+
                 `;
 
 
                 const conditionsList = [];
 
 
-                // Prevent negative available stock
+                // ================= PREVENT NEGATIVE AVAILABLE STOCK =================
 
                 if (availableChange < 0) {
 
                     conditionsList.push(
+
                         "availableQuantity >= :minimumAvailable"
                     );
+
 
                     values[":minimumAvailable"] =
                         -availableChange;
                 }
 
 
-                // Prevent negative reserved stock
+                // ================= PREVENT NEGATIVE RESERVED STOCK =================
 
                 if (reservedChange < 0) {
 
                     conditionsList.push(
+
                         "reservedQuantity >= :minimumReserved"
                     );
+
 
                     values[":minimumReserved"] =
                         -reservedChange;
@@ -983,11 +1261,15 @@ const inventoryOperation = (status) => {
                 }
 
 
-                transactions.push(inventoryTransaction);
+                transactions.push(
+                    inventoryTransaction
+                );
             }
 
 
-            // ================= EXECUTE TRANSACTION =================
+            // ================= EXECUTE DYNAMODB TRANSACTION =================
+
+            // All operations succeed together or fail together.
 
             const command = new TransactWriteCommand({
 
@@ -1013,19 +1295,22 @@ const inventoryOperation = (status) => {
         } catch (error) {
 
 
-            // Validation error
+            // ================= VALIDATION ERROR =================
 
             if (error.invalid) {
 
                 return sendError(
+
                     res,
+
                     error.httpStatus || 400,
+
                     error.message
                 );
             }
 
 
-            // Transaction conflict
+            // ================= TRANSACTION CONFLICT =================
 
             if (
 
@@ -1035,6 +1320,7 @@ const inventoryOperation = (status) => {
                     !error.CancellationReasons ||
 
                     error.CancellationReasons.some(
+
                         (reason) =>
 
                             [
@@ -1046,22 +1332,32 @@ const inventoryOperation = (status) => {
             ) {
 
                 return sendError(
+
                     res,
+
                     409,
+
                     "Insufficient stock, duplicate action or inventory conflict"
                 );
             }
 
 
+            // ================= INTERNAL SERVER ERROR =================
+
             console.error(
+
                 "Inventory operation error:",
+
                 error.message
             );
 
 
             return sendError(
+
                 res,
+
                 500,
+
                 "Unable to update inventory"
             );
         }
@@ -1096,24 +1392,25 @@ export const updateInventory =
     inventoryOperation("Correction");
 
 
-// Reserve volunteer pickup
+// Reserve pickup manually from Collection Centre
 
 export const reservePickup =
     inventoryOperation("Reserved");
 
 
-// Confirm volunteer handover
+// Confirm handover
 
 export const confirmHandover =
     inventoryOperation("Outgoing");
 
 
-// Cancel volunteer pickup
+// Cancel pickup
 
 export const cancelPickup =
     inventoryOperation("Released");
 
-// Mark an assigned delivery as received by its shelter
+
+// Mark assigned delivery as delivered
 
 export const markDelivered =
     inventoryOperation("Delivered");

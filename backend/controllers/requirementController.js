@@ -7,7 +7,7 @@ import {
 import docClient from "../config/dynamodb.js";
 
 
-// ================= TABLE NAME =================
+// ================= TABLE CONFIGURATION =================
 
 const REQUESTS_TABLE =
     process.env.REQUESTS_TABLE ||
@@ -17,15 +17,10 @@ const REQUESTS_TABLE =
 // ================= VALID ITEM TYPES =================
 
 const validItems = [
-
     "blanket",
-
     "jacket",
-
     "sweater",
-
     "gloves",
-
     "socks"
 ];
 
@@ -33,11 +28,8 @@ const validItems = [
 // ================= VALID PRIORITIES =================
 
 const validPriorities = [
-
     "High",
-
     "Medium",
-
     "Low"
 ];
 
@@ -61,12 +53,11 @@ const validate = (
 };
 
 
-// ================= TEXT VALIDATION =================
+// ================= VALIDATE TEXT =================
 
 const validateText = (value) => {
 
     validate(
-
         typeof value === "string" &&
         value.length <= 500,
 
@@ -82,22 +73,16 @@ const validateText = (value) => {
 const validateRequirement = (body) => {
 
     const {
-
         priority,
-
         requiredBy,
-
         requiredQuantity,
-
         description
-
     } = body;
 
 
     // Validate priority
 
     validate(
-
         validPriorities.includes(priority),
 
         "Select a valid priority"
@@ -107,11 +92,8 @@ const validateRequirement = (body) => {
     // Validate quantity
 
     validate(
-
         Number.isSafeInteger(requiredQuantity) &&
-
         requiredQuantity >= 1 &&
-
         requiredQuantity <= 99999,
 
         "Quantity must be between 1 and 99999"
@@ -121,13 +103,9 @@ const validateRequirement = (body) => {
     // Validate deadline
 
     validate(
-
         typeof requiredBy === "string" &&
-
         /^\d{4}-\d{2}-\d{2}$/.test(requiredBy) &&
-
         Number.isFinite(Date.parse(requiredBy)) &&
-
         new Date(requiredBy)
             .toISOString()
             .slice(0, 10) === requiredBy,
@@ -144,7 +122,9 @@ const validateRequirement = (body) => {
 
         requiredQuantity,
 
-        description: validateText(description ?? "")
+        description: validateText(
+            description ?? ""
+        )
     };
 };
 
@@ -153,42 +133,44 @@ const validateRequirement = (body) => {
 
 const calculateRequirementStatus = (request) => {
 
-    // Quantity still needed by shelter
+    const receivedQuantity =
+        request.receivedQuantity ?? 0;
+
+    const reservedQuantity =
+        request.reservedQuantity ?? 0;
+
+    const deliveries =
+        request.deliveries ?? [];
+
+
+    // Total quantity still required by shelter
 
     const need = request.cancelled
-
         ? 0
-
         : Math.max(
-
             0,
-
             request.requiredQuantity -
-            request.receivedQuantity
+            receivedQuantity
         );
 
 
-    // Quantity still waiting for allocation
+    // Quantity available for new reservations
 
     const remainingQuantity = Math.max(
-
         0,
-
-        need - request.reservedQuantity
+        need - reservedQuantity
     );
 
 
-    // Excess items requiring reassignment
+    // Detect excess inventory when shelter reduces need
 
     const excessQuantity = Math.max(
-
         0,
-
-        request.reservedQuantity - need
+        reservedQuantity - need
     );
 
 
-    // Calculate request status
+    // ================= DETERMINE STATUS =================
 
     let status = "Open";
 
@@ -205,31 +187,67 @@ const calculateRequirementStatus = (request) => {
 
         status = "Allocated";
 
-    } else if (request.receivedQuantity > 0) {
+    } else if (receivedQuantity > 0) {
 
         status = "Partial";
     }
+
+
+    // ================= ACTIVE VOLUNTEER PICKUP =================
+
+    const hasActiveVolunteerPickup = deliveries.some(
+
+        (delivery) =>
+
+            delivery.volunteerId &&
+
+            [
+                "Claimed",
+                "In Transit",
+                "Delivered"
+            ].includes(delivery.status)
+    );
 
 
     return {
 
         ...request,
 
+        receivedQuantity,
+
+        reservedQuantity,
+
+        deliveries,
+
         status,
 
         openState:
-            !request.cancelled && remainingQuantity > 0
+
+            !request.cancelled &&
+            remainingQuantity > 0 &&
+            !hasActiveVolunteerPickup
+
                 ? "OPEN"
+
                 : "CLOSED",
 
         remainingQuantity,
 
-        excessQuantity
+        excessQuantity,
+
+        needsReview: excessQuantity > 0
     };
 };
 
 
-// ================= GET ALL SHELTER REQUIREMENTS =================
+// ================= EXPORT FOR VOLUNTEER CONTROLLER =================
+
+// Used by pickupController.js
+
+export const summarize = calculateRequirementStatus;
+
+
+// ================= GET SHELTER REQUIREMENTS =================
 
 export const list = async (req, res) => {
 
@@ -241,6 +259,8 @@ export const list = async (req, res) => {
 
         let lastKey;
 
+
+        // Fetch all requirements belonging to this shelter
 
         do {
 
@@ -280,18 +300,20 @@ export const list = async (req, res) => {
 
             lastKey = result.LastEvaluatedKey;
 
-
         } while (lastKey);
 
 
-        // Latest requirements first
+        // ================= SORT REQUIREMENTS =================
 
         requests.sort(
 
             (a, b) =>
+
                 b.updatedAt.localeCompare(a.updatedAt)
         );
 
+
+        // ================= SUCCESS RESPONSE =================
 
         return res.status(200).json({
 
@@ -302,12 +324,11 @@ export const list = async (req, res) => {
             requests
         });
 
+
     } catch (error) {
 
         console.error(
-
             "Fetch requirements error:",
-
             error.message
         );
 
@@ -321,7 +342,10 @@ export const list = async (req, res) => {
     }
 };
 
-// ================= GET OPEN REQUIREMENTS FOR CENTRES =================
+
+// ================= GET OPEN REQUIREMENTS =================
+
+// Used by Collection Centre
 
 export const listOpen = async (req, res) => {
 
@@ -331,43 +355,89 @@ export const listOpen = async (req, res) => {
 
         let lastKey;
 
+
         do {
 
             const result = await docClient.send(
+
                 new QueryCommand({
+
                     TableName: REQUESTS_TABLE,
+
                     IndexName: "OpenRequirementsIndex",
+
                     KeyConditionExpression:
                         "openState = :openState",
+
                     ExpressionAttributeValues: {
+
                         ":openState": "OPEN"
                     },
+
                     ScanIndexForward: true,
+
                     ExclusiveStartKey: lastKey
                 })
             );
 
-            requests.push(...(result.Items || []));
+
+            requests.push(
+                ...(result.Items || [])
+            );
+
 
             lastKey = result.LastEvaluatedKey;
 
         } while (lastKey);
 
+
+        // ================= FILTER AVAILABLE REQUIREMENTS =================
+
+        const availableRequests = requests
+
+            .map(calculateRequirementStatus)
+
+            .filter(
+                (request) =>
+
+                    request.openState === "OPEN" &&
+
+                    request.remainingQuantity > 0 &&
+
+                    !request.cancelled
+            )
+
+            .map((request) => ({
+
+                requestId: request.requestId,
+
+                shelterName: request.shelterName,
+
+                itemType: request.itemType,
+
+                description: request.description,
+
+                priority: request.priority,
+
+                requiredBy: request.requiredBy,
+
+                requiredQuantity:
+                    request.requiredQuantity,
+
+                remainingQuantity:
+                    request.remainingQuantity,
+
+                version: request.version
+            }));
+
+
         return res.status(200).json({
+
             success: true,
-            requests: requests
-                .map(calculateRequirementStatus)
-                .filter((request) => request.remainingQuantity > 0)
-                .map((request) => ({
-                    requestId: request.requestId,
-                    shelterName: request.shelterName,
-                    itemType: request.itemType,
-                    description: request.description,
-                    priority: request.priority,
-                    requiredBy: request.requiredBy,
-                    remainingQuantity: request.remainingQuantity
-                }))
+
+            requests: availableRequests
         });
+
 
     } catch (error) {
 
@@ -376,8 +446,11 @@ export const listOpen = async (req, res) => {
             error.message
         );
 
+
         return res.status(500).json({
+
             success: false,
+
             message: "Unable to fetch open requirements"
         });
     }
@@ -404,20 +477,34 @@ export const save = (operation) => {
                 : req.params.id;
 
 
+            // ================= VALIDATE OPERATION =================
+
+            validate(
+                [
+                    "create",
+                    "edit",
+                    "cancel",
+                    "confirm"
+                ].includes(operation),
+
+                "Invalid requirement operation"
+            );
+
+
             // ================= VALIDATE REQUEST ID =================
 
             validate(
-
                 typeof requestId === "string" &&
 
-                /^[a-zA-Z0-9_-]{8,80}$/.test(requestId),
+                /^[a-zA-Z0-9_-]{8,80}$/.test(
+                    requestId
+                ),
 
                 "Invalid request ID"
             );
 
 
             const now = new Date().toISOString();
-
 
             let request;
 
@@ -429,7 +516,6 @@ export const save = (operation) => {
             if (operation === "create") {
 
                 validate(
-
                     validItems.includes(body.itemType),
 
                     "Select a valid item type"
@@ -447,7 +533,9 @@ export const save = (operation) => {
                     shelterId,
 
                     shelterName:
+
                         req.user.profile?.shelterName ||
+
                         req.user.name,
 
                     itemType: body.itemType,
@@ -468,7 +556,7 @@ export const save = (operation) => {
                 };
 
 
-                // Prevent duplicate creation
+                // Prevent duplicate requirement creation
 
                 condition = {
 
@@ -479,7 +567,7 @@ export const save = (operation) => {
             } else {
 
 
-                // ================= FETCH EXISTING REQUEST =================
+                // ================= FETCH EXISTING REQUIREMENT =================
 
                 const result = await docClient.send(
 
@@ -488,7 +576,6 @@ export const save = (operation) => {
                         TableName: REQUESTS_TABLE,
 
                         Key: {
-
                             requestId
                         },
 
@@ -500,10 +587,9 @@ export const save = (operation) => {
                 const currentRequest = result.Item;
 
 
-                // Check ownership
+                // ================= VERIFY SHELTER OWNERSHIP =================
 
                 validate(
-
                     currentRequest &&
 
                     currentRequest.shelterId === shelterId,
@@ -514,9 +600,12 @@ export const save = (operation) => {
                 );
 
 
-                // Prevent outdated updates
+                // ================= VERSION VALIDATION =================
+
+                // Prevent concurrent or outdated modifications.
 
                 validate(
+                    Number.isSafeInteger(body.version) &&
 
                     currentRequest.version === body.version,
 
@@ -530,21 +619,29 @@ export const save = (operation) => {
 
                     ...currentRequest,
 
+                    deliveries:
+                        currentRequest.deliveries ?? [],
+
                     version: currentRequest.version + 1
                 };
 
 
-                // Conditional write protection
+                // ================= CONDITIONAL WRITE =================
 
                 condition = {
 
                     ConditionExpression:
-                        "shelterId = :shelterId AND #version = :oldVersion",
+
+                        "shelterId = :shelterId AND " +
+
+                        "#version = :oldVersion",
+
 
                     ExpressionAttributeNames: {
 
                         "#version": "version"
                     },
+
 
                     ExpressionAttributeValues: {
 
@@ -567,12 +664,14 @@ export const save = (operation) => {
                         request.deliveries.find(
 
                             (item) =>
+
                                 item.deliveryId === deliveryId
                         );
 
 
-                    validate(
+                    // Only delivered shipments can be confirmed.
 
+                    validate(
                         delivery &&
 
                         delivery.status === "Delivered",
@@ -583,10 +682,9 @@ export const save = (operation) => {
                     );
 
 
-                    // Validate reserved quantity
+                    // ================= VALIDATE RESERVED QUANTITY =================
 
                     validate(
-
                         Number.isSafeInteger(
                             delivery.quantity
                         ) &&
@@ -594,7 +692,7 @@ export const save = (operation) => {
                         delivery.quantity > 0 &&
 
                         request.reservedQuantity >=
-                            delivery.quantity,
+                        delivery.quantity,
 
                         "Reservation quantity mismatch",
 
@@ -602,14 +700,13 @@ export const save = (operation) => {
                     );
 
 
+                    // ================= ACTUAL RECEIVED QUANTITY =================
+
                     const actualQuantity =
                         body.actualQuantity;
 
 
-                    // Validate received quantity
-
                     validate(
-
                         Number.isSafeInteger(
                             actualQuantity
                         ) &&
@@ -627,12 +724,10 @@ export const save = (operation) => {
                     );
 
 
-                    // Require explanation for missing items
+                    // Notes required for missing items.
 
                     validate(
-
-                        actualQuantity ===
-                            delivery.quantity ||
+                        actualQuantity === delivery.quantity ||
 
                         notes.length > 0,
 
@@ -640,11 +735,13 @@ export const save = (operation) => {
                     );
 
 
-                    // Update delivery details
+                    // ================= UPDATE DELIVERY =================
 
                     delivery.status = "Confirmed";
 
                     delivery.receivedAt = now;
+
+                    delivery.updatedAt = now;
 
                     delivery.actualQuantity =
                         actualQuantity;
@@ -652,28 +749,28 @@ export const save = (operation) => {
                     delivery.notes = notes;
 
 
-                    // Remove incoming reservation
+                    // Release reserved quantity
 
                     request.reservedQuantity -=
                         delivery.quantity;
 
 
-                    // Increase received quantity
+                    // Increase actual received quantity
 
                     request.receivedQuantity +=
                         actualQuantity;
 
+
                 } else {
 
 
-                    // ================= CHECK CLOSED REQUEST =================
+                    // ================= VALIDATE REQUIREMENT STATUS =================
 
                     validate(
-
                         !request.cancelled &&
 
                         request.receivedQuantity <
-                            request.requiredQuantity,
+                        request.requiredQuantity,
 
                         "Requirement is already closed",
 
@@ -687,6 +784,14 @@ export const save = (operation) => {
 
                         request.cancelled = true;
 
+                        request.cancelledAt = now;
+
+
+                        // Existing reservations are preserved.
+                        // Volunteers must cancel or return items
+                        // through the pickup controller.
+
+
                     } else {
 
 
@@ -697,20 +802,42 @@ export const save = (operation) => {
 
 
                         validate(
-
                             validatedData.requiredQuantity >=
-                                request.receivedQuantity,
+                            request.receivedQuantity,
 
                             "Requirement cannot be less than already received items"
                         );
 
 
+                        // ================= HANDLE CHANGING NEEDS =================
+
+                        const previousQuantity =
+                            request.requiredQuantity;
+
+
                         Object.assign(
-
                             request,
-
                             validatedData
                         );
+
+
+                        if (
+                            previousQuantity !==
+                            validatedData.requiredQuantity
+                        ) {
+
+                            request.previousRequiredQuantity =
+                                previousQuantity;
+
+                            request.requirementChangedAt =
+                                now;
+                        }
+
+
+                        // Do not automatically remove reservations.
+                        // The volunteer controller checks the
+                        // latest requirement before collection
+                        // and delivery.
                     }
                 }
             }
@@ -721,13 +848,13 @@ export const save = (operation) => {
             request.updatedAt = now;
 
 
-            // ================= CALCULATE FINAL STATUS =================
+            // ================= RECALCULATE STATUS =================
 
             const updatedRequest =
                 calculateRequirementStatus(request);
 
 
-            // ================= SAVE IN DYNAMODB =================
+            // ================= SAVE TO DYNAMODB =================
 
             const command = new PutCommand({
 
@@ -742,19 +869,25 @@ export const save = (operation) => {
             await docClient.send(command);
 
 
-            // ================= SUCCESS RESPONSE =================
+            // ================= SUCCESS MESSAGES =================
 
             const messages = {
 
-                create: "Requirement created successfully",
+                create:
+                    "Requirement created successfully",
 
-                edit: "Requirement updated successfully",
+                edit:
+                    "Requirement updated successfully",
 
-                cancel: "Requirement cancelled successfully",
+                cancel:
+                    "Requirement cancelled successfully",
 
-                confirm: "Delivery confirmed successfully"
+                confirm:
+                    "Delivery confirmed successfully"
             };
 
+
+            // ================= SUCCESS RESPONSE =================
 
             return res.status(
 
@@ -773,7 +906,7 @@ export const save = (operation) => {
         } catch (error) {
 
 
-            // ================= DYNAMODB CONFLICT =================
+            // ================= CONCURRENT UPDATE ERROR =================
 
             if (
                 error.name ===
@@ -790,7 +923,7 @@ export const save = (operation) => {
             }
 
 
-            // ================= VALIDATION ERRORS =================
+            // ================= VALIDATION ERROR =================
 
             if (error.httpStatus) {
 
@@ -805,12 +938,10 @@ export const save = (operation) => {
             }
 
 
-            // ================= SERVER ERROR =================
+            // ================= INTERNAL SERVER ERROR =================
 
             console.error(
-
                 "Requirement operation error:",
-
                 error.message
             );
 
