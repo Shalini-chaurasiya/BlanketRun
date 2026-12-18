@@ -4,7 +4,6 @@ import { Link, useNavigate } from "react-router-dom";
 import {
     Menu,
     X,
-    Layers,
     Bell,
     User,
     LayoutDashboard,
@@ -15,6 +14,15 @@ import {
 
 import { useAuth } from "../context/AuthContext.jsx";
 import toast from "react-hot-toast";
+import Button from "./ui/Button.jsx";
+import Logo from "./ui/Logo.jsx";
+import { onPine } from "./ui/styles.js";
+
+const iconButton =
+    "relative flex size-11 shrink-0 items-center justify-center rounded-control transition-colors hover:bg-pine-deep";
+
+const menuItem =
+    "flex min-h-11 w-full items-center gap-3 px-5 py-2 text-left font-medium transition-colors hover:bg-frost";
 
 const Navbar = () => {
 
@@ -38,8 +46,8 @@ const Navbar = () => {
     const navLinks = [
         { name: "Home", path: "/#home" },
         { name: "About", path: "/#about" },
-        { name: "How It Works", path: "/#how-it-works" },
-        { name: "Get Involved", path: "/#roles" }
+        { name: "How it works", path: "/#how-it-works" },
+        { name: "Get involved", path: "/#roles" }
     ];
 
     // Role-based dashboard routes
@@ -54,7 +62,7 @@ const Navbar = () => {
     const roleNames = {
         donor: "Donor",
         volunteer: "Volunteer",
-        collectionCentre: "Collection Centre",
+        collectionCentre: "Collection centre",
         shelter: "Shelter"
     };
 
@@ -156,75 +164,48 @@ const Navbar = () => {
     };
 
 
+    const initial = user?.name?.charAt(0).toUpperCase() || "U";
+
     return (
-        <nav className="bg-primary text-white sticky top-0 z-50 shadow-md">
-
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10">
-
-                <div className="flex justify-between items-center h-20">
-
-                    {/* ================= LOGO ================= */}
-
+        <nav className={`${onPine} sticky top-0 z-50`}>
+            <div className="mx-auto max-w-6xl px-5 sm:px-8">
+                <div className="flex h-16 items-center justify-between gap-4">
                     <Link
                         to="/"
                         onClick={closeMenus}
-                        className="flex items-center gap-2 sm:gap-3"
+                        className="flex min-h-11 items-center rounded-control"
                     >
-
-                        <Layers
-                            size={34}
-                            className="shrink-0"
-                        />
-
-                        <span className="text-xl sm:text-2xl font-bold">
-                            Blanket Run
-                        </span>
-
+                        <Logo light />
                     </Link>
-
 
                     {/* ================= DESKTOP NAVIGATION ================= */}
 
-                    <div className="hidden lg:flex items-center gap-8">
-
+                    <div className="hidden items-center gap-2 lg:flex">
                         {navLinks.map((link) => (
-
                             <a
                                 key={link.name}
                                 href={link.path}
                                 onClick={closeMenus}
-                                className="hover:text-amber-300 transition duration-300 font-medium"
+                                className="flex min-h-11 items-center rounded-control px-3 font-medium underline-offset-4 hover:underline"
                             >
                                 {link.name}
                             </a>
-
                         ))}
-
                     </div>
-
 
                     {/* ================= RIGHT SECTION ================= */}
 
-                    <div className="flex items-center gap-3 sm:gap-5">
-
-
-                        {/* Loading State */}
-
+                    <div className="flex items-center gap-1 sm:gap-2">
                         {loading ? (
-
-                            <div className="w-10 h-10 rounded-full bg-emerald-700 animate-pulse" />
-
+                            <div
+                                aria-hidden="true"
+                                className="size-9 rounded-full bg-pine-deep"
+                            />
                         ) : user ? (
-
                             <>
+                                {/* ================= NOTIFICATIONS ================= */}
 
-                                {/* ================= NOTIFICATION BELL ================= */}
-
-                                <div
-                                    className="relative"
-                                    ref={notificationRef}
-                                >
-
+                                <div className="relative" ref={notificationRef}>
                                     <button
                                         onClick={() => {
                                             setNotificationOpen(!notificationOpen);
@@ -233,114 +214,64 @@ const Navbar = () => {
                                         }}
                                         aria-label="Notifications"
                                         aria-expanded={notificationOpen}
-                                        className="relative p-2 rounded-full hover:bg-emerald-800 transition"
+                                        className={iconButton}
                                     >
-
                                         <Bell size={24} />
-
-                                        {/* Notification Count */}
-
                                         {notifications.length > 0 && (
-
-                                            <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs min-w-5 h-5 px-1 rounded-full flex items-center justify-center font-semibold">
-
+                                            <span className="absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-marigold px-1 text-xs font-bold text-ink">
                                                 {notifications.length}
-
                                             </span>
-
                                         )}
-
                                     </button>
 
-
-                                    {/* Notification Dropdown */}
-
                                     {notificationOpen && (
-
-                                        <div className="fixed sm:absolute top-20 sm:top-14 right-4 sm:right-0 w-[calc(100vw-2rem)] sm:w-80 bg-white text-gray-800 rounded-2xl shadow-xl border border-gray-100 overflow-hidden z-50">
-
-                                            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-
-                                                <h3 className="font-bold text-lg text-primary">
-                                                    Notifications
-                                                </h3>
-
-                                                <Bell
-                                                    size={19}
-                                                    className="text-secondary"
-                                                />
-
-                                            </div>
-
+                                        <div className="fixed right-4 top-[4.5rem] z-50 w-[calc(100vw-2rem)] overflow-hidden rounded-panel border border-rule bg-paper text-ink sm:absolute sm:right-0 sm:top-14 sm:w-80">
+                                            <h3 className="border-b border-rule px-5 py-3 text-lg">
+                                                Notifications
+                                            </h3>
 
                                             {notifications.length === 0 ? (
-
-                                                <div className="flex flex-col items-center justify-center py-10 px-5">
-
-                                                    <div className="bg-sage rounded-full p-4 mb-3">
-
-                                                        <BellOff
-                                                            size={28}
-                                                            className="text-secondary"
-                                                        />
-
-                                                    </div>
-
-                                                    <p className="font-semibold text-gray-700">
+                                                <div className="px-5 py-6">
+                                                    <BellOff
+                                                        size={24}
+                                                        aria-hidden="true"
+                                                        className="text-slate"
+                                                    />
+                                                    <p className="mt-2 font-semibold">
                                                         No notifications yet
                                                     </p>
-
-                                                    <p className="text-sm text-gray-400 mt-1">
-                                                        You're all caught up!
+                                                    <p className="text-sm text-slate">
+                                                        Open your dashboard to see updates
+                                                        about your pickups and deliveries.
                                                     </p>
-
                                                 </div>
-
                                             ) : (
-
-                                                <div className="max-h-72 overflow-y-auto">
-
+                                                <div className="max-h-72 divide-y divide-rule overflow-y-auto">
                                                     {notifications.map((item) => (
-
                                                         <div
                                                             key={item.notificationId}
-                                                            className="px-5 py-4 border-b border-gray-100 hover:bg-sage transition"
+                                                            className="px-5 py-3"
                                                         >
-
-                                                            <p className="font-semibold text-sm">
+                                                            <p className="text-sm font-semibold">
                                                                 {item.title}
                                                             </p>
-
-                                                            <p className="text-sm text-gray-500 mt-1">
+                                                            <p className="mt-1 text-sm">
                                                                 {item.message}
                                                             </p>
-
-                                                            <p className="text-xs text-gray-400 mt-2">
+                                                            <p className="mt-1 text-xs text-slate">
                                                                 {item.time}
                                                             </p>
-
                                                         </div>
-
                                                     ))}
-
                                                 </div>
-
                                             )}
-
                                         </div>
-
                                     )}
-
                                 </div>
 
+                                {/* ================= PROFILE ================= */}
 
-                                {/* ================= PROFILE SECTION ================= */}
-
-                                <div
-                                    className="relative"
-                                    ref={profileRef}
-                                >
-
+                                <div className="relative" ref={profileRef}>
                                     <button
                                         onClick={() => {
                                             setProfileOpen(!profileOpen);
@@ -349,210 +280,110 @@ const Navbar = () => {
                                         }}
                                         aria-label="Open profile menu"
                                         aria-expanded={profileOpen}
-                                        className="flex items-center gap-2 group"
+                                        className="flex min-h-11 items-center gap-2 rounded-control px-1 hover:bg-pine-deep"
                                     >
-
-                                        {/* Profile Image */}
-
                                         {user?.profile?.profileImage ? (
-
                                             <img
                                                 src={user.profile.profileImage}
                                                 alt="Profile"
-                                                className="w-11 h-11 rounded-full object-cover border-2 border-white"
+                                                width="36"
+                                                height="36"
+                                                className="size-9 rounded-full object-cover"
                                             />
-
                                         ) : (
-
-                                            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-amber-100 text-primary flex items-center justify-center font-bold text-xl border-2 border-white group-hover:bg-amber-200 transition">
-
-                                                {user?.name?.charAt(0).toUpperCase() || "U"}
-
-                                            </div>
-
+                                            <span className="flex size-9 items-center justify-center rounded-full bg-paper text-lg font-bold text-pine">
+                                                {initial}
+                                            </span>
                                         )}
-
-
-                                        {/* Username */}
-
-                                        <span className="hidden md:block font-medium max-w-32 truncate">
-
+                                        <span className="hidden max-w-32 truncate font-medium md:block">
                                             {user?.name?.split(" ")[0]}
-
                                         </span>
-
-
-                                        {/* Dropdown Arrow */}
-
                                         <ChevronDown
                                             size={18}
-                                            className={`hidden sm:block transition-transform duration-300 ${
-                                                profileOpen ? "rotate-180" : ""
-                                            }`}
+                                            className={`hidden sm:block ${profileOpen ? "rotate-180" : ""}`}
                                         />
-
                                     </button>
 
-
-                                    {/* ================= PROFILE DROPDOWN ================= */}
-
                                     {profileOpen && (
-
-                                        <div className="absolute top-14 right-0 w-64 bg-white text-gray-800 border border-gray-100 rounded-2xl shadow-xl overflow-hidden z-50">
-
-
-                                            {/* User Information */}
-
-                                            <div className="p-5 bg-sage border-b border-gray-100">
-
-                                                <div className="flex items-center gap-3">
-
-                                                    {user?.profile?.profileImage ? (
-
-                                                        <img
-                                                            src={user.profile.profileImage}
-                                                            alt="Profile"
-                                                            className="w-12 h-12 rounded-full object-cover shrink-0"
-                                                        />
-
-                                                    ) : (
-
-                                                        <div className="w-12 h-12 rounded-full bg-primary text-white flex items-center justify-center text-xl font-bold shrink-0">
-
-                                                            {user?.name?.charAt(0).toUpperCase() || "U"}
-
-                                                        </div>
-
-                                                    )}
-
-                                                    <div className="min-w-0">
-
-                                                        <h3 className="font-bold text-primary truncate">
-
-                                                            {user?.name}
-
-                                                        </h3>
-
-                                                        <p className="text-xs text-gray-500 truncate">
-
-                                                            {user?.email}
-
-                                                        </p>
-
-                                                    </div>
-
-                                                </div>
-
-
-                                                {/* Role Badge */}
-
-                                                <div className="mt-3">
-
-                                                    <span className="inline-flex bg-emerald-100 text-emerald-800 text-xs font-semibold px-3 py-1 rounded-full">
-
-                                                        {roleNames[user?.role] || "Role Not Selected"}
-
+                                        <div className="absolute right-0 top-14 z-50 w-64 overflow-hidden rounded-panel border border-rule bg-paper text-ink">
+                                            <div className="flex items-center gap-3 border-b border-rule px-5 py-4">
+                                                {user?.profile?.profileImage ? (
+                                                    <img
+                                                        src={user.profile.profileImage}
+                                                        alt="Profile"
+                                                        width="44"
+                                                        height="44"
+                                                        className="size-11 shrink-0 rounded-full object-cover"
+                                                    />
+                                                ) : (
+                                                    <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-pine text-xl font-bold text-paper">
+                                                        {initial}
                                                     </span>
-
+                                                )}
+                                                <div className="min-w-0">
+                                                    <h3 className="truncate text-base">
+                                                        {user?.name}
+                                                    </h3>
+                                                    <p className="truncate text-sm text-slate">
+                                                        {user?.email}
+                                                    </p>
+                                                    <p className="text-sm">
+                                                        {roleNames[user?.role] ||
+                                                            "Role not selected"}
+                                                    </p>
                                                 </div>
-
                                             </div>
 
-
-                                            {/* Dropdown Options */}
-
-                                            <div className="py-2">
-
-                                                {/* My Profile */}
-
+                                            <div className="py-1">
                                                 <button
                                                     onClick={handleProfile}
-                                                    className="w-full flex items-center gap-3 px-5 py-3 text-left text-gray-700 hover:bg-sage hover:text-primary transition"
+                                                    className={menuItem}
                                                 >
-
-                                                    <User size={19} />
-
-                                                    <span className="font-medium text-sm">
-                                                        My Profile
-                                                    </span>
-
+                                                    <User size={19} aria-hidden="true" />
+                                                    My profile
                                                 </button>
-
-
-                                                {/* Dashboard */}
-
                                                 <button
                                                     onClick={handleDashboard}
-                                                    className="w-full flex items-center gap-3 px-5 py-3 text-left text-gray-700 hover:bg-sage hover:text-primary transition"
+                                                    className={menuItem}
                                                 >
-
-                                                    <LayoutDashboard size={19} />
-
-                                                    <span className="font-medium text-sm">
-                                                        Dashboard
-                                                    </span>
-
+                                                    <LayoutDashboard
+                                                        size={19}
+                                                        aria-hidden="true"
+                                                    />
+                                                    Dashboard
                                                 </button>
-
                                             </div>
 
-
-                                            {/* Logout */}
-
-                                            <div className="border-t border-gray-100 py-2">
-
+                                            <div className="border-t border-rule py-1">
                                                 <button
                                                     onClick={handleLogout}
-                                                    className="w-full flex items-center gap-3 px-5 py-3 text-left text-red-500 hover:bg-red-50 transition"
+                                                    className={menuItem + " text-brick"}
                                                 >
-
-                                                    <LogOut size={19} />
-
-                                                    <span className="font-semibold text-sm">
-                                                        Logout
-                                                    </span>
-
+                                                    <LogOut size={19} aria-hidden="true" />
+                                                    Log out
                                                 </button>
-
                                             </div>
-
                                         </div>
-
                                     )}
-
                                 </div>
-
                             </>
-
                         ) : (
+                            /* ================= LOG IN AND REGISTER ================= */
 
-                            /* ================= LOGIN AND REGISTER ================= */
-
-                            <div className="hidden lg:flex items-center gap-4">
-
-                                <Link
-                                    to="/select-role"
-                                    className="border border-white px-5 py-2 rounded-lg hover:bg-white hover:text-primary transition"
-                                >
-                                    Login
-                                </Link>
-
-                                <Link
-                                    to="/select-role"
-                                    className="bg-white text-primary px-5 py-2 rounded-lg font-semibold hover:bg-amber-100 transition"
-                                >
+                            <div className="hidden items-center gap-2 lg:flex">
+                                <Button to="/select-role" variant="quietOnPine">
+                                    Log in
+                                </Button>
+                                <Button to="/select-role" variant="paper">
                                     Register
-                                </Link>
-
+                                </Button>
                             </div>
-
                         )}
-
 
                         {/* ================= MOBILE MENU BUTTON ================= */}
 
                         <button
-                            className="lg:hidden"
+                            className={`${iconButton} -mr-2 lg:hidden`}
                             onClick={() => {
                                 setIsOpen(!isOpen);
                                 setProfileOpen(false);
@@ -561,68 +392,50 @@ const Navbar = () => {
                             aria-label="Toggle navigation"
                             aria-expanded={isOpen}
                         >
-
                             {isOpen ? <X /> : <Menu />}
-
                         </button>
-
                     </div>
-
                 </div>
-
 
                 {/* ================= MOBILE NAVIGATION ================= */}
 
                 {isOpen && (
-
-                    <div className="lg:hidden flex flex-col gap-5 pb-6 border-t border-emerald-700 pt-5">
-
+                    <div className="flex flex-col border-t border-paper/25 pb-5 pt-2 lg:hidden">
                         {navLinks.map((link) => (
-
                             <a
                                 key={link.name}
                                 href={link.path}
                                 onClick={closeMenus}
-                                className="hover:text-amber-300 transition"
+                                className="flex min-h-12 items-center text-lg font-medium"
                             >
                                 {link.name}
                             </a>
-
                         ))}
 
-
-                        {/* Show authentication buttons only when logged out */}
+                        {/* Only when logged out */}
 
                         {!user && !loading && (
-
-                            <>
-
-                                <Link
+                            <div className="mt-3 grid grid-cols-2 gap-3">
+                                <Button
                                     to="/select-role"
                                     onClick={closeMenus}
-                                    className="border border-white text-center py-3 rounded-lg font-semibold"
+                                    variant="quietOnPine"
+                                    className="border border-paper/60"
                                 >
-                                    Login
-                                </Link>
-
-                                <Link
+                                    Log in
+                                </Button>
+                                <Button
                                     to="/select-role"
                                     onClick={closeMenus}
-                                    className="bg-white text-primary text-center py-3 rounded-lg font-semibold"
+                                    variant="paper"
                                 >
                                     Register
-                                </Link>
-
-                            </>
-
+                                </Button>
+                            </div>
                         )}
-
                     </div>
-
                 )}
-
             </div>
-
         </nav>
     );
 };

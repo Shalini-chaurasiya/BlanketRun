@@ -20,6 +20,15 @@ export const clock = (value) => {
         : `${date.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}, ${time}`;
 };
 
+// "Needed today", "Needed tomorrow" or "Needed by Sun 20 Dec".
+export const neededBy = (value) => {
+    const when = day(value);
+    if (!when) return "";
+    return ["today", "tomorrow"].includes(when)
+        ? `Needed ${when}`
+        : `Needed by ${when}`;
+};
+
 // Turns "2026-12-18" into "today", "tomorrow" or "Sun 20 Dec".
 export const day = (value) => {
     if (!value) return "";
