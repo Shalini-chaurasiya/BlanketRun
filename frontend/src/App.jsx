@@ -29,6 +29,11 @@ import MyProfile from "./pages/profile/MyProfile.jsx";
 import EditProfile from "./pages/profile/EditProfile.jsx";
 
 
+// ================= COLLECTION CENTRE PAGES =================
+
+import CentreDashboard from "./pages/center/CentreDashboard.jsx";
+
+
 // ================= PROTECTED ROUTE =================
 
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
@@ -211,7 +216,7 @@ const App = () => {
                         <ProtectedRoute
                             allowedRoles={["collectionCentre"]}
                         >
-                            <h1>Collection Centre Dashboard</h1>
+                            <CentreDashboard />
                         </ProtectedRoute>
                     }
                 />

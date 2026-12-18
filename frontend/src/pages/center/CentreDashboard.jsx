@@ -1,0 +1,126 @@
+import { useState } from "react";
+import { useAuth } from "../../context/AuthContext.jsx";
+import Sidebar from "../../components/dashboard/Sidebar.jsx";
+import DashboardNavbar from "../../components/dashboard/DashboardNavbar.jsx";
+import StockSummary from "../../components/dashboard/StockSummary.jsx";
+import IncomingDonations from "./IncomingDonations.jsx";
+import ManageInventory from "./ManageInventory.jsx";
+import OutgoingPickups from "./OutgoingPickups.jsx";
+import TransactionHistory from "./TransactionHistory.jsx";
+import StockAlerts from "./StockAlerts.jsx";
+import StockForm from "./StockForm.jsx";
+import { linkButton } from "../../components/dashboard/dashboardStyles.js";
+import useInventory from "../../hooks/useInventory.js";
+export default function CentreDashboard() {
+    const { user, logout } = useAuth();
+    const centre = user?.profile?.centreName || user?.name || "Collection Centre";
+    const [page, setPage] = useState("Collection");
+    const [type, setType] = useState("Drop-off");
+
+    const [form, setForm] = useState(null);
+    function navigate(next) {
+        setForm(next === "Add Donation" ? { kind: "walk" } : null);
+        setPage(next);
+    }
+    const overview = page === "Collection";
+
+    const { stock, records, loading, error, busy, save, reload } = useInventory(
+        user.userId,
+        navigate,
+        setType,
+    );
+    function renderPanel() {
+        if (error)
+            return (
+                <p role="alert">
+                    {error}{" "}
+                    <button className={linkButton} onClick={reload}>
+                        Retry
+                    </button>
+                </p>
+            );
+        if (loading) return <p role="status">Loading inventory…</p>;
+        if (form)
+            return (
+                <StockForm
+                    key={form.kind}
+                    form={form}
+                    items={stock}
+                    save={save}
+                    close={() => navigate(page === "Add Donation" ? "Inventory" : page)}
+                    busy={busy}
+                />
+            );
+        switch (page) {
+            case "Collection":
+            case "Donations":
+                return (
+                    <IncomingDonations
+                        records={records}
+                        overview={overview}
+                        type={type}
+                        setType={setType}
+                        setForm={setForm}
+                        navigate={navigate}
+                    />
+                );
+            case "Inventory":
+                return <ManageInventory stock={stock} navigate={navigate} setForm={setForm} />;
+            case "Pickups":
+                return (
+                    <OutgoingPickups
+                        records={records}
+                        setForm={setForm}
+                        busy={busy}
+                        save={save}
+                    />
+                );
+            case "History":
+                return <TransactionHistory stock={stock} records={records} />;
+            case "Notifications":
+                return <StockAlerts stock={stock} />;
+            default:
+                return null;
+        }
+    }
+    return (
+        <div className="min-h-screen bg-[#faf7f1] text-[#101b19]">
+            <DashboardNavbar navigate={navigate} busy={busy} />
+            <div className="flex flex-col lg:flex-row min-h-[calc(100vh-76px)]">
+                <Sidebar page={page} navigate={navigate} busy={busy} logout={logout} />
+                <main className="flex-1 min-w-0 w-full max-w-6xl mx-auto p-4 sm:p-8 lg:p-10 space-y-6">
+                    <div>
+                        <h1 className="font-bold text-2xl sm:text-4xl tracking-tight break-words">
+                            {overview
+                                ? "Collection Centre Dashboard: " + centre
+                                : {
+                                      Donations: "Incoming Donations",
+                                      Pickups: "Outgoing Pickups",
+                                      History: "Centre History",
+                                  }[page] || page}
+                        </h1>
+                        {overview && (
+                            <p className="mt-2">
+                                Manage stock and incoming donations for this collection centre.
+                            </p>
+                        )}
+                        {!form && (
+                            <button
+                                className={linkButton + " mt-3 text-sm"}
+                                disabled={busy}
+                                onClick={reload}
+                            >
+                                Refresh
+                            </button>
+                        )}
+                    </div>
+
+                    {!form && !loading && !error && (overview || page === "Inventory") && (
+                        <StockSummary centre={centre} stock={stock} />
+                    )}
+                    {renderPanel()}
+                </main>
+            </div>
+        </div>
+    );
+}

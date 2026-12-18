@@ -9,45 +9,88 @@ import cors from "cors";
 import authRoutes from "./routes/authRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import profileRoutes from "./routes/profileRoutes.js";
+import inventoryRoutes from "./routes/inventoryRoutes.js";
 
+
+// ================= INITIALIZE EXPRESS =================
 
 const app = express();
 
 
-// ================= ENV VALIDATION =================
+// ================= ENVIRONMENT VALIDATION =================
 
-// JWT Secret Validation
+const requiredEnvVariables = [
 
-if (
-    !process.env.JWT_SECRET ||
-    process.env.JWT_SECRET.length < 32
-) {
-    throw new Error("Please configure a secure JWT_SECRET");
+    "JWT_SECRET",
+
+    "USERS_TABLE",
+
+    "FRONTEND_URL",
+
+    "SMTP_HOST",
+
+    "SMTP_PORT",
+
+    "SMTP_USER",
+
+    "SMTP_PASS"
+];
+
+
+for (const variable of requiredEnvVariables) {
+
+    if (!process.env[variable]?.trim()) {
+
+        throw new Error(
+            `${variable} is missing in environment variables`
+        );
+    }
 }
 
 
-// DynamoDB Table Validation
+// ================= JWT VALIDATION =================
 
-if (!process.env.USERS_TABLE) {
-    throw new Error("USERS_TABLE is missing");
-}
+if (process.env.JWT_SECRET.trim().length < 32) {
 
-
-// Frontend URL and SMTP Validation
-
-if (
-    !process.env.FRONTEND_URL ||
-    !process.env.SMTP_HOST ||
-    !process.env.SMTP_USER ||
-    !process.env.SMTP_PASS
-) {
     throw new Error(
-        "FRONTEND_URL and SMTP_HOST, SMTP_USER, and SMTP_PASS are required"
+        "JWT_SECRET must contain at least 32 characters"
     );
 }
 
 
-// SMTP Port Validation
+// ================= DYNAMODB TABLE CONFIGURATION =================
+
+const inventoryTable =
+    process.env.INVENTORY_TABLE ||
+    "BlanketRunInventory";
+
+const centreEventsTable =
+    process.env.CENTRE_EVENTS_TABLE ||
+    "BlanketRunCentreEvents";
+
+
+if (!inventoryTable.trim() || !centreEventsTable.trim()) {
+
+    throw new Error(
+        "Invalid inventory table configuration"
+    );
+}
+
+if (
+    new Set([
+        process.env.USERS_TABLE,
+        inventoryTable,
+        centreEventsTable
+    ]).size !== 3
+) {
+
+    throw new Error(
+        "DynamoDB table names must be different"
+    );
+}
+
+
+// ================= SMTP PORT VALIDATION =================
 
 const smtpPort = Number(process.env.SMTP_PORT);
 
@@ -56,11 +99,14 @@ if (
     smtpPort < 1 ||
     smtpPort > 65535
 ) {
-    throw new Error("SMTP_PORT must be a valid port number");
+
+    throw new Error(
+        "SMTP_PORT must be a valid port number"
+    );
 }
 
 
-// Frontend URL Validation
+// ================= FRONTEND URL VALIDATION =================
 
 let frontendOrigin;
 
@@ -70,7 +116,12 @@ try {
         process.env.FRONTEND_URL.trim()
     );
 
-    if (!["http:", "https:"].includes(frontendUrl.protocol)) {
+    if (
+        !["http:", "https:"].includes(
+            frontendUrl.protocol
+        )
+    ) {
+
         throw new Error();
     }
 
@@ -84,12 +135,17 @@ try {
 }
 
 
-// ================= MIDDLEWARE =================
+// ================= SECURITY SETTINGS =================
 
-// CORS Configuration
+app.disable("x-powered-by");
+
+
+// ================= CORS CONFIGURATION =================
 
 app.use(
+
     cors({
+
         origin: frontendOrigin,
 
         methods: [
@@ -109,10 +165,12 @@ app.use(
 );
 
 
-// JSON Body Parser
+// ================= JSON BODY PARSER =================
 
 app.use(
+
     express.json({
+
         limit: "100kb"
     })
 );
@@ -123,25 +181,46 @@ app.use(
 app.get("/api/health", (req, res) => {
 
     return res.status(200).json({
+
         success: true,
-        message: "Blanket Run Backend is running"
+
+        message: "Blanket Run Backend is running",
+
+        timestamp: new Date().toISOString()
     });
 });
 
 
 // ================= AUTHENTICATION ROUTES =================
 
-app.use("/api/auth", authRoutes);
+app.use(
+    "/api/auth",
+    authRoutes
+);
 
 
 // ================= PROFILE ROUTES =================
 
-app.use("/api/users", profileRoutes);
+app.use(
+    "/api/users",
+    profileRoutes
+);
 
 
 // ================= USER ROUTES =================
 
-app.use("/api/users", userRoutes);
+app.use(
+    "/api/users",
+    userRoutes
+);
+
+
+// ================= INVENTORY ROUTES =================
+
+app.use(
+    "/api/inventory",
+    inventoryRoutes
+);
 
 
 // ================= INVALID ROUTE =================
@@ -149,8 +228,93 @@ app.use("/api/users", userRoutes);
 app.use((req, res) => {
 
     return res.status(404).json({
+
         success: false,
+
         message: "Route not found"
+    });
+});
+
+
+// ================= GLOBAL ERROR HANDLER =================
+
+app.use((err, req, res, next) => {
+
+    if (res.headersSent) {
+
+        return next(err);
+    }
+
+
+    // Invalid JSON
+
+    if (err.type === "entity.parse.failed") {
+
+        return res.status(400).json({
+
+            success: false,
+
+            message: "Invalid JSON request"
+        });
+    }
+
+
+    // Request body too large
+
+    if (err.type === "entity.too.large") {
+
+        return res.status(413).json({
+
+            success: false,
+
+            message: "Request body too large"
+        });
+    }
+
+
+    // DynamoDB table not found
+
+    if (err.name === "ResourceNotFoundException") {
+
+        console.error(
+            "DynamoDB resource not found:",
+            err.message
+        );
+
+        return res.status(500).json({
+
+            success: false,
+
+            message: "Database resource unavailable"
+        });
+    }
+
+
+    // DynamoDB conditional write conflict
+
+    if (err.name === "ConditionalCheckFailedException") {
+
+        return res.status(409).json({
+
+            success: false,
+
+            message: "Data has changed. Please refresh and try again."
+        });
+    }
+
+
+    // Internal server error
+
+    console.error(
+        "Server error:",
+        err.message
+    );
+
+    return res.status(500).json({
+
+        success: false,
+
+        message: "Internal server error"
     });
 });
 
