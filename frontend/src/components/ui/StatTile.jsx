@@ -16,7 +16,7 @@ export default function StatTile({
             type={onClick ? "button" : undefined}
             onClick={onClick}
             className={
-                "flex min-w-0 flex-col gap-2 rounded-panel border border-rule bg-paper p-4 text-left " +
+                "flex min-w-0 flex-col gap-2 rounded-panel border border-rule bg-paper p-3 text-left sm:p-4 " +
                 (onClick ? "transition-colors hover:border-pine " : "") +
                 className
             }
@@ -25,7 +25,7 @@ export default function StatTile({
             <strong className="numeral text-3xl">
                 <Count value={value} />
             </strong>
-            <span className="flex items-center gap-1.5 text-sm text-slate">
+            <span className="flex items-center gap-1.5 text-sm leading-tight text-slate">
                 {Icon && (
                     <Icon
                         size={16}

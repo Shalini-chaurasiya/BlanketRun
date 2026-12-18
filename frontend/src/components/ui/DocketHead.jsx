@@ -15,7 +15,7 @@ export default function DocketHead({
 
     return (
         <div>
-            <div className="flex flex-wrap-reverse items-start justify-between gap-x-4 gap-y-2">
+            <div className="flex flex-wrap-reverse items-end justify-between gap-x-4 gap-y-2">
                 <Heading className="min-w-0 flex-1 basis-40 break-words text-xl">
                     {title}
                 </Heading>

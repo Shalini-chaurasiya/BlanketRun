@@ -20,7 +20,7 @@ export default function CountdownStrip({ expiresAt, startedAt }) {
 
     const text =
         minutes <= 0
-            ? "Time is up. Confirm collection now, or the items go back to stock."
+            ? "Time is up. Mark it as collected now, or the items go back to stock."
             : urgent
               ? `Collect within ${minutes} min or it goes back to stock`
               : `Collect within ${minutes} min`;

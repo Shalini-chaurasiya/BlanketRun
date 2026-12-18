@@ -33,6 +33,7 @@ export default function Docket({
     stamp,
     strip,
     refused = false,
+    shakeOnMount = false,
     dimmed = false,
     children,
     ...rest
@@ -42,7 +43,7 @@ export default function Docket({
     return (
         <Tag className="@container min-w-0" {...rest}>
             <motion.div
-                initial={false}
+                initial={shakeOnMount ? { x: 0 } : false}
                 animate={{ x: refused && !reduceMotion ? SHAKE : 0 }}
                 transition={{ duration: 0.3 }}
                 className={

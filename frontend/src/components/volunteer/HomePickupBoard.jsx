@@ -1,5 +1,7 @@
 import HomePickupCard from "./HomePickupCard.jsx";
-import { panel } from "../dashboard/dashboardStyles.js";
+import EmptyState from "../ui/EmptyState.jsx";
+import ErrorNote from "../ui/ErrorNote.jsx";
+import { DocketSkeletons, LoadingBlocks } from "../ui/Skeleton.jsx";
 
 export default function HomePickupBoard({
     rows,
@@ -10,18 +12,15 @@ export default function HomePickupBoard({
     advance,
 }) {
     if (loading) {
-        return <p role="status">Loading home pickups…</p>;
+        return (
+            <LoadingBlocks label="Loading home pickups…">
+                <DocketSkeletons />
+            </LoadingBlocks>
+        );
     }
 
     if (error) {
-        return (
-            <p role="alert" className={panel}>
-                {error}{" "}
-                <button className="underline" onClick={refresh}>
-                    Retry
-                </button>
-            </p>
-        );
+        return <ErrorNote onRetry={refresh}>{error}</ErrorNote>;
     }
 
     const available = rows.filter(
@@ -30,11 +29,11 @@ export default function HomePickupBoard({
     const assigned = rows.filter((row) => row.isAssigned);
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-8">
             <section className="space-y-4">
-                <h2 className="text-xl font-bold">Available home pickups</h2>
+                <h2 className="text-xl">Available home pickups</h2>
                 {available.length ? (
-                    <div className="grid gap-5 xl:grid-cols-2">
+                    <div className="grid items-start gap-5 xl:grid-cols-2">
                         {available.map((row) => (
                             <HomePickupCard
                                 key={row.donationId}
@@ -45,14 +44,17 @@ export default function HomePickupBoard({
                         ))}
                     </div>
                 ) : (
-                    <p className={panel}>No home pickups are currently available.</p>
+                    <EmptyState>
+                        No home pickups right now. New ones appear here when a donor
+                        asks for one.
+                    </EmptyState>
                 )}
             </section>
 
             <section className="space-y-4">
-                <h2 className="text-xl font-bold">My home pickups</h2>
+                <h2 className="text-xl">My home pickups</h2>
                 {assigned.length ? (
-                    <div className="grid gap-5 xl:grid-cols-2">
+                    <div className="grid items-start gap-5 xl:grid-cols-2">
                         {assigned.map((row) => (
                             <HomePickupCard
                                 key={row.donationId}
@@ -63,7 +65,9 @@ export default function HomePickupBoard({
                         ))}
                     </div>
                 ) : (
-                    <p className={panel}>You have no assigned home pickups.</p>
+                    <EmptyState>
+                        You have no home pickups. Claim one above and it moves here.
+                    </EmptyState>
                 )}
             </section>
         </div>
