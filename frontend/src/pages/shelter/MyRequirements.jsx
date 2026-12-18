@@ -19,7 +19,7 @@ function Progress({ row }) {
                 className="flex h-2.5 overflow-hidden rounded-control bg-slate-tint"
             >
                 <span
-                    className="bg-pine transition-[width] duration-300"
+                    className="bg-night transition-[width] duration-300"
                     style={{ width: share(row.receivedQuantity) }}
                 />
                 <span

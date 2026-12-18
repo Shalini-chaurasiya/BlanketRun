@@ -26,7 +26,7 @@ function Centre({ centre, choose }) {
                 <a
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-11 items-center gap-1.5 font-medium text-pine underline underline-offset-4"
+                    className="inline-flex min-h-11 items-center gap-1.5 font-medium text-night underline underline-offset-4"
                     href={mapUrl}
                 >
                     <MapPin size={18} aria-hidden="true" className="shrink-0" />

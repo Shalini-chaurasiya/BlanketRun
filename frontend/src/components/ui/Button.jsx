@@ -1,21 +1,22 @@
 import { Link } from "react-router-dom";
 
 const variants = {
-    primary: "bg-pine text-paper hover:bg-pine-deep",
-    // Only for claiming a pickup: the one action the app is about
+    primary: "bg-night text-paper hover:bg-night-line",
+    // For claiming a pickup, and for the main action on a night surface
     claim: "bg-marigold text-ink hover:brightness-95",
-    secondary: "border border-pine bg-paper text-pine hover:bg-pine-tint",
-    quiet: "text-pine underline-offset-4 hover:underline",
+    secondary: "border border-night bg-paper text-night hover:bg-night-tint",
+    quiet: "text-night underline-offset-4 hover:underline",
     danger: "text-brick underline-offset-4 hover:underline",
-    // For pine surfaces
-    paper: "bg-paper text-pine hover:bg-frost",
-    quietOnPine: "text-paper underline-offset-4 hover:underline",
+    // For night surfaces
+    paper: "bg-paper text-night hover:bg-fog",
+    quietOnNight: "text-paper underline-offset-4 hover:underline",
+    night: "border border-mist/60 bg-night/40 text-paper hover:bg-night-line",
 };
 
 const padding = {
     quiet: "px-2",
     danger: "px-2",
-    quietOnPine: "px-2",
+    quietOnNight: "px-2",
 };
 
 // Renders a button, a router link (`to`) or a plain link (`href`).

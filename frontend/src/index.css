@@ -5,27 +5,31 @@
 
 @theme {
     /* Surfaces and text */
-    --color-frost: #f2f4f1;
+    --color-fog: #e8edf1;
     --color-paper: #ffffff;
-    --color-pine: #0b4d3b;
-    --color-pine-deep: #083a2d;
-    --color-ink: #14231e;
-    --color-slate: #5b6b65;
-    --color-rule: #d9ded9;
+    --color-ink: #13212f;
+    --color-slate: #4f6075;
+    --color-rule: #d2dae3;
     /* Input borders need 3:1 against paper, which --color-rule does not give */
-    --color-control: #7c8a84;
+    --color-control: #71839a;
+
+    /* Brand and dark surfaces: a winter night in Delhi */
+    --color-night: #101d38;
+    --color-night-ground: #14243a;
+    --color-night-line: #2b3f62;
+    --color-night-tint: #dbe2ed;
+    --color-mist: #d5deea;
 
     /* Status colours. Each has a tint for backgrounds. */
     --color-marigold: #e9a825;
     --color-brick: #b5382c;
     --color-wool: #3c6888;
     --color-moss: #4e7a3a;
-    --color-pine-tint: #dbe3df;
     --color-marigold-tint: #f1e8d0;
-    --color-brick-tint: #ece1dd;
-    --color-wool-tint: #e0e6e7;
-    --color-moss-tint: #e2e8df;
-    --color-slate-tint: #e3e6e3;
+    --color-brick-tint: #f3e0dc;
+    --color-wool-tint: #dde8f0;
+    --color-moss-tint: #dfe9da;
+    --color-slate-tint: #dfe5ec;
     /* Marigold is too light for icons and text, so this is its dark form */
     --color-marigold-ink: #7a5200;
 
@@ -34,11 +38,6 @@
     --color-stub-jacket: #e3e9dc;
     --color-stub-sweater: #efe4d2;
     --color-stub-other: #e4e8e4;
-
-    /* ProtectedRoute still uses these names */
-    --color-primary: var(--color-pine);
-    --color-secondary: var(--color-pine-deep);
-    --color-cream: var(--color-frost);
 
     --font-sans: "Archivo", "Helvetica Neue", Arial, sans-serif;
 
@@ -70,8 +69,8 @@
 
     /* Depth comes from borders. This is the only shadow in the app. */
     --shadow-*: initial;
-    --shadow-docket: 0 1px 2px rgba(20, 35, 30, 0.06),
-        0 6px 16px rgba(20, 35, 30, 0.06);
+    --shadow-docket: 0 1px 2px rgb(16 29 56 / 0.06),
+        0 6px 16px rgb(16 29 56 / 0.07);
 }
 
 
@@ -85,7 +84,7 @@
 
     body {
         margin: 0;
-        background-color: var(--color-frost);
+        background-color: var(--color-fog);
         color: var(--color-ink);
         font-family: var(--font-sans);
         line-height: 1.55;
@@ -114,12 +113,12 @@
     }
 
     :focus-visible {
-        outline: 2px solid var(--color-pine);
+        outline: 2px solid var(--color-night);
         outline-offset: 2px;
     }
 
-    /* A pine outline cannot be seen on a pine bar */
-    .on-pine :focus-visible {
+    /* A night outline cannot be seen on a night surface */
+    .on-night :focus-visible {
         outline-color: var(--color-paper);
     }
 }
@@ -156,9 +155,129 @@ body *::-webkit-scrollbar {
     line-height: 1;
 }
 
+/* Page titles and headlines */
+@utility wide {
+    font-weight: 750;
+    font-stretch: 110%;
+    letter-spacing: -0.025em;
+}
+
 @utility condensed {
     font-stretch: 87.5%;
     letter-spacing: -0.01em;
+}
+
+
+/* ================= NIGHT SCENES ================= */
+
+@layer components {
+    .night-sky {
+        background: linear-gradient(
+            var(--color-night) 0%,
+            #1d3357 45%,
+            #4a6585 80%,
+            #7890a5 100%
+        );
+    }
+
+    /* Page headers inside the app. The top matches the bar above it. */
+    .header-sky {
+        background: linear-gradient(var(--color-night), #2b4465);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .drive-in {
+            animation: drive-in 1.6s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+        }
+    }
+
+    @keyframes drive-in {
+        from {
+            transform: translateX(-240px);
+            opacity: 0;
+        }
+    }
+
+    .night-moon {
+        background: #eef2f5;
+        box-shadow:
+            0 0 40px 10px rgb(238 242 245 / 0.3);
+    }
+
+    .night-scene text {
+        fill: var(--color-paper);
+        font-family: var(--font-sans);
+    }
+
+    .night-scene .scene-label {
+        font-size: 20px;
+        font-weight: 650;
+    }
+
+    .night-scene .scene-sub {
+        fill: var(--color-mist);
+        font-size: 17px;
+    }
+
+    .night-scene .scene-refused {
+        fill: var(--color-brick);
+        font-size: 19px;
+        font-weight: 650;
+    }
+
+    .night-scene .scene-note {
+        fill: var(--color-ink);
+        font-size: 16px;
+    }
+
+    @media (width < 40rem) {
+        .night-scene .scene-label {
+            font-size: 24px;
+        }
+
+        .night-scene .scene-sub {
+            font-size: 20px;
+        }
+    }
+
+    /* Down the left side on phones, across the whole page on wide screens */
+    .road {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 40px;
+        border-radius: 8px;
+        background:
+            repeating-linear-gradient(#f4d27a 0 18px, transparent 18px 38px)
+                center / 2px 100% no-repeat,
+            #28384b;
+    }
+
+    @media (width >= 64rem) {
+        .road {
+            right: -50vw;
+            bottom: auto;
+            left: -50vw;
+            width: auto;
+            height: 44px;
+            border-radius: 0;
+            background:
+                repeating-linear-gradient(90deg, #f4d27a 0 26px, transparent 26px 52px)
+                    center / 100% 2px no-repeat,
+                #28384b;
+        }
+    }
+
+    .road-stop {
+        border: 2px solid #28384b;
+        background: var(--color-paper);
+        transition: background-color 200ms;
+    }
+
+    .road-stop[data-lit="true"] {
+        background: var(--color-marigold);
+    }
 }
 
 

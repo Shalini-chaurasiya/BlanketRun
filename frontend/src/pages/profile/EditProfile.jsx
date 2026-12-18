@@ -8,7 +8,7 @@ import Field from "../../components/ui/Field.jsx";
 import Panel from "../../components/ui/Panel.jsx";
 import { control } from "../../components/ui/styles.js";
 import ProfileLayout from "./ProfileLayout.jsx";
-import { fieldsFor, optionLabel, roles } from "./profileFields.js";
+import { fieldsFor, optionLabel } from "./profileFields.js";
 
 const errors = {
     phone: "Enter a 10-digit mobile number that starts with 6, 7, 8 or 9.",
@@ -18,7 +18,11 @@ const errors = {
 };
 
 export default function EditProfile() {
-    return <ProfileLayout>{account => <EditForm account={account} />}</ProfileLayout>;
+    return (
+        <ProfileLayout title="Edit profile">
+            {account => <EditForm account={account} />}
+        </ProfileLayout>
+    );
 }
 
 function EditForm({ account }) {
@@ -60,11 +64,7 @@ function EditForm({ account }) {
 
     return (
         <Panel as="form" onSubmit={submit}>
-            <h1 className="text-2xl">Edit profile</h1>
-            <p className="mt-1 break-words text-slate">
-                {roles[account.role][0]} account for {account.email}
-            </p>
-            <fieldset disabled={saving} className="mt-6 grid gap-5 sm:grid-cols-2">
+            <fieldset disabled={saving} className="grid gap-5 sm:grid-cols-2">
                 {fields.map(([key, label, type = "text"]) => {
                     const value = key === "name" ? account.name : account.profile?.[key];
                     return (

@@ -3,8 +3,11 @@ import { Ellipsis, House, LogOut, User, X } from "lucide-react";
 import { Link } from "react-router-dom";
 
 const row =
-    "flex min-h-11 w-full items-center gap-3 border-l-[3px] px-4 py-2 text-left font-medium text-pine " +
-    "transition-colors hover:bg-paper disabled:opacity-60 ";
+    "flex min-h-11 w-full items-center gap-3 border-l-[3px] px-4 py-2 text-left font-medium " +
+    "transition-colors hover:bg-night-line hover:text-paper disabled:opacity-60 ";
+
+// A row that is not the open section
+const idle = "border-transparent text-mist";
 
 const tab =
     "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-xs disabled:opacity-60 ";
@@ -18,7 +21,9 @@ function SectionButton({ item, active, busy, onPick }) {
             onClick={() => onPick(item.page)}
             className={
                 row +
-                (active ? "border-pine bg-paper font-semibold" : "border-transparent")
+                (active
+                    ? "border-marigold bg-night-line font-semibold text-paper"
+                    : idle)
             }
         >
             <item.icon size={20} aria-hidden="true" className="shrink-0" />
@@ -54,12 +59,12 @@ export default function RoleNav({
     const account = (
         <>
             {home && (
-                <Link to="/" className={row + "border-transparent"}>
+                <Link to="/" className={row + idle}>
                     <House size={20} aria-hidden="true" />
                     Home
                 </Link>
             )}
-            <Link to="/profile" className={row + "border-transparent"}>
+            <Link to="/profile" className={row + idle}>
                 <User size={20} aria-hidden="true" />
                 My profile
             </Link>
@@ -67,7 +72,7 @@ export default function RoleNav({
                 type="button"
                 disabled={logoutDisabled}
                 onClick={logout}
-                className={row + "border-transparent"}
+                className={row + idle}
             >
                 <LogOut size={20} aria-hidden="true" />
                 Log out
@@ -80,12 +85,12 @@ export default function RoleNav({
             {/* Desktop sidebar */}
             <nav
                 aria-label={label}
-                className="hidden w-60 shrink-0 flex-col overflow-y-auto border-r border-rule py-5 lg:flex"
+                className="on-night hidden w-60 shrink-0 flex-col overflow-y-auto py-5 lg:flex"
             >
                 {groups.map((group, index) => (
                     <div
                         key={group[0].page}
-                        className={index ? "mt-3 border-t border-rule pt-3" : undefined}
+                        className={index ? "mt-3 border-t border-night-line pt-3" : undefined}
                     >
                         {group.map((item) => (
                             <SectionButton
@@ -104,7 +109,7 @@ export default function RoleNav({
             {/* Phone tab bar */}
             <nav
                 aria-label={label}
-                className="fixed inset-x-0 bottom-0 z-30 border-t border-rule bg-paper pb-[env(safe-area-inset-bottom)] lg:hidden"
+                className="on-night fixed inset-x-0 bottom-0 z-30 border-t border-night-line bg-night pb-[env(safe-area-inset-bottom)] lg:hidden"
             >
                 <div className="flex h-14">
                     {tabs.map((target) => {
@@ -120,7 +125,7 @@ export default function RoleNav({
                                 onClick={() => go(target)}
                                 className={
                                     tab +
-                                    (active ? "font-semibold text-pine" : "text-slate")
+                                    (active ? "font-semibold text-marigold" : "text-mist")
                                 }
                             >
                                 <item.icon
@@ -137,7 +142,7 @@ export default function RoleNav({
                         aria-haspopup="dialog"
                         onClick={() => sheet.current?.showModal()}
                         className={
-                            tab + (inRest ? "font-semibold text-pine" : "text-slate")
+                            tab + (inRest ? "font-semibold text-marigold" : "text-mist")
                         }
                     >
                         <Ellipsis
@@ -157,7 +162,7 @@ export default function RoleNav({
                 onClick={(event) => {
                     if (event.target === event.currentTarget) sheet.current?.close();
                 }}
-                className="mx-0 mb-0 mt-auto w-full max-w-none rounded-t-docket border-t border-rule bg-frost p-0 text-ink backdrop:bg-ink/50 lg:hidden"
+                className="mx-0 mb-0 mt-auto w-full max-w-none on-night rounded-t-docket border-t border-night-line bg-night p-0 text-paper backdrop:bg-ink/60 lg:hidden"
             >
                 <div className="pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
                     <div className="flex items-center justify-between py-2 pl-5 pr-2">
@@ -180,7 +185,7 @@ export default function RoleNav({
                             onPick={pickFromSheet}
                         />
                     ))}
-                    <div className="mt-2 border-t border-rule pt-2">{account}</div>
+                    <div className="mt-2 border-t border-night-line pt-2">{account}</div>
                 </div>
             </dialog>
         </>

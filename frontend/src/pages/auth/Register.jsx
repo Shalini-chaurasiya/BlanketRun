@@ -75,8 +75,6 @@ const Register = () => {
     return (
         <AuthShell
             back={{ to: "/", label: "Back to home" }}
-            image="/Register.webp"
-            imageAlt="Folded blankets stacked under a scarf and a woollen hat"
             caption="One spare blanket is one warm night for somebody in your city."
         >
             <h1 className="text-2xl sm:text-3xl">Create account</h1>

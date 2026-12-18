@@ -21,6 +21,7 @@ import {
     TileSkeletons,
 } from "../../components/ui/Skeleton.jsx";
 import StatTile from "../../components/ui/StatTile.jsx";
+import { tileStrip } from "../../components/ui/styles.js";
 import useClaimOutcome from "../../components/ui/claimOutcome.js";
 import { itemCount } from "../../components/ui/format.js";
 import useNow from "../../components/ui/useNow.js";
@@ -78,7 +79,7 @@ const tiles = {
     "Delivery History": ["Done", PackageCheck],
 };
 
-const tileRow = "grid grid-cols-4 gap-2 sm:gap-4 lg:grid-cols-5";
+const tileRow = tileStrip + "grid-cols-4 lg:grid-cols-5";
 
 const nothingAvailable = {
     text: "No pickups near you yet. New ones appear here as centres add stock.",
@@ -241,16 +242,18 @@ function Workspace({ user, logout }) {
                     busy={pageBusy}
                 />
             }
+            header={
+                <PageHeader
+                    scene="volunteer"
+                    title={dashboard ? `Welcome, ${user.name}` : headings[page].title}
+                    description={headings[page].description}
+                    source={isHomePickupPage ? homePickups.rows : rows}
+                    live={!pageLoading && !pageError}
+                    onRefresh={pageRefresh}
+                    refreshDisabled={pageLoading || pageBusy}
+                />
+            }
         >
-            <PageHeader
-                title={dashboard ? `Welcome, ${user.name}` : headings[page].title}
-                description={headings[page].description}
-                source={isHomePickupPage ? homePickups.rows : rows}
-                live={!pageLoading && !pageError}
-                onRefresh={pageRefresh}
-                refreshDisabled={pageLoading || pageBusy}
-            />
-
             {pageError ? (
                 <ErrorNote>{pageError}</ErrorNote>
             ) : pageLoading ? (

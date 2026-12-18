@@ -26,7 +26,7 @@ export function TileSkeletons({ count, className }) {
     return (
         <div className={className}>
             {Array.from({ length: count }, (_, index) => (
-                <Skeleton key={index} className="h-[6.2rem] rounded-panel" />
+                <Skeleton key={index} className="h-[6.2rem]" />
             ))}
         </div>
     );

@@ -15,6 +15,7 @@ import {
     TileSkeletons,
 } from "../../components/ui/Skeleton.jsx";
 import StatTile from "../../components/ui/StatTile.jsx";
+import { tileStrip } from "../../components/ui/styles.js";
 import { itemCount } from "../../components/ui/format.js";
 import ShelterNavbar from "../../components/shelter/ShelterNavbar.jsx";
 import ShelterSidebar from "../../components/shelter/ShelterSidebar.jsx";
@@ -57,7 +58,7 @@ const headings = {
     },
 };
 
-const tileRow = "grid grid-cols-3 gap-2 sm:gap-4";
+const tileRow = tileStrip + "grid-cols-3";
 
 // The steps a delivery has been through, newest first once sorted.
 function deliveryActivity(deliveries) {
@@ -217,19 +218,22 @@ function Workspace({ user, logout }) {
         <AppShell
             bar={<ShelterNavbar go={go} busy={busy} />}
             nav={<ShelterSidebar page={page} logout={logout} go={go} busy={busy} />}
+            header={
+                <PageHeader
+                    scene="shelter"
+                    title={
+                        page === "Dashboard"
+                            ? user.profile?.shelterName || user.name
+                            : headings[page].title
+                    }
+                    description={headings[page].description}
+                    source={requests}
+                    live={!loading && !error}
+                    onRefresh={showRefresh ? refresh : undefined}
+                    refreshDisabled={busy || loading}
+                />
+            }
         >
-            <PageHeader
-                title={
-                    page === "Dashboard"
-                        ? user.profile?.shelterName || user.name
-                        : headings[page].title
-                }
-                description={headings[page].description}
-                source={requests}
-                live={!loading && !error}
-                onRefresh={showRefresh ? refresh : undefined}
-                refreshDisabled={busy || loading}
-            />
             <NeedsAction items={needsAction} />
             {content()}
         </AppShell>

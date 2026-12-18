@@ -51,7 +51,7 @@ export default function IncomingDeliveries({ deliveries, busy, save, go }) {
                         </div>
                     </dl>
                     <details className="group">
-                        <summary className="flex min-h-11 list-none items-center gap-1.5 font-semibold text-pine">
+                        <summary className="flex min-h-11 list-none items-center gap-1.5 font-semibold text-night">
                             Track delivery
                             <ChevronDown
                                 size={18}

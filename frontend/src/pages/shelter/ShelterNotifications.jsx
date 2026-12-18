@@ -24,7 +24,7 @@ export default function ShelterNotifications({ rows, incoming, go }) {
                         >
                             <button
                                 type="button"
-                                className="min-h-11 text-left font-semibold text-pine underline underline-offset-4"
+                                className="min-h-11 text-left font-semibold text-night underline underline-offset-4"
                                 onClick={() => go("Incoming Deliveries")}
                             >
                                 Delivery {d.deliveryId}

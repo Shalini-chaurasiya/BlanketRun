@@ -90,8 +90,6 @@ const Login = () => {
     return (
         <AuthShell
             back={{ to: "/", label: "Back to home" }}
-            image="/Login.webp"
-            imageAlt="A snow-covered cabin at dusk with its windows lit"
             caption="Someone is waiting for a warm place tonight. See where you are needed."
         >
             <h1 className="text-2xl sm:text-3xl">Log in</h1>

@@ -15,7 +15,7 @@ export default function ClaimStamp({
             animate={{ scale: 1, opacity: 1, rotate: -4 }}
             transition={{ duration: play ? 0.22 : 0, ease: "easeOut" }}
             onAnimationComplete={onStamped}
-            className="condensed inline-block whitespace-nowrap rounded-control border-2 border-pine bg-paper px-2 py-0.5 text-sm font-bold text-pine"
+            className="condensed inline-block whitespace-nowrap rounded-control border-2 border-night bg-paper px-2 py-0.5 text-sm font-bold text-night"
         >
             {children}
         </motion.span>

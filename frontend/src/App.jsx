@@ -119,7 +119,19 @@ const App = () => {
             <Toaster
                 position="top-right"
                 toastOptions={{
-                    duration: 3000
+                    duration: 3000,
+                    style: {
+                        background: "var(--color-night)",
+                        color: "var(--color-paper)",
+                        borderRadius: "var(--radius-panel)",
+                        fontWeight: 500
+                    },
+                    success: {
+                        iconTheme: { primary: "#ffc24a", secondary: "#101d38" }
+                    },
+                    error: {
+                        iconTheme: { primary: "#f0917f", secondary: "#101d38" }
+                    }
                 }}
             />
 

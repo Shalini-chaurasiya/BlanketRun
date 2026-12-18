@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext.jsx";
 import NotificationBell from "../notifications/NotificationBell.jsx";
 import Logo from "./Logo.jsx";
-import { onPine } from "./styles.js";
+import { onNight } from "./styles.js";
 
 // The top bar of every dashboard: brand, who you are, notifications, profile.
 export default function RoleBar({ role, go, busy }) {
@@ -11,7 +11,7 @@ export default function RoleBar({ role, go, busy }) {
     const city = user?.profile?.city;
 
     return (
-        <header className={`${onPine} flex h-16 shrink-0 items-center gap-2 px-4 sm:px-6`}>
+        <header className={`${onNight} flex h-16 shrink-0 items-center gap-2 px-4 sm:px-6`}>
             <div className="flex min-w-0 flex-col sm:flex-row sm:items-center sm:gap-4">
                 <Link
                     to="/"
@@ -19,7 +19,7 @@ export default function RoleBar({ role, go, busy }) {
                 >
                     <Logo light />
                 </Link>
-                <span className="-mt-2 truncate text-xs text-pine-tint sm:mt-0 sm:border-l sm:border-paper/30 sm:pl-4 sm:text-sm">
+                <span className="-mt-2 truncate text-xs text-mist sm:mt-0 sm:border-l sm:border-paper/30 sm:pl-4 sm:text-sm">
                     {city ? `${role}, ${city}` : role}
                 </span>
             </div>

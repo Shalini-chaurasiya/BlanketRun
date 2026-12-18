@@ -1,14 +1,17 @@
 import { Link } from "react-router-dom";
-import { Gift, Truck } from "lucide-react";
 
 import Navbar from "../components/Navbar.jsx";
 import Footer from "../components/Footer.jsx";
-import MiniDocket from "../components/landing/MiniDocket.jsx";
-import RaceDemo from "../components/landing/RaceDemo.jsx";
+import NightHero from "../components/landing/NightHero.jsx";
+import RoadSteps from "../components/landing/RoadSteps.jsx";
+import Snow from "../components/scene/Snow.jsx";
+import SnowToggle from "../components/scene/SnowToggle.jsx";
+import useSnow from "../components/scene/useSnow.js";
 import Button from "../components/ui/Button.jsx";
 import { roleTiles } from "../components/ui/roles.js";
 
-const wrap = "mx-auto max-w-6xl px-5 sm:px-8";
+const wrap = "mx-auto max-w-7xl px-5 sm:px-8";
+const heading = "wide max-w-[18em] text-2xl sm:text-3xl lg:text-4xl";
 
 const beats = [
     "Donations pile up at a college NSS desk.",
@@ -18,45 +21,34 @@ const beats = [
 
 const steps = [
     {
-        title: "The centre adds stock",
-        text: "Every donation is counted in before it shows here.",
-        statuses: ["available"],
-        note: "20 on the shelf",
+        title: "The centre counts it in",
+        text: "Every donation is counted before it shows in the app.",
     },
     {
-        title: "The shelter posts what it needs",
+        title: "The shelter asks",
         text: "Item, quantity and deadline. It can be changed at any time.",
-        statuses: ["open"],
-        note: "20 needed today",
     },
     {
-        title: "A volunteer claims the pickup",
+        title: "One volunteer claims it",
         text: "It is theirs for 30 minutes, and nobody else can take it.",
-        statuses: ["claimed"],
-        note: "Collect within 30 min",
     },
     {
-        title: "Delivered and confirmed",
-        text: "The shelter counts what arrived and confirms it.",
-        statuses: ["collected", "confirmed"],
-        note: "20 received",
+        title: "The shelter confirms",
+        text: "They count what arrived, and the stock stays right.",
     },
 ];
 
 const guarantees = [
     {
-        edge: "border-l-pine",
-        title: "One pickup, one volunteer.",
-        text: "If two people claim at once, only one claim goes through.",
+        title: "One pickup, one volunteer",
+        text: "If two people claim at once, only one claim goes through. The other person is told before they drive.",
     },
     {
-        edge: "border-l-marigold",
-        title: "Claims don’t sit forever.",
-        text: "If a pickup isn’t collected in 30 minutes, it goes back to stock.",
+        title: "Claims don’t sit forever",
+        text: "If a pickup isn’t collected in 30 minutes, it goes back to stock for someone else.",
     },
     {
-        edge: "border-l-brick",
-        title: "Changed needs are caught on the road.",
+        title: "Changed needs are caught on the road",
         text: "If a shelter needs fewer items, the volunteer is told before delivering and can send the rest to another shelter.",
     },
 ];
@@ -68,177 +60,142 @@ const roleLinks = {
     donor: "Become a donor",
 };
 
-const Home = () => (
-    <>
-        <Navbar />
+const Home = () => {
+    const [snowing, toggleSnow] = useSnow();
 
-        <main>
-            {/* ================= HERO ================= */}
+    return (
+        <>
+            <Navbar />
+            {snowing && <Snow />}
 
-            <section id="home">
-                <div
-                    className={`${wrap} grid items-start gap-x-12 gap-y-10 py-10 sm:py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:py-20`}
+            <main className="overflow-x-clip">
+                <NightHero />
+
+                {/* ================= ABOUT ================= */}
+
+                <section
+                    id="about"
+                    data-night
+                    className="on-night bg-night-ground py-16 text-paper lg:py-24"
                 >
-                    <div className="lg:pt-6">
-                        <h1 className="text-3xl sm:text-4xl">
-                            40 blankets in the car. Which shelter needs them tonight?
-                        </h1>
-                        <p className="mt-5 max-w-[52ch] text-lg">
-                            Blanket Run shows volunteers what each collection centre
-                            holds and what each shelter still needs, and makes sure no
-                            two people drive to the same pile.
-                        </p>
-                        <div className="mt-7 flex flex-wrap gap-3">
-                            <Button to="/select-role" icon={Gift}>
-                                Donate
-                            </Button>
-                            <Button to="/select-role" variant="secondary" icon={Truck}>
-                                Join as volunteer
-                            </Button>
+                    <div className={`${wrap} grid gap-x-16 gap-y-8 lg:grid-cols-[1fr_1.5fr]`}>
+                        <div>
+                            <h2 className={heading}>What goes wrong on a cold night</h2>
+                            <SnowToggle
+                                snowing={snowing}
+                                onToggle={toggleSnow}
+                                className="mt-4"
+                            />
+                        </div>
+                        <div>
+                            <ul className="divide-y divide-night-line">
+                                {beats.map((beat) => (
+                                    <li
+                                        key={beat}
+                                        className="py-5 text-xl font-semibold first:pt-0 sm:text-2xl"
+                                    >
+                                        {beat}
+                                    </li>
+                                ))}
+                            </ul>
+                            <p className="mt-4 max-w-[62ch] text-lg text-mist">
+                                With Blanket Run, everyone sees the same stock and
+                                the same needs, and a pickup belongs to one person
+                                from the moment they claim it.
+                            </p>
                         </div>
                     </div>
+                </section>
 
-                    <RaceDemo />
-                </div>
-            </section>
+                {/* ================= HOW IT WORKS ================= */}
 
-            {/* ================= ABOUT ================= */}
-
-            <section id="about">
-                <img
-                    src="/images/folded-knitwear.webp"
-                    alt="Thick grey and brown knitted blankets, folded and stacked"
-                    width="1600"
-                    height="707"
-                    loading="lazy"
-                    className="h-56 w-full object-cover object-bottom sm:h-80 lg:h-[26rem]"
-                />
-                <div className={wrap}>
-                    <div className="relative -mt-12 rounded-t-docket bg-frost px-5 pb-16 pt-8 sm:-mx-8 sm:px-8 sm:pt-10 lg:-mt-24">
-                        <h2 className="text-2xl sm:text-3xl">
-                            What goes wrong on a cold night
+                <section id="how-it-works" className="bg-fog py-16 lg:py-24">
+                    <div className={wrap}>
+                        <h2 className={heading}>
+                            Four stops between a donation and a warm night
                         </h2>
-                        <ul className="mt-6 divide-y divide-rule border-y border-rule">
-                            {beats.map((beat) => (
+                        <RoadSteps steps={steps} />
+                    </div>
+                </section>
+
+                {/* ================= WHY THE STOCK STAYS RIGHT ================= */}
+
+                <section className="bg-paper py-16 lg:py-24">
+                    <div className={`${wrap} grid gap-x-16 gap-y-8 lg:grid-cols-[1fr_1.5fr]`}>
+                        <h2 className={heading}>Why the stock stays right</h2>
+                        <dl className="divide-y divide-rule">
+                            {guarantees.map((item) => (
+                                <div key={item.title} className="py-6 first:pt-0">
+                                    <dt className="text-xl font-bold">{item.title}</dt>
+                                    <dd className="mt-1.5 max-w-[58ch] text-lg text-slate">
+                                        {item.text}
+                                    </dd>
+                                </div>
+                            ))}
+                        </dl>
+                    </div>
+                </section>
+
+                {/* ================= ROLES ================= */}
+
+                <section id="roles" className="bg-fog py-16 lg:py-24">
+                    <div className={wrap}>
+                        <h2 className={heading}>Get involved</h2>
+                        <p className="mt-3 max-w-[60ch] text-lg text-slate">
+                            One account, one role. Pick the one that matches what you
+                            can do this week.
+                        </p>
+                        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                            {roleTiles.map(({ id, title, icon: Icon, line }) => (
                                 <li
-                                    key={beat}
-                                    className="condensed py-4 text-lg font-medium sm:text-xl"
+                                    key={id}
+                                    className={`flex flex-col rounded-panel p-6 ${
+                                        id === "volunteer"
+                                            ? "bg-marigold lg:col-span-2"
+                                            : "bg-paper"
+                                    }`}
                                 >
-                                    {beat}
+                                    <Icon size={32} strokeWidth={1.75} aria-hidden="true" />
+                                    <h3
+                                        className={`mt-5 ${
+                                            id === "volunteer" ? "text-2xl" : "text-xl"
+                                        }`}
+                                    >
+                                        {title}
+                                    </h3>
+                                    <p className="mb-4 mt-1.5 max-w-[34ch] grow">{line}</p>
+                                    <Link
+                                        to="/select-role"
+                                        className="inline-flex min-h-11 items-center self-start font-semibold underline underline-offset-4"
+                                    >
+                                        {roleLinks[id]}
+                                    </Link>
                                 </li>
                             ))}
                         </ul>
-                        <p className="mt-6 max-w-[62ch] text-lg">
-                            With Blanket Run, everyone sees the same stock and the
-                            same needs, and a pickup belongs to one person from the
-                            moment they claim it.
-                        </p>
                     </div>
-                </div>
-            </section>
+                </section>
 
-            {/* ================= HOW IT WORKS ================= */}
+                {/* ================= CLOSING ================= */}
 
-            <section id="how-it-works" className="border-y border-rule bg-paper py-16 lg:py-20">
-                <div className={wrap}>
-                    <h2 className="text-2xl sm:text-3xl">How a pickup moves</h2>
-                    <ol className="mt-8 lg:grid lg:grid-cols-4 lg:gap-6">
-                        {steps.map((step, index) => (
-                            <li
-                                key={step.title}
-                                className="relative pb-9 pl-12 last:pb-0 lg:pb-0 lg:pl-0 lg:pt-14"
-                            >
-                                {/* The rule that joins one step to the next */}
-                                {index < steps.length - 1 && (
-                                    <span
-                                        aria-hidden="true"
-                                        className="absolute bottom-0 left-4 top-0 w-px bg-rule lg:-right-6 lg:bottom-auto lg:left-0 lg:top-4 lg:h-px lg:w-auto"
-                                    />
-                                )}
-                                <span
-                                    aria-hidden="true"
-                                    className="numeral absolute left-0 top-0 flex size-8 items-center justify-center rounded-full border border-pine bg-paper text-lg text-pine"
-                                >
-                                    {index + 1}
-                                </span>
-                                <h3 className="text-lg">{step.title}</h3>
-                                <p className="mb-4 mt-1 max-w-[48ch] text-slate">
-                                    {step.text}
-                                </p>
-                                <div className="max-w-sm">
-                                    <MiniDocket
-                                        statuses={step.statuses}
-                                        note={step.note}
-                                    />
-                                </div>
-                            </li>
-                        ))}
-                    </ol>
-                </div>
-            </section>
-
-            {/* ================= WHY THE STOCK STAYS RIGHT ================= */}
-
-            <section className="py-16 lg:py-20">
-                <div className={wrap}>
-                    <h2 className="text-2xl sm:text-3xl">Why the stock stays right</h2>
-                    <ul className="mt-8 grid gap-8 lg:grid-cols-3">
-                        {guarantees.map((item) => (
-                            <li key={item.title} className={`border-l-4 pl-5 ${item.edge}`}>
-                                <h3 className="text-lg">{item.title}</h3>
-                                <p className="mt-1 max-w-[52ch]">{item.text}</p>
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-            </section>
-
-            {/* ================= ROLES ================= */}
-
-            <section id="roles" className="border-t border-rule py-16 lg:py-20">
-                <div className={wrap}>
-                    <h2 className="text-2xl sm:text-3xl">Get involved</h2>
-                    <p className="mt-2 max-w-[60ch] text-slate">
-                        One account, one role. Pick the one that matches what you can
-                        do this week.
-                    </p>
-                    <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                        {roleTiles.map(({ id, title, icon: Icon, line }) => (
-                            <li
-                                key={id}
-                                className="flex flex-col rounded-panel border border-rule bg-paper p-5"
-                            >
-                                <Icon size={28} strokeWidth={1.75} aria-hidden="true" className="text-pine" />
-                                <h3 className="mt-4 text-xl">{title}</h3>
-                                <p className="mb-3 mt-1 grow text-slate">{line}</p>
-                                <Link
-                                    to="/select-role"
-                                    className="inline-flex min-h-11 items-center self-start font-semibold text-pine underline underline-offset-4"
-                                >
-                                    {roleLinks[id]}
-                                </Link>
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-            </section>
-
-            {/* ================= CLOSING ================= */}
-
-            <section className="border-t border-rule bg-paper py-14">
-                <div
-                    className={`${wrap} flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:justify-between`}
+                <section
+                    data-night
+                    className="on-night bg-night-ground py-16 text-paper lg:py-20"
                 >
-                    <h2 className="text-2xl sm:text-3xl">
-                        Tonight’s pickups are waiting.
-                    </h2>
-                    <Button to="/select-role">Get started</Button>
-                </div>
-            </section>
-        </main>
+                    <div
+                        className={`${wrap} flex flex-col items-start gap-6 sm:flex-row sm:items-center sm:justify-between`}
+                    >
+                        <h2 className={heading}>Tonight’s pickups are waiting.</h2>
+                        <Button to="/select-role" variant="claim">
+                            Get started
+                        </Button>
+                    </div>
+                </section>
+            </main>
 
-        <Footer />
-    </>
-);
+            <Footer />
+        </>
+    );
+};
 
 export default Home;

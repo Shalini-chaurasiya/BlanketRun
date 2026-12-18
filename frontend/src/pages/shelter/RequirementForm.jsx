@@ -27,7 +27,7 @@ export default function RequirementForm({ row, save, busy, go }) {
         <Panel as="form" className="max-w-3xl" onSubmit={submit}>
             <fieldset disabled={busy} className="grid gap-5 sm:grid-cols-2">
                 {row && (
-                    <p className="rounded-control bg-pine-tint px-4 py-3 sm:col-span-2">
+                    <p className="rounded-control bg-night-tint px-4 py-3 sm:col-span-2">
                         {row.receivedQuantity} received so far, {row.reservedQuantity} on
                         the way.
                     </p>

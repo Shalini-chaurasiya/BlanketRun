@@ -1,5 +1,6 @@
 import { Bookmark, Box, Layers } from "lucide-react";
 import StatTile from "../ui/StatTile.jsx";
+import { tileStrip } from "../ui/styles.js";
 
 export default function StockSummary({ stock }) {
     const available = stock.reduce((n, s) => n + s.available, 0);
@@ -7,7 +8,7 @@ export default function StockSummary({ stock }) {
     return (
         <section
             aria-label="Inventory summary"
-            className="grid grid-cols-3 gap-2 sm:gap-4"
+            className={tileStrip + "grid-cols-3"}
         >
             {[
                 ["On hand", available + reserved, Box],

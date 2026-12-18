@@ -3,7 +3,7 @@ import { statusFor } from "./status.js";
 
 const tones = {
     available: ["border-transparent bg-marigold-tint", "text-marigold-ink"],
-    claimed: ["border-transparent bg-pine-tint", "text-pine"],
+    claimed: ["border-transparent bg-night-tint", "text-night"],
     transit: ["border-transparent bg-wool-tint", "text-wool"],
     done: ["border-transparent bg-moss-tint", "text-moss"],
     closed: ["border-transparent bg-slate-tint", "text-slate"],

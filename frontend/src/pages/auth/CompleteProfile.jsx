@@ -4,6 +4,7 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import { Navigate } from "react-router-dom";
 import Button from "../../components/ui/Button.jsx";
 import Field from "../../components/ui/Field.jsx";
+import PageHeader from "../../components/ui/PageHeader.jsx";
 import Panel from "../../components/ui/Panel.jsx";
 import SimpleBar from "../../components/ui/SimpleBar.jsx";
 import Steps from "../../components/ui/Steps.jsx";
@@ -42,7 +43,7 @@ function TextField({ name, label, hint, error, className, ...input }) {
             <input
                 id={name}
                 name={name}
-                className={control + " read-only:border-rule read-only:bg-frost read-only:text-slate"}
+                className={control + " read-only:border-rule read-only:bg-fog read-only:text-slate"}
                 {...input}
             />
         </Field>
@@ -212,26 +213,28 @@ function ProfileForm({ user, completeProfile, logout, fetchUser }) {
     });
 
     return (
-        <div className="min-h-dvh bg-frost text-ink">
-            <SimpleBar className="max-w-3xl">
-                <p className="min-w-0 truncate text-sm">
-                    {user.name}, {config.title.toLowerCase()}
-                </p>
-            </SimpleBar>
-
-            <main className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-8 sm:py-10">
-                <Steps
-                    steps={["Choose your role", "Log in", "Complete your profile"]}
-                    current={3}
-                />
-
-                <div>
-                    <h1 className="text-2xl sm:text-3xl">Complete your profile</h1>
-                    <p className="mt-1 max-w-[65ch] text-slate">
-                        {config.line} Every field is needed.
+        <div className="min-h-dvh bg-fog text-ink">
+            <div className="bg-night">
+                <SimpleBar className="max-w-3xl">
+                    <p className="min-w-0 truncate text-sm">
+                        {user.name}, {config.title.toLowerCase()}
                     </p>
-                </div>
+                </SimpleBar>
+            </div>
+            <PageHeader
+                scene={role}
+                width="max-w-3xl px-5 sm:px-8"
+                title="Complete your profile"
+                description={`${config.line} Every field is needed.`}
+                before={
+                    <Steps
+                        steps={["Choose your role", "Log in", "Complete your profile"]}
+                        current={3}
+                    />
+                }
+            />
 
+            <main className="mx-auto max-w-3xl px-4 py-6 sm:px-8 sm:py-8">
                 <Panel as="form" className="space-y-8" onSubmit={handleSubmit}>
                     <section className="space-y-5">
                         <h2 className="text-xl">About you</h2>

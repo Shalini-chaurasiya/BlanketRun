@@ -26,6 +26,7 @@ import {
 } from "../../components/ui/Skeleton.jsx";
 import { itemCount, sentenceList } from "../../components/ui/format.js";
 import { statusFor } from "../../components/ui/status.js";
+import { tileStrip } from "../../components/ui/styles.js";
 import NotificationPanel from "../../components/notifications/NotificationPanel.jsx";
 
 // What each page is called and what it is for.
@@ -160,7 +161,7 @@ export default function CentreDashboard() {
                     {overview && (
                         <TileSkeletons
                             count={3}
-                            className="grid grid-cols-3 gap-2 sm:gap-4"
+                            className={tileStrip + "grid-cols-3"}
                         />
                     )}
                     <Skeleton className="h-96 rounded-panel" />
@@ -223,16 +224,18 @@ export default function CentreDashboard() {
             nav={
                 <Sidebar page={page} navigate={navigate} busy={busy} logout={logout} />
             }
+            header={
+                <PageHeader
+                    scene="collectionCentre"
+                    title={overview ? centre : headings[page].title}
+                    description={headings[page].description}
+                    source={records}
+                    live={!loading && !error}
+                    onRefresh={form ? undefined : reload}
+                    refreshDisabled={busy}
+                />
+            }
         >
-            <PageHeader
-                title={overview ? centre : headings[page].title}
-                description={headings[page].description}
-                source={records}
-                live={!loading && !error}
-                onRefresh={form ? undefined : reload}
-                refreshDisabled={busy}
-            />
-
             {showOverview && (
                 <NeedsAction items={centreActions(stock, records, navigate)} />
             )}

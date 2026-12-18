@@ -32,7 +32,7 @@ export default function CountdownStrip({ expiresAt, startedAt }) {
                 className="h-1.5 shrink-0 overflow-hidden rounded-control bg-slate-tint @md:w-auto @md:shrink @md:grow"
             >
                 <div
-                    className={`h-full ${urgent ? "bg-brick" : "bg-pine"}`}
+                    className={`h-full ${urgent ? "bg-brick" : "bg-night"}`}
                     style={{ width: `${share}%` }}
                 />
             </div>

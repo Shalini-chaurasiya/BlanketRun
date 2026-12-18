@@ -91,7 +91,7 @@ export default function NotificationPanel({ go }) {
                                     type="button"
                                     onClick={() => open(item)}
                                     className={
-                                        "flex w-full items-start gap-3 border-l-4 px-4 py-3.5 text-left -outline-offset-2 transition-colors hover:bg-frost " +
+                                        "flex w-full items-start gap-3 border-l-4 px-4 py-3.5 text-left -outline-offset-2 transition-colors hover:bg-fog " +
                                         (item.read
                                             ? "border-l-transparent"
                                             : "border-l-marigold")
@@ -102,7 +102,7 @@ export default function NotificationPanel({ go }) {
                                         aria-hidden="true"
                                         className={
                                             "mt-0.5 shrink-0 " +
-                                            (item.read ? "text-slate" : "text-pine")
+                                            (item.read ? "text-slate" : "text-night")
                                         }
                                     />
                                     <span className="min-w-0 grow">

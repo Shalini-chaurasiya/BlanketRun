@@ -19,7 +19,7 @@ export default function LiveStamp({ source }) {
     }, [source]);
 
     return (
-        <span className="text-sm tabular-nums text-slate">
+        <span className="text-sm tabular-nums text-mist">
             {seconds < 60
                 ? `Updated ${seconds} s ago`
                 : `Updated ${Math.floor(seconds / 60)} min ago`}

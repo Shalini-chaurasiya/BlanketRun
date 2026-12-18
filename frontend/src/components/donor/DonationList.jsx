@@ -3,6 +3,7 @@ import EmptyState from "../ui/EmptyState.jsx";
 import ItemIcon from "../ui/ItemIcon.jsx";
 import StatusChip from "../ui/StatusChip.jsx";
 import { day, itemCount } from "../ui/format.js";
+import { stubColour } from "../ui/styles.js";
 
 const pickupStatusLabels = {
     Available: "Waiting for a volunteer",
@@ -31,11 +32,15 @@ export default function DonationList({ rows, cancel, busy, go }) {
             {rows.map((r) => (
                 <li
                     key={r.id}
-                    className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 py-4"
+                    className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 py-4"
                 >
-                    <div className="min-w-0 flex-1 basis-56">
-                        <h3 className="flex items-center gap-2 text-lg">
-                            <ItemIcon type={r.itemType} size={20} className="shrink-0" />
+                    <span
+                        className={`flex size-12 shrink-0 items-center justify-center rounded-panel ${stubColour(r.itemType)}`}
+                    >
+                        <ItemIcon type={r.itemType} size={26} />
+                    </span>
+                    <div className="min-w-0 flex-1 basis-52">
+                        <h3 className="text-lg">
                             {itemCount(r.quantity, r.itemType, r.itemName)}
                         </h3>
                         <p className="mt-1">
@@ -59,7 +64,7 @@ export default function DonationList({ rows, cancel, busy, go }) {
                             </p>
                         )}
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-3">
+                    <div className="flex flex-wrap items-center gap-x-3 max-sm:pl-16">
                         <StatusChip status={r.status} />
                         {cancel &&
                             r.status === "Scheduled" &&

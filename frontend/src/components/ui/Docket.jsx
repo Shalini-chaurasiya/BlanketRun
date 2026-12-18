@@ -2,12 +2,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import Count from "./Count.jsx";
 import ItemIcon from "./ItemIcon.jsx";
 import { itemWord } from "./format.js";
-
-const stubs = {
-    blanket: "bg-stub-blanket",
-    jacket: "bg-stub-jacket",
-    sweater: "bg-stub-sweater",
-};
+import { stubColour } from "./styles.js";
 
 const edges = {
     High: "border-l-brick",
@@ -19,7 +14,7 @@ const SHAKE = [0, -6, 6, -3, 0];
 
 // A half circle that cuts the paper where the perforation meets the edge.
 const notch =
-    "pointer-events-none absolute left-[7.45rem] hidden h-2 w-4 border border-rule bg-frost @md:block ";
+    "pointer-events-none absolute left-[7.45rem] hidden h-2 w-4 border border-rule bg-fog @md:block ";
 
 // The consignment slip: a stub with the quantity, a perforation, the details,
 // and an optional strip along the bottom.
@@ -62,7 +57,7 @@ export default function Docket({
                             className={
                                 "flex items-center gap-3 border-b-2 border-dashed border-control/50 px-5 py-4 " +
                                 "@md:flex-col @md:items-start @md:gap-1.5 @md:border-b-0 @md:border-r-2 @md:px-4 @md:py-5 " +
-                                (stubs[itemType] || "bg-stub-other")
+                                stubColour(itemType)
                             }
                         >
                             <span className="numeral text-4xl">

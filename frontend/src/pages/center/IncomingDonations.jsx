@@ -51,8 +51,8 @@ export default function IncomingDonations({
                             className={
                                 "min-h-11 rounded-control border px-4 font-semibold transition-colors " +
                                 (type === t
-                                    ? "border-pine bg-pine text-paper"
-                                    : "border-control bg-paper hover:border-pine")
+                                    ? "border-night bg-night text-paper"
+                                    : "border-control bg-paper hover:border-night")
                             }
                         >
                             {t}s

@@ -7,6 +7,8 @@ import {
 
 import { useAuth } from "../context/AuthContext.jsx";
 
+import Button from "./ui/Button.jsx";
+
 
 // ================= DASHBOARD ROUTES =================
 
@@ -45,12 +47,18 @@ const ProtectedRoute = ({
 
         return (
 
-            <div className="min-h-screen flex flex-col items-center justify-center bg-cream gap-5">
+            <div
+                role="status"
+                className="night-sky flex min-h-dvh flex-col items-center justify-center gap-5 text-paper"
+            >
 
-                <div className="h-12 w-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+                <div
+                    aria-hidden="true"
+                    className="size-12 animate-spin rounded-full border-4 border-marigold border-t-transparent motion-reduce:animate-none"
+                />
 
-                <p className="text-primary font-medium text-sm">
-                    Loading your account...
+                <p className="font-medium">
+                    Loading your account…
                 </p>
 
             </div>
@@ -64,46 +72,46 @@ const ProtectedRoute = ({
 
         return (
 
-            <div className="min-h-screen flex items-center justify-center bg-cream px-5">
+            <div className="night-sky flex min-h-dvh items-center justify-center px-5">
 
-                <div className="bg-white rounded-3xl shadow-lg p-8 max-w-md w-full text-center">
+                <div
+                    role="alert"
+                    className="w-full max-w-md rounded-docket bg-paper p-6 sm:p-8"
+                >
 
-                    <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-5">
+                    <AlertCircle
+                        size={32}
+                        aria-hidden="true"
+                        className="text-brick"
+                    />
 
-                        <AlertCircle
-                            size={32}
-                            className="text-red-500"
-                        />
+                    <h1 className="mt-4 text-2xl">
+                        Your account did not load
+                    </h1>
 
-                    </div>
-
-                    <h2 className="text-2xl font-bold text-primary mb-3">
-                        Something went wrong
-                    </h2>
-
-                    <p className="text-gray-500 mb-6">
+                    <p className="mt-2 text-slate">
                         {authError}
                     </p>
 
-                    <button
-                        type="button"
-                        onClick={fetchUser}
-                        className="w-full flex items-center justify-center gap-2 bg-primary text-white py-3 rounded-xl font-semibold hover:bg-secondary transition cursor-pointer"
-                    >
+                    <div className="mt-6 flex flex-wrap gap-3">
 
-                        <RefreshCw size={18} />
+                        <Button
+                            type="button"
+                            icon={RefreshCw}
+                            onClick={fetchUser}
+                        >
+                            Try again
+                        </Button>
 
-                        Try Again
+                        <Button
+                            type="button"
+                            variant="quiet"
+                            onClick={logout}
+                        >
+                            Return to log in
+                        </Button>
 
-                    </button>
-
-                    <button
-                        type="button"
-                        onClick={logout}
-                        className="mt-4 text-primary font-medium hover:underline cursor-pointer"
-                    >
-                        Return to Login
-                    </button>
+                    </div>
 
                 </div>
 

@@ -20,6 +20,7 @@ import {
     TileSkeletons,
 } from "../../components/ui/Skeleton.jsx";
 import StatTile from "../../components/ui/StatTile.jsx";
+import { tileStrip } from "../../components/ui/styles.js";
 import DonorNavbar from "../../components/donor/DonorNavbar.jsx";
 import DonorSidebar from "../../components/donor/DonorSidebar.jsx";
 import DonationList from "../../components/donor/DonationList.jsx";
@@ -27,7 +28,7 @@ import CollectionCentres from "./CollectionCentres.jsx";
 import DonateItems from "./DonateItems.jsx";
 import ScheduleDonation from "./ScheduleDonation.jsx";
 
-const tileRow = "grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-4";
+const tileRow = tileStrip + "grid-cols-2 sm:grid-cols-5";
 
 export default function DonorDashboard() {
     const { user, logout } = useAuth();
@@ -132,14 +133,6 @@ function Workspace({ user, logout }) {
             default:
                 return (
                     <>
-                        <Button
-                            type="button"
-                            icon={Plus}
-                            className="self-start"
-                            onClick={() => go("Donate Items")}
-                        >
-                            Donate items
-                        </Button>
                         <div className={tileRow}>
                             {[
                                 {
@@ -209,15 +202,30 @@ function Workspace({ user, logout }) {
                     busy={busy}
                 />
             }
+            header={
+                <PageHeader
+                    scene="donor"
+                    action={
+                        page === "Dashboard" && (
+                            <Button
+                                type="button"
+                                variant="claim"
+                                icon={Plus}
+                                onClick={() => go("Donate Items")}
+                            >
+                                Donate items
+                            </Button>
+                        )
+                    }
+                    title={title}
+                    description={description}
+                    source={rows}
+                    live={!loading && !error}
+                    onRefresh={refresh}
+                    refreshDisabled={loading || centresLoading || busy}
+                />
+            }
         >
-            <PageHeader
-                title={title}
-                description={description}
-                source={rows}
-                live={!loading && !error}
-                onRefresh={refresh}
-                refreshDisabled={loading || centresLoading || busy}
-            />
             {error && <ErrorNote>{error}</ErrorNote>}
             {showsDonations && loading ? (
                 <LoadingBlocks label="Loading your donations…" className="space-y-6">

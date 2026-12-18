@@ -77,7 +77,7 @@ export default function StockForm({ form, items, save, close, busy }) {
                 </Button>
                 <h2 className="mb-5 mt-2 text-2xl">{names[kind]}</h2>
                 {receipt && (
-                    <p className="mb-5 rounded-control bg-pine-tint px-4 py-3">
+                    <p className="mb-5 rounded-control bg-night-tint px-4 py-3">
                         {row
                             ? `${row.mode} from ${row.donor}, ${row.expected} expected`
                             : "Donor: unregistered walk-in"}

@@ -16,13 +16,13 @@ import { useAuth } from "../context/AuthContext.jsx";
 import toast from "react-hot-toast";
 import Button from "./ui/Button.jsx";
 import Logo from "./ui/Logo.jsx";
-import { onPine } from "./ui/styles.js";
+import { onNight } from "./ui/styles.js";
 
 const iconButton =
-    "relative flex size-11 shrink-0 items-center justify-center rounded-control transition-colors hover:bg-pine-deep";
+    "relative flex size-11 shrink-0 items-center justify-center rounded-control transition-colors hover:bg-night-line";
 
 const menuItem =
-    "flex min-h-11 w-full items-center gap-3 px-5 py-2 text-left font-medium transition-colors hover:bg-frost";
+    "flex min-h-11 w-full items-center gap-3 px-5 py-2 text-left font-medium transition-colors hover:bg-fog";
 
 const Navbar = () => {
 
@@ -167,8 +167,8 @@ const Navbar = () => {
     const initial = user?.name?.charAt(0).toUpperCase() || "U";
 
     return (
-        <nav className={`${onPine} sticky top-0 z-50`}>
-            <div className="mx-auto max-w-6xl px-5 sm:px-8">
+        <nav className={`${onNight} sticky top-0 z-50`}>
+            <div className="mx-auto max-w-7xl px-5 sm:px-8">
                 <div className="flex h-16 items-center justify-between gap-4">
                     <Link
                         to="/"
@@ -199,7 +199,7 @@ const Navbar = () => {
                         {loading ? (
                             <div
                                 aria-hidden="true"
-                                className="size-9 rounded-full bg-pine-deep"
+                                className="size-9 rounded-full bg-night-line"
                             />
                         ) : user ? (
                             <>
@@ -280,7 +280,7 @@ const Navbar = () => {
                                         }}
                                         aria-label="Open profile menu"
                                         aria-expanded={profileOpen}
-                                        className="flex min-h-11 items-center gap-2 rounded-control px-1 hover:bg-pine-deep"
+                                        className="flex min-h-11 items-center gap-2 rounded-control px-1 hover:bg-night-line"
                                     >
                                         {user?.profile?.profileImage ? (
                                             <img
@@ -291,7 +291,7 @@ const Navbar = () => {
                                                 className="size-9 rounded-full object-cover"
                                             />
                                         ) : (
-                                            <span className="flex size-9 items-center justify-center rounded-full bg-paper text-lg font-bold text-pine">
+                                            <span className="flex size-9 items-center justify-center rounded-full bg-paper text-lg font-bold text-night">
                                                 {initial}
                                             </span>
                                         )}
@@ -316,7 +316,7 @@ const Navbar = () => {
                                                         className="size-11 shrink-0 rounded-full object-cover"
                                                     />
                                                 ) : (
-                                                    <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-pine text-xl font-bold text-paper">
+                                                    <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-night text-xl font-bold text-paper">
                                                         {initial}
                                                     </span>
                                                 )}
@@ -371,7 +371,7 @@ const Navbar = () => {
                             /* ================= LOG IN AND REGISTER ================= */
 
                             <div className="hidden items-center gap-2 lg:flex">
-                                <Button to="/select-role" variant="quietOnPine">
+                                <Button to="/select-role" variant="quietOnNight">
                                     Log in
                                 </Button>
                                 <Button to="/select-role" variant="paper">
@@ -419,7 +419,7 @@ const Navbar = () => {
                                 <Button
                                     to="/select-role"
                                     onClick={closeMenus}
-                                    variant="quietOnPine"
+                                    variant="quietOnNight"
                                     className="border border-paper/60"
                                 >
                                     Log in
