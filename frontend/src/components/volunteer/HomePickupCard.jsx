@@ -1,12 +1,14 @@
-import { action, badge, linkButton, panel } from "../dashboard/dashboardStyles.js";
-import { getItemLabel } from "../../hooks/useInventory.js";
+import { Navigation } from "lucide-react";
+import Button from "../ui/Button.jsx";
+import ClaimStamp from "../ui/ClaimStamp.jsx";
+import Docket from "../ui/Docket.jsx";
+import DocketHead from "../ui/DocketHead.jsx";
+import { day } from "../ui/format.js";
 
+// Only where the shared status label needs other words on a home pickup.
 const statusLabels = {
-    Available: "Available",
-    Claimed: "Claimed by you",
     Collected: "Collected from donor",
-    Delivered: "Delivered · awaiting centre verification",
-    Verified: "Verified by centre",
+    Delivered: "Delivered, awaiting centre",
 };
 
 const mapLink = (destination) =>
@@ -17,70 +19,75 @@ export default function HomePickupCard({ row, advance, busy }) {
     const centreDestination = row.centreAddress || row.centreName;
 
     return (
-        <article className={panel + " space-y-4"}>
-            <span className={badge}>
-                {statusLabels[row.pickupStatus] || row.pickupStatus}
-            </span>
-            <h3 className="text-xl font-bold">
-                {getItemLabel(row.itemType)} · {row.quantity} items
-            </h3>
-            <dl className="grid gap-2 sm:grid-cols-2">
+        <Docket
+            quantity={row.quantity}
+            itemType={row.itemType}
+            stamp={assigned && row.pickupStatus === "Claimed" && <ClaimStamp />}
+        >
+            <DocketHead
+                as="h3"
+                title={row.centreName || "Collection centre"}
+                status={row.pickupStatus}
+                statusLabel={statusLabels[row.pickupStatus]}
+            />
+            <dl className="space-y-2">
                 <div>
-                    <dt className="font-semibold">Collection centre</dt>
-                    <dd>{row.centreName || "Collection centre"}</dd>
-                </div>
-                <div>
-                    <dt className="font-semibold">Pickup time</dt>
-                    <dd>{row.date} · {row.time} IST</dd>
+                    <dt className="text-sm text-slate">Pickup time</dt>
+                    <dd className="first-letter:uppercase">
+                        {day(row.date)} at {row.time} IST
+                    </dd>
                 </div>
                 {assigned && row.donorName && (
                     <div>
-                        <dt className="font-semibold">Donor</dt>
+                        <dt className="text-sm text-slate">Donor</dt>
                         <dd>{row.donorName}</dd>
                     </div>
                 )}
                 {assigned && row.address && (
-                    <div className="sm:col-span-2">
-                        <dt className="font-semibold">Pickup address</dt>
-                        <dd>{row.address}</dd>
+                    <div>
+                        <dt className="text-sm text-slate">Pickup address</dt>
+                        <dd className="break-words">{row.address}</dd>
                     </div>
                 )}
             </dl>
 
             {assigned && row.pickupStatus === "Claimed" && row.address && (
-                <a
-                    className={linkButton}
+                <Button
+                    variant="quiet"
+                    icon={Navigation}
+                    className="-ml-2"
                     href={mapLink(row.address)}
                     target="_blank"
                     rel="noopener noreferrer"
                 >
                     Navigate to donor
-                </a>
+                </Button>
             )}
             {assigned && ["Collected", "Delivered"].includes(row.pickupStatus) && (
-                <a
-                    className={linkButton}
+                <Button
+                    variant="quiet"
+                    icon={Navigation}
+                    className="-ml-2"
                     href={mapLink(centreDestination)}
                     target="_blank"
                     rel="noopener noreferrer"
                 >
                     Navigate to collection centre
-                </a>
+                </Button>
             )}
 
             {!assigned && row.pickupStatus === "Available" && (
-                <button
-                    className={action}
+                <Button
+                    variant="claim"
                     disabled={busy}
                     onClick={() => advance(row, "claim")}
                 >
                     Claim home pickup
-                </button>
+                </Button>
             )}
             {assigned && row.pickupStatus === "Claimed" && (
-                <div className="flex flex-wrap gap-3">
-                    <button
-                        className={action}
+                <div className="flex flex-wrap items-center gap-3">
+                    <Button
                         disabled={busy}
                         onClick={() => {
                             if (window.confirm("Confirm you collected this donation?")) {
@@ -88,10 +95,10 @@ export default function HomePickupCard({ row, advance, busy }) {
                             }
                         }}
                     >
-                        Confirm collection
-                    </button>
-                    <button
-                        className={linkButton}
+                        Mark as collected
+                    </Button>
+                    <Button
+                        variant="danger"
                         disabled={busy}
                         onClick={() => {
                             if (window.confirm("Release this pickup claim?")) {
@@ -100,12 +107,11 @@ export default function HomePickupCard({ row, advance, busy }) {
                         }}
                     >
                         Release claim
-                    </button>
+                    </Button>
                 </div>
             )}
             {assigned && row.pickupStatus === "Collected" && (
-                <button
-                    className={action}
+                <Button
                     disabled={busy}
                     onClick={() => {
                         if (
@@ -117,14 +123,14 @@ export default function HomePickupCard({ row, advance, busy }) {
                         }
                     }}
                 >
-                    Mark delivered to centre
-                </button>
+                    Mark as delivered to centre
+                </Button>
             )}
             {assigned && row.pickupStatus === "Delivered" && (
                 <p role="status">
-                    Waiting for the collection centre to verify quantity and condition.
+                    The centre still has to check the quantity and condition.
                 </p>
             )}
-        </article>
+        </Docket>
     );
 }

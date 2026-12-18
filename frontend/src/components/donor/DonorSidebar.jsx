@@ -1,50 +1,50 @@
 import {
-    House,
-    ClipboardList,
-    MapPin,
-    History,
-    Clock,
     Bell,
-    User,
-    LogOut,
+    Clock,
+    Gift,
+    History,
+    LayoutDashboard,
+    MapPin,
 } from "lucide-react";
-import { Link } from "react-router-dom";
-const menu = [
-    ["Dashboard", House],
-    ["Donate Items", ClipboardList],
-    ["Collection Centres", MapPin],
-    ["My Donations", Clock],
-    ["Donation History", History],
-    ["Notifications", Bell],
+import RoleNav from "../ui/RoleNav.jsx";
+
+// `page` is the value the hooks and notifications use. Do not rename it.
+const groups = [
+    [
+        { page: "Dashboard", label: "Dashboard", icon: LayoutDashboard },
+        { page: "Donate Items", label: "Donate items", short: "Donate", icon: Gift },
+        {
+            page: "Collection Centres",
+            label: "Collection centres",
+            short: "Centres",
+            icon: MapPin,
+        },
+        {
+            page: "My Donations",
+            label: "My donations",
+            short: "Scheduled",
+            icon: Clock,
+        },
+    ],
+    [
+        { page: "Donation History", label: "Donation history", icon: History },
+        { page: "Notifications", label: "Notifications", icon: Bell },
+    ],
 ];
+
+const tabs = ["Dashboard", "Donate Items", "Collection Centres", "My Donations"];
+
 export default function DonorSidebar({ page, go, logout, busy }) {
-    const style =
-        "flex items-center gap-3 p-3 font-medium whitespace-nowrap rounded-xl hover:bg-[#e9f3df]";
     return (
-        <nav
-            aria-label="Donor"
-            className="flex lg:flex-col gap-2 p-3 lg:pt-7 lg:w-64 shrink-0 overflow-x-auto border-b lg:border-r border-stone-200"
-        >
-            {menu.map(([title, Icon]) => (
-                <button
-                    key={title}
-                    disabled={busy}
-                    aria-pressed={page === title}
-                    onClick={() => go(title)}
-                    className={style + (page === title ? " bg-[#d7ebc6]" : "")}
-                >
-                    <Icon size={20} />
-                    {title}
-                </button>
-            ))}
-            <Link className={style + " lg:mt-auto"} to="/profile">
-                <User />
-                My Profile
-            </Link>
-            <button className={style} disabled={busy} onClick={logout}>
-                <LogOut />
-                Logout
-            </button>
-        </nav>
+        <RoleNav
+            label="Donor"
+            groups={groups}
+            tabs={tabs}
+            page={page}
+            go={go}
+            busy={busy}
+            logout={logout}
+            logoutDisabled={busy}
+        />
     );
 }

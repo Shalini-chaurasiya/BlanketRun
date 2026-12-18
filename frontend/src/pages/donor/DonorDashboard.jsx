@@ -1,6 +1,6 @@
 import {
     CalendarDays,
-    CheckCircle2,
+    CircleCheck,
     ClipboardList,
     Layers,
     Plus,
@@ -10,13 +10,25 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import useDonations from "../../hooks/useDonations.js";
 import useLiveRefresh from "../../hooks/useLiveRefresh.js";
 import NotificationPanel from "../../components/notifications/NotificationPanel.jsx";
+import AppShell from "../../components/ui/AppShell.jsx";
+import Button from "../../components/ui/Button.jsx";
+import ErrorNote from "../../components/ui/ErrorNote.jsx";
+import PageHeader from "../../components/ui/PageHeader.jsx";
+import {
+    LoadingBlocks,
+    Skeleton,
+    TileSkeletons,
+} from "../../components/ui/Skeleton.jsx";
+import StatTile from "../../components/ui/StatTile.jsx";
+import { tileStrip } from "../../components/ui/styles.js";
 import DonorNavbar from "../../components/donor/DonorNavbar.jsx";
 import DonorSidebar from "../../components/donor/DonorSidebar.jsx";
 import DonationList from "../../components/donor/DonationList.jsx";
-import { action, panel } from "../../components/dashboard/dashboardStyles.js";
 import CollectionCentres from "./CollectionCentres.jsx";
 import DonateItems from "./DonateItems.jsx";
 import ScheduleDonation from "./ScheduleDonation.jsx";
+
+const tileRow = tileStrip + "grid-cols-2 sm:grid-cols-5";
 
 export default function DonorDashboard() {
     const { user, logout } = useAuth();
@@ -43,11 +55,36 @@ function Workspace({ user, logout }) {
         sync,
     } = useDonations();
     useLiveRefresh(sync, { paused: busy });
-    const titles = {
-        Dashboard: "Donor dashboard",
-        "Donate Items": "Choose a donation mode",
-        Schedule: choice?.mode === "Home pickup" ? "Request home pickup" : "Schedule drop-off"
+    const headings = {
+        Dashboard: [
+            `Welcome, ${user.name}`,
+            "Your upcoming donations are listed below.",
+        ],
+        "Donate Items": [
+            "Choose a donation mode",
+            "Bring items to a centre, or ask a volunteer to collect them.",
+        ],
+        "Collection Centres": [
+            "Collection centres",
+            "Where you can drop off blankets and woollens.",
+        ],
+        Schedule: [
+            choice?.mode === "Home pickup"
+                ? "Request home pickup"
+                : "Schedule drop-off",
+            "Tell the centre what is coming and when.",
+        ],
+        "My Donations": [
+            "My donations",
+            "Donations you have scheduled but not handed over yet.",
+        ],
+        "Donation History": [
+            "Donation history",
+            "Donations that are completed or cancelled.",
+        ],
+        Notifications: ["Notifications", "Changes to your donations."],
     };
+    const [title, description] = headings[page];
 
     function content() {
         switch (page) {
@@ -81,111 +118,125 @@ function Workspace({ user, logout }) {
                         rows={rows.filter(r => r.status === "Scheduled")}
                         cancel={cancel}
                         busy={busy}
+                        go={go}
                     />
                 );
-            case "Donation History": return <DonationList rows={rows.filter(r => r.status !== "Scheduled")} />;
+            case "Donation History":
+                return (
+                    <DonationList
+                        rows={rows.filter((r) => r.status !== "Scheduled")}
+                        go={go}
+                    />
+                );
             case "Notifications":
                 return <NotificationPanel go={go} />;
-            default: return (
-                <>
-                    <p>Welcome, {user.name}. Your upcoming donations are listed below.</p>
-                    <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                        {[
-                            {
-                                label: "Total donations",
-                                value: stats.totalDonations,
-                                icon: ClipboardList,
-                                page: "Donation History",
-                                color: "bg-[#e0f1d1]",
-                            },
-                            {
-                                label: "Scheduled donations",
-                                value: stats.scheduledDonations,
-                                icon: CalendarDays,
-                                page: "My Donations",
-                                color: "bg-[#ffedbe]",
-                            },
-                            {
-                                label: "Completed donations",
-                                value: stats.completedDonations,
-                                icon: CheckCircle2,
-                                page: "Donation History",
-                                color: "bg-[#e0f1d1]",
-                            },
-                            {
-                                label: "Upcoming pickups",
-                                value: stats.upcomingPickups,
-                                icon: Truck,
-                                page: "My Donations",
-                                color: "bg-[#ffedbe]",
-                            },
-                            {
-                                label: "Items donated",
-                                value: stats.totalItemsDonated,
-                                icon: Layers,
-                                page: "Donation History",
-                                color: "bg-[#e0f1d1]",
-                            },
-                        ].map(({ label, value, icon: Icon, page: targetPage, color }) => (
-                            <button
-                                key={label}
-                                onClick={() => go(targetPage)}
-                                className={`text-left flex items-center gap-5 rounded-2xl p-6 ${color}`}
-                            >
-                                <Icon size={38} />
-                                <span>
-                                    <strong className="block text-3xl">{value}</strong>
-                                    {label}
-                                </span>
-                            </button>
-                        ))}
-                    </div>
-                    <div className="grid sm:grid-cols-2 gap-4">
-                        <button className={action} onClick={() => go("Donate Items")}><Plus /> Donate items</button>
-                    </div>
-                    <h2 className="text-xl font-bold">Recent donations</h2>
-                    <DonationList rows={rows.slice(0, 4)} />
-                </>
-            );
+            default:
+                return (
+                    <>
+                        <div className={tileRow}>
+                            {[
+                                {
+                                    label: "Total donations",
+                                    value: stats.totalDonations,
+                                    icon: ClipboardList,
+                                    page: "Donation History",
+                                },
+                                {
+                                    label: "Scheduled",
+                                    value: stats.scheduledDonations,
+                                    icon: CalendarDays,
+                                    page: "My Donations",
+                                },
+                                {
+                                    label: "Completed",
+                                    value: stats.completedDonations,
+                                    icon: CircleCheck,
+                                    page: "Donation History",
+                                },
+                                {
+                                    label: "Upcoming pickups",
+                                    value: stats.upcomingPickups,
+                                    icon: Truck,
+                                    page: "My Donations",
+                                },
+                                {
+                                    label: "Items donated",
+                                    value: stats.totalItemsDonated,
+                                    icon: Layers,
+                                    page: "Donation History",
+                                },
+                            ].map(({ label, value, icon, page: targetPage }) => (
+                                <StatTile
+                                    key={label}
+                                    label={label}
+                                    value={value}
+                                    icon={icon}
+                                    className="max-sm:last:col-span-2"
+                                    onClick={() => go(targetPage)}
+                                />
+                            ))}
+                        </div>
+                        <section className="space-y-4">
+                            <h2 className="text-xl">Recent donations</h2>
+                            <DonationList rows={rows.slice(0, 4)} go={go} />
+                        </section>
+                    </>
+                );
         }
     }
 
+    const showsDonations = ![
+        "Collection Centres",
+        "Schedule",
+        "Notifications",
+    ].includes(page);
+
     return (
-        <div className="min-h-screen bg-[#faf8f1] text-[#073e30]">
-            <DonorNavbar go={go} busy={busy} />
-            <div className="flex flex-col lg:flex-row min-h-[calc(100vh-5rem)]">
+        <AppShell
+            bar={<DonorNavbar go={go} busy={busy} />}
+            nav={
                 <DonorSidebar
                     page={page === "Schedule" ? "Donate Items" : page}
                     go={go}
                     logout={logout}
                     busy={busy}
                 />
-                <main className="flex-1 min-w-0 p-5 lg:p-9 space-y-5 max-w-5xl mx-auto w-full">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <h1 className="text-3xl font-bold">{titles[page] || page}</h1>
-                        <button
-                            className="underline"
-                            disabled={loading || centresLoading || busy}
-                            onClick={refresh}
-                        >
-                            Refresh
-                        </button>
-                    </div>
-                    {error && (
-                        <p role="alert" className={panel}>
-                            {error}
-                        </p>
+            }
+            header={
+                <PageHeader
+                    scene="donor"
+                    action={
+                        page === "Dashboard" && (
+                            <Button
+                                type="button"
+                                variant="claim"
+                                icon={Plus}
+                                onClick={() => go("Donate Items")}
+                            >
+                                Donate items
+                            </Button>
+                        )
+                    }
+                    title={title}
+                    description={description}
+                    source={rows}
+                    live={!loading && !error}
+                    onRefresh={refresh}
+                    refreshDisabled={loading || centresLoading || busy}
+                />
+            }
+        >
+            {error && <ErrorNote>{error}</ErrorNote>}
+            {showsDonations && loading ? (
+                <LoadingBlocks label="Loading your donations…" className="space-y-6">
+                    {page === "Dashboard" && (
+                        <TileSkeletons count={5} className={tileRow} />
                     )}
-                    {page !== "Collection Centres" &&
-                        page !== "Schedule" &&
-                        page !== "Notifications" &&
-                        loading ? (
-                        <p role="status">Loading your donations…</p>
-                    ) : (
-                        content()
-                    )}
-                </main>
-            </div>
-        </div>
+                    <Skeleton className="h-80 rounded-panel" />
+                </LoadingBlocks>
+            ) : (
+                content()
+            )}
+        </AppShell>
     );
 }

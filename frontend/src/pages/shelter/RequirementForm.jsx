@@ -1,6 +1,10 @@
 import { useState } from "react";
-import { action, panel } from "../../components/dashboard/dashboardStyles.js";
+import Button from "../../components/ui/Button.jsx";
+import Field from "../../components/ui/Field.jsx";
+import Panel from "../../components/ui/Panel.jsx";
+import { control } from "../../components/ui/styles.js";
 import { labels } from "../../hooks/useInventory.js";
+
 export default function RequirementForm({ row, save, busy, go }) {
     const [id] = useState(() => row?.requestId || crypto.randomUUID());
     const [total, setTotal] = useState(row?.requiredQuantity ?? "");
@@ -8,8 +12,8 @@ export default function RequirementForm({ row, save, busy, go }) {
         0,
         (row?.receivedQuantity || 0) + (row?.reservedQuantity || 0) - Number(total),
     );
-    const field =
-        "block mt-2 w-full bg-white rounded-xl border border-stone-300 p-3 font-normal focus:outline-emerald-800";
+    const least = Math.max(1, row?.receivedQuantity || 0);
+
     async function submit(e) {
         e.preventDefault();
         const body = Object.fromEntries(new FormData(e.currentTarget));
@@ -20,17 +24,17 @@ export default function RequirementForm({ row, save, busy, go }) {
         if (ok) go("My Requirements");
     }
     return (
-        <form className={panel} onSubmit={submit}>
-            <fieldset disabled={busy} className="grid sm:grid-cols-2 gap-6 font-semibold">
+        <Panel as="form" className="max-w-3xl" onSubmit={submit}>
+            <fieldset disabled={busy} className="grid gap-5 sm:grid-cols-2">
                 {row && (
-                    <div className="sm:col-span-2 bg-[#e5f1d9] p-4 rounded-xl">
-                        Incoming {row.reservedQuantity} · Received {row.receivedQuantity}
-                    </div>
+                    <p className="rounded-control bg-night-tint px-4 py-3 sm:col-span-2">
+                        {row.receivedQuantity} received so far, {row.reservedQuantity} on
+                        the way.
+                    </p>
                 )}
-                <label>
-                    Item type
+                <Field label="Item type" error="Choose what you need.">
                     <select
-                        className={field}
+                        className={control}
                         disabled={!!row}
                         name="itemType"
                         defaultValue={row?.itemType ?? ""}
@@ -45,28 +49,33 @@ export default function RequirementForm({ row, save, busy, go }) {
                             </option>
                         ))}
                     </select>
-                </label>
-                <label>
-                    Total needed (including received)
+                </Field>
+                <Field
+                    label="Total needed (including received)"
+                    error={`Enter a number from ${least} to 99999.`}
+                >
                     <input
                         type="number"
-                        className={field}
+                        className={control}
                         value={total}
-                        min={Math.max(1, row?.receivedQuantity || 0)}
+                        min={least}
                         max={99999}
                         required
                         onChange={(e) => setTotal(e.target.value)}
                     />
-                </label>
+                </Field>
                 {row && total !== "" && excess > 0 && (
-                    <p role="alert" className="sm:col-span-2 bg-amber-100 p-4 rounded-xl">
-                        {excess} incoming items require reassignment. Contact the delivery team.
+                    <p
+                        role="alert"
+                        className="rounded-control bg-brick-tint px-4 py-3 sm:col-span-2"
+                    >
+                        {excess} of the items on the way will be too many. The volunteer is
+                        told when you save.
                     </p>
                 )}
-                <label>
-                    Urgency
+                <Field label="Urgency">
                     <select
-                        className={field}
+                        className={control}
                         name="priority"
                         defaultValue={row?.priority || "Medium"}
                     >
@@ -74,35 +83,38 @@ export default function RequirementForm({ row, save, busy, go }) {
                         <option>Medium</option>
                         <option>Low</option>
                     </select>
-                </label>
-                <label>
-                    Deadline
+                </Field>
+                <Field label="Deadline" error="Choose the date you need it by.">
                     <input
                         type="date"
-                        className={field}
+                        className={control}
                         required
                         name="requiredBy"
                         defaultValue={row?.requiredBy}
                     />
-                </label>
-                <label className="sm:col-span-2">
-                    Description (optional)
+                </Field>
+                <Field label="Description (optional)" className="sm:col-span-2">
                     <textarea
-                        className={field}
+                        className={control}
                         name="description"
+                        rows={3}
                         maxLength={500}
                         defaultValue={row?.description}
                     />
-                </label>
-                <div className="flex gap-5">
-                    <button className={action}>
-                        {busy ? "Saving…" : row ? "Save changes" : "+ Submit"}
-                    </button>
-                    <button type="button" onClick={() => go("My Requirements")}>
+                </Field>
+                <div className="flex flex-wrap gap-3 sm:col-span-2">
+                    <Button loading={busy} loadingLabel="Saving…">
+                        {row ? "Save changes" : "Create requirement"}
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="quiet"
+                        onClick={() => go("My Requirements")}
+                    >
                         Cancel
-                    </button>
+                    </Button>
                 </div>
             </fieldset>
-        </form>
+        </Panel>
     );
 }

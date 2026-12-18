@@ -1,14 +1,38 @@
 import { useState } from "react";
 import API from "../../services/api.js";
-import { action, panel, linkButton } from "../../components/dashboard/dashboardStyles.js";
-import { getItemLabel } from "../../hooks/useInventory.js";
+import Button from "../../components/ui/Button.jsx";
+import Docket from "../../components/ui/Docket.jsx";
+import DocketHead from "../../components/ui/DocketHead.jsx";
+import EmptyState from "../../components/ui/EmptyState.jsx";
+import ErrorNote from "../../components/ui/ErrorNote.jsx";
 
 // The API only lets the volunteer update pickups they claimed themselves.
 const VolunteerManaged = () => (
-    <p className="text-sm text-stone-600">
+    <p className="text-sm text-slate">
         The volunteer updates this pickup from their own dashboard.
     </p>
 );
+
+const PickupFacts = ({ record }) => (
+    <dl className="space-y-2">
+        <div>
+            <dt className="text-sm text-slate">Volunteer</dt>
+            <dd>{record.volunteer}</dd>
+        </div>
+        <div>
+            <dt className="text-sm text-slate">Pickup number</dt>
+            <dd>{record.id.slice(0, 8)}</dd>
+        </div>
+        {record.status === "Reserved" && record.shelterRequestId && (
+            <div>
+                <dt className="text-sm text-slate">Shelter requirement</dt>
+                <dd className="break-all">{record.shelterRequestId}</dd>
+            </div>
+        )}
+    </dl>
+);
+
+const grid = "grid items-start gap-5 xl:grid-cols-2";
 
 export default function OutgoingPickups({ records, setForm, busy, save }) {
     const pickups = records.filter((d) => d.status === "Reserved");
@@ -39,37 +63,43 @@ export default function OutgoingPickups({ records, setForm, busy, save }) {
     }
 
     return (
-        <>
-            <button
-                className={action}
-                onClick={reservePickup}
-                disabled={busy || loadingRequirements}
-            >
-                {loadingRequirements ? "Loading requirements…" : "Reserve pickup"}
-            </button>
-            {requirementsError && <p role="alert">{requirementsError}</p>}
+        <div className="space-y-8">
+            <div className="space-y-4">
+                <Button
+                    type="button"
+                    onClick={reservePickup}
+                    disabled={busy}
+                    loading={loadingRequirements}
+                    loadingLabel="Loading requirements…"
+                >
+                    Reserve pickup
+                </Button>
+                {requirementsError && <ErrorNote>{requirementsError}</ErrorNote>}
+            </div>
+
             {pendingReturns.length > 0 && (
-                <section className={panel + " border-amber-300"}>
-                    <h2 className="mb-4 text-xl font-bold">
-                        Returns awaiting centre confirmation
-                    </h2>
-                    <div className="space-y-4">
+                <section className="space-y-4">
+                    <h2 className="text-xl">Returns awaiting centre confirmation</h2>
+                    <div className={grid}>
                         {pendingReturns.map((d) => (
-                            <article
-                                className="rounded-xl bg-amber-50 p-4"
+                            <Docket
                                 key={d.id}
+                                quantity={d.quantity}
+                                itemType={d.itemType}
+                                itemName={d.itemName}
                             >
-                                <p className="font-semibold">
-                                    {getItemLabel(d.itemType, d.itemName)} ×{" "}
-                                    {d.quantity}
+                                <DocketHead
+                                    as="h3"
+                                    title={`Return from ${d.volunteer}`}
+                                    status={d.status}
+                                />
+                                <p className="break-words">
+                                    For delivery {d.deliveryId}. Check that the items are
+                                    here before you confirm.
                                 </p>
-                                <p className="my-2">
-                                    Volunteer {d.volunteer} · return for delivery{" "}
-                                    {d.deliveryId}
-                                </p>
-                                <button
+                                <Button
+                                    type="button"
                                     disabled={busy}
-                                    className={action}
                                     onClick={() => {
                                         if (
                                             window.confirm(
@@ -86,79 +116,114 @@ export default function OutgoingPickups({ records, setForm, busy, save }) {
                                     }}
                                 >
                                     Confirm return and restore stock
-                                </button>
-                            </article>
+                                </Button>
+                            </Docket>
                         ))}
                     </div>
                 </section>
             )}
-            {!pickups.length && <p>No pickups are ready.</p>}
-            {pickups.map((d) => (
-                <section className={panel} key={d.id}>
-                    <h2 className="text-xl font-bold rounded-xl bg-[#e6f1da] p-4">
-                        Pickup {d.id.slice(0, 8)} · Ready
-                    </h2>
-                    <p className="my-5">
-                        {d.volunteer} · {getItemLabel(d.itemType, d.itemName)} × {d.quantity}
-                    </p>
-                    <p className="mb-5">
-                        Delivering to {d.shelterName || "Shelter"}
-                        {d.shelterRequestId && ` · ${d.shelterRequestId}`}
-                    </p>
-                    {d.volunteerManaged ? <VolunteerManaged /> : (
-                    <div className="flex gap-5 flex-wrap">
-                        {["handover", "cancel"].map((op) => (
-                            <button
-                                key={op}
-                                disabled={busy}
-                                className={op === "handover" ? action : linkButton}
-                                onClick={() => {
-                                    if (
-                                        window.confirm(
-                                            op === "handover"
-                                                ? "Confirm physical handover?"
-                                                : "Release reserved items?",
-                                        )
-                                    )
-                                        save("/pickups/" + d.id + "/" + op, {});
-                                }}
+
+            <section className="space-y-4">
+                <h2 className="text-xl">Ready to collect</h2>
+                {pickups.length ? (
+                    <div className={grid}>
+                        {pickups.map((d) => (
+                            <Docket
+                                key={d.id}
+                                quantity={d.quantity}
+                                itemType={d.itemType}
+                                itemName={d.itemName}
                             >
-                                {op === "handover" ? "Confirm Handover" : "Cancel pickup"}
-                            </button>
+                                <DocketHead
+                                    as="h3"
+                                    title={d.shelterName || "Shelter"}
+                                    status={d.status}
+                                />
+                                <PickupFacts record={d} />
+                                {d.volunteerManaged ? (
+                                    <VolunteerManaged />
+                                ) : (
+                                    <div className="flex flex-wrap gap-3">
+                                        {["handover", "cancel"].map((op) => (
+                                            <Button
+                                                key={op}
+                                                type="button"
+                                                variant={op === "handover" ? "primary" : "danger"}
+                                                disabled={busy}
+                                                onClick={() => {
+                                                    if (
+                                                        window.confirm(
+                                                            op === "handover"
+                                                                ? "Confirm physical handover?"
+                                                                : "Release reserved items?",
+                                                        )
+                                                    )
+                                                        save("/pickups/" + d.id + "/" + op, {});
+                                                }}
+                                            >
+                                                {op === "handover"
+                                                    ? "Confirm handover"
+                                                    : "Cancel pickup"}
+                                            </Button>
+                                        ))}
+                                    </div>
+                                )}
+                            </Docket>
                         ))}
                     </div>
-                    )}
-                </section>
-            ))}
-            {!inTransit.length && <p>No deliveries are in transit.</p>}
-            {inTransit.map((d) => (
-                <section className={panel} key={d.id}>
-                    <h2 className="text-xl font-bold rounded-xl bg-[#e6f1da] p-4">
-                        Delivery {d.id.slice(0, 8)} · In Transit
-                    </h2>
-                    <p className="my-5">
-                        {getItemLabel(d.itemType, d.itemName)} × {d.quantity} ·{" "}
-                        {d.shelterName || "Shelter"} · {d.volunteer}
-                    </p>
-                    {d.volunteerManaged ? <VolunteerManaged /> : (
-                    <button
-                        disabled={busy}
-                        className={action}
-                        onClick={() => {
-                            if (
-                                window.confirm(
-                                    "Confirm this shipment was delivered to the shelter?",
-                                )
-                            ) {
-                                save("/pickups/" + d.id + "/delivered", {});
-                            }
-                        }}
-                    >
-                        Mark Delivered
-                    </button>
-                    )}
-                </section>
-            ))}
-        </>
+                ) : (
+                    <EmptyState>
+                        No pickups are waiting. They appear here when a volunteer claims
+                        stock or you reserve it for one.
+                    </EmptyState>
+                )}
+            </section>
+
+            <section className="space-y-4">
+                <h2 className="text-xl">In transit</h2>
+                {inTransit.length ? (
+                    <div className={grid}>
+                        {inTransit.map((d) => (
+                            <Docket
+                                key={d.id}
+                                quantity={d.quantity}
+                                itemType={d.itemType}
+                                itemName={d.itemName}
+                            >
+                                <DocketHead
+                                    as="h3"
+                                    title={d.shelterName || "Shelter"}
+                                    status={d.status}
+                                />
+                                <PickupFacts record={d} />
+                                {d.volunteerManaged ? (
+                                    <VolunteerManaged />
+                                ) : (
+                                    <Button
+                                        type="button"
+                                        disabled={busy}
+                                        onClick={() => {
+                                            if (
+                                                window.confirm(
+                                                    "Confirm this shipment was delivered to the shelter?",
+                                                )
+                                            ) {
+                                                save("/pickups/" + d.id + "/delivered", {});
+                                            }
+                                        }}
+                                    >
+                                        Mark as delivered
+                                    </Button>
+                                )}
+                            </Docket>
+                        ))}
+                    </div>
+                ) : (
+                    <EmptyState>
+                        Nothing is on the road. Collected pickups move here.
+                    </EmptyState>
+                )}
+            </section>
+        </div>
     );
 }

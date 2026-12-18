@@ -1,11 +1,15 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { Layers, ArrowLeft } from "lucide-react";
 import API from "../../services/api.js";
 import { useAuth } from "../../context/AuthContext.jsx";
+import Button from "../../components/ui/Button.jsx";
+import PageHeader from "../../components/ui/PageHeader.jsx";
+import Panel from "../../components/ui/Panel.jsx";
+import SimpleBar from "../../components/ui/SimpleBar.jsx";
+import { LoadingBlocks, Skeleton } from "../../components/ui/Skeleton.jsx";
 import { roles } from "./profileFields.js";
 
-export default function ProfileLayout({ children }) {
+// `title` defaults to the name on the account.
+export default function ProfileLayout({ title, action, children }) {
     const { user, logout } = useAuth();
     const [account, setAccount] = useState(null);
     const [error, setError] = useState(false);
@@ -28,22 +32,51 @@ export default function ProfileLayout({ children }) {
     }, [email, retry]);
 
     return (
-        <main className="min-h-screen bg-cream text-gray-800 pb-12">
-            <header className="bg-primary text-white">
-                <div className="max-w-4xl mx-auto flex justify-between items-center p-5">
-                    <Link to="/" className="flex items-center gap-2 text-xl font-bold"><Layers /> Blanket Run</Link>
-                    <Link to={roles[user.role][1]} className="flex items-center gap-1 text-sm"><ArrowLeft size={16}/> Dashboard</Link>
-                </div>
-            </header>
-            <section className="max-w-3xl mx-auto px-4 mt-9">
-                {error ? <div role="alert" className="bg-white p-7 rounded-2xl">
-                    Could not load your profile.
-                    <button className="ml-4 underline" onClick={() => {
-                        
-                        setError(false);
-                        setRetry(n => n + 1);
-                    }}>Retry</button><button className="ml-4 underline" onClick={logout}>Sign out</button>
-                </div> : account?.email === email ? children(account) : <p role="status">Loading profile…</p>}
+        <main className="min-h-dvh bg-fog text-ink">
+            <div className="bg-night">
+                <SimpleBar className="max-w-3xl">
+                    <Button
+                        to={roles[user.role][1]}
+                        variant="quietOnNight"
+                        className="-mr-2"
+                    >
+                        Back to dashboard
+                    </Button>
+                </SimpleBar>
+            </div>
+            <PageHeader
+                scene={user.role}
+                width="max-w-3xl px-5 sm:px-8"
+                title={title || account?.name || user.name}
+                description={`${roles[user.role][0]}, ${email}`}
+                action={action}
+            />
+            <section className="mx-auto max-w-3xl px-4 py-6 sm:px-8 sm:py-8">
+                {error ? (
+                    <Panel as="div" role="alert">
+                        <p>Your profile did not load. Check your connection and retry.</p>
+                        <div className="mt-4 flex flex-wrap gap-3">
+                            <Button
+                                type="button"
+                                onClick={() => {
+                                    setError(false);
+                                    setRetry((n) => n + 1);
+                                }}
+                            >
+                                Retry
+                            </Button>
+                            <Button type="button" variant="quiet" onClick={logout}>
+                                Log out
+                            </Button>
+                        </div>
+                    </Panel>
+                ) : account?.email === email ? (
+                    children(account)
+                ) : (
+                    <LoadingBlocks label="Loading profile…">
+                        <Skeleton className="h-96 rounded-panel" />
+                    </LoadingBlocks>
+                )}
             </section>
         </main>
     );

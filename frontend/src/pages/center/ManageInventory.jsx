@@ -1,12 +1,29 @@
 import { useState } from "react";
-import { Search } from "lucide-react";
+import { Plus } from "lucide-react";
 import DataTable from "../../components/dashboard/DataTable.jsx";
-import {
-    action,
-    panel,
-    linkButton,
-    badge,
-} from "../../components/dashboard/dashboardStyles.js";
+import Button from "../../components/ui/Button.jsx";
+import Panel from "../../components/ui/Panel.jsx";
+import StatusChip from "../../components/ui/StatusChip.jsx";
+import { control } from "../../components/ui/styles.js";
+
+const columns = [
+    { label: "Item" },
+    { label: "On hand", numeric: true },
+    { label: "Reserved", numeric: true },
+    { label: "Available", numeric: true },
+    { label: "Status" },
+    { label: "Action" },
+];
+
+const StockStatus = ({ available }) =>
+    available > 5 ? (
+        <StatusChip status="confirmed" label="In stock" />
+    ) : (
+        <StatusChip
+            status="low"
+            label={available ? "Low stock" : "Out of stock"}
+        />
+    );
 
 export default function ManageInventory({ stock, navigate, setForm }) {
     const [search, setSearch] = useState("");
@@ -15,58 +32,60 @@ export default function ManageInventory({ stock, navigate, setForm }) {
     );
 
     return (
-        <section className={panel}>
-            <div className="flex flex-wrap gap-4 justify-between mb-5">
-                <label className="flex items-center gap-2">
-                    <Search size={18} />
+        <Panel>
+            <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+                <label className="block w-full text-sm font-semibold sm:w-72">
+                    Search inventory
                     <input
                         aria-label="Search inventory"
-                        placeholder="Search inventory"
+                        placeholder="Blankets, jackets…"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        className="p-2 border-b border-stone-300"
+                        className={control}
                     />
                 </label>
-                <button className={action} onClick={() => navigate("Add Donation")}>
-                    + Add stock
-                </button>
+                <Button
+                    type="button"
+                    icon={Plus}
+                    onClick={() => navigate("Add Donation")}
+                >
+                    Add stock
+                </Button>
             </div>
-            <DataTable
-                labels={["Item", "On hand", "Available", "Reserved", "Status", "Action"]}
-            >
-                {filtered.map((s) => (
-                    <tr key={s.itemType}>
-                        <td>{s.item}</td>
-                        <td>{s.available + s.reserved}</td>
-                        <td>{s.available}</td>
-                        <td>{s.reserved}</td>
-                        <td>
-                            <span className={s.available <= 5 ? badge : "text-emerald-800"}>
-                                {!s.available
-                                    ? "Out of stock"
-                                    : s.available <= 5
-                                      ? "Low stock"
-                                      : "Available"}
-                            </span>
-                        </td>
-                        <td>
-                            <button
-                                className={linkButton}
+            {filtered.length ? (
+                <DataTable
+                    columns={columns}
+                    rows={filtered.map((s) => ({
+                        key: s.itemType,
+                        cells: [
+                            <span key="item" className="font-semibold">
+                                {s.item}
+                            </span>,
+                            s.available + s.reserved,
+                            s.reserved,
+                            s.available,
+                            <StockStatus key="status" available={s.available} />,
+                            <Button
+                                key="action"
+                                type="button"
+                                variant="quiet"
+                                className="-my-2.5 -mr-2 whitespace-nowrap md:-ml-2 md:mr-0"
                                 onClick={() =>
                                     setForm({
                                         kind: "adjust",
                                         itemType: s.itemType,
-                                        itemName: s.itemName
+                                        itemName: s.itemName,
                                     })
                                 }
                             >
-                                Correct
-                            </button>
-                        </td>
-                    </tr>
-                ))}
-            </DataTable>
-            {!filtered.length && <p>No matching items.</p>}
-        </section>
+                                Correct count
+                            </Button>,
+                        ],
+                    }))}
+                />
+            ) : (
+                <p>No item matches that search.</p>
+            )}
+        </Panel>
     );
 }

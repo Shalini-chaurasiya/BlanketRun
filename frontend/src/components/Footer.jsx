@@ -1,136 +1,77 @@
 import { Link } from "react-router-dom";
+import Logo from "./ui/Logo.jsx";
+import { onNight } from "./ui/styles.js";
 
-import {
-    Layers,
-    Heart
-} from "lucide-react";
+const link =
+    "inline-flex min-h-11 items-center underline-offset-4 hover:underline";
 
 const Footer = () => {
     return (
-        <footer className="bg-primary text-white">
-
-            <div className="max-w-7xl mx-auto px-6 lg:px-10 py-14">
-
-                <div className="grid md:grid-cols-3 gap-12">
-
+        <footer data-night className={onNight}>
+            <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8">
+                <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
                     {/* Brand */}
 
                     <div>
-
-                        <Link
-                            to="/"
-                            className="flex items-center gap-3 mb-5"
-                        >
-                            <Layers size={32} />
-
-                            <span className="text-2xl font-bold">
-                                Blanket Run
-                            </span>
+                        <Link to="/" className="inline-flex min-h-11 items-center">
+                            <Logo light />
                         </Link>
-
-                        <p className="text-emerald-100 leading-7">
-
-                            Connecting communities through kindness,
-                            compassion and winter donations.
-
+                        <p className="mt-2 max-w-[38ch] text-mist">
+                            Donated blankets, jackets and sweaters, from collection
+                            centres to the shelters that need them tonight.
                         </p>
-
                     </div>
 
-
-                    {/* Quick Links */}
+                    {/* Page sections */}
 
                     <div>
-
-                        <h3 className="font-semibold text-lg mb-5">
-                            Quick Links
-                        </h3>
-
-                        <div className="flex flex-col gap-3 text-emerald-100">
-
-                            <a href="/#home" className="hover:text-white">
-                                Home
-                            </a>
-
-                            <a href="/#about" className="hover:text-white">
-                                About Us
-                            </a>
-
-                            <a
-                                href="/#how-it-works"
-                                className="hover:text-white"
-                            >
-                                How It Works
-                            </a>
-
-                            <a href="/#roles" className="hover:text-white">
-                                Get Involved
-                            </a>
-
-                        </div>
-
+                        <h3 className="text-lg">On this page</h3>
+                        <ul className="mt-2 text-mist">
+                            <li>
+                                <a href="/#home" className={link}>Home</a>
+                            </li>
+                            <li>
+                                <a href="/#about" className={link}>About</a>
+                            </li>
+                            <li>
+                                <a href="/#how-it-works" className={link}>How it works</a>
+                            </li>
+                            <li>
+                                <a href="/#roles" className={link}>Get involved</a>
+                            </li>
+                        </ul>
                     </div>
-
 
                     {/* Participation */}
 
                     <div>
-
-                        <h3 className="font-semibold text-lg mb-5">
-                            Join Our Community
-                        </h3>
-
-                        <div className="flex flex-col gap-3 text-emerald-100">
-
-                            <Link to="/select-role">
-                                Become a Donor
-                            </Link>
-
-                            <Link to="/select-role">
-                                Become a Volunteer
-                            </Link>
-
-                            <Link to="/select-role">
-                                Register Collection Centre
-                            </Link>
-
-                            <Link to="/select-role">
-                                Register Shelter
-                            </Link>
-
-                        </div>
-
+                        <h3 className="text-lg">Join</h3>
+                        <ul className="mt-2 text-mist">
+                            <li>
+                                <Link to="/select-role" className={link}>Become a donor</Link>
+                            </li>
+                            <li>
+                                <Link to="/select-role" className={link}>Become a volunteer</Link>
+                            </li>
+                            <li>
+                                <Link to="/select-role" className={link}>Register a collection centre</Link>
+                            </li>
+                            <li>
+                                <Link to="/select-role" className={link}>Register a shelter</Link>
+                            </li>
+                        </ul>
                     </div>
-
                 </div>
 
-
-                {/* Copyright */}
-
-                <div className="border-t border-emerald-700 mt-10 pt-6 flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-emerald-100">
-
+                <div className="mt-10 space-y-1 border-t border-paper/25 pt-6 text-sm text-mist">
                     <p>
-                        © {new Date().getFullYear()} Blanket Run.
-                        All rights reserved.
+                        Runs on AWS Amplify, API Gateway, Lambda, DynamoDB and
+                        EventBridge.
                     </p>
-
-                    <p className="flex items-center gap-2">
-
-                        Made with
-
-                        <Heart
-                            size={16}
-                            className="text-red-400 fill-red-400"
-                        />
-
-                        for a warmer winter
-
-                    </p>
-
+                    <p>Built by Shalini Chaurasiya and Siddhant Roy.</p>
+                    <p>© {new Date().getFullYear()} Blanket Run. All rights reserved.</p>
                 </div>
-
             </div>
-
         </footer>
     );
 };

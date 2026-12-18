@@ -1,18 +1,11 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-
-import {
-    Heart,
-    HandHeart,
-    Building2,
-    House,
-    ArrowRight,
-    CheckCircle2,
-    Layers,
-    Info
-} from "lucide-react";
-
-import { motion } from "framer-motion";
+import { useNavigate } from "react-router-dom";
+import { Check } from "lucide-react";
+import RoleArt from "../../components/scene/RoleArt.jsx";
+import Button from "../../components/ui/Button.jsx";
+import NightPage from "../../components/ui/NightPage.jsx";
+import Steps from "../../components/ui/Steps.jsx";
+import { roleTiles } from "../../components/ui/roles.js";
 
 const RoleSelection = () => {
 
@@ -25,359 +18,92 @@ const RoleSelection = () => {
         }
     };
 
-    const roles = [
-        {
-            id: "donor",
-            title: "Donor",
-            icon: Heart,
-            description:
-                "Donate blankets, jackets and winter essentials to people in need.",
-            features: [
-                "Donate at collection centres",
-                "Request home pickup",
-                "Track your donations"
-            ],
-            iconBg: "bg-rose-100",
-            iconColor: "text-rose-600"
-        },
-
-        {
-            id: "volunteer",
-            title: "Volunteer",
-            icon: HandHeart,
-            description:
-                "Collect donations and deliver essential supplies to shelters.",
-            features: [
-                "Claim pickup requests",
-                "Deliver winter essentials",
-                "Track your contributions"
-            ],
-            iconBg: "bg-emerald-100",
-            iconColor: "text-emerald-700"
-        },
-
-        {
-            id: "collectionCentre",
-            title: "Collection Centre",
-            icon: Building2,
-            description:
-                "Receive donations, manage inventory and coordinate distributions.",
-            features: [
-                "Verify incoming donations",
-                "Manage available stock",
-                "Coordinate volunteer pickups"
-            ],
-            iconBg: "bg-blue-100",
-            iconColor: "text-blue-600"
-        },
-
-        {
-            id: "shelter",
-            title: "Shelter",
-            icon: House,
-            description:
-                "Request winter essentials and receive donations for your community.",
-            features: [
-                "Create donation requests",
-                "Track incoming deliveries",
-                "Update requirements"
-            ],
-            iconBg: "bg-amber-100",
-            iconColor: "text-amber-600"
-        }
-    ];
-
-
     return (
-        <div className="min-h-screen bg-cream">
+        <NightPage
+            bar={
+                <Button to="/" variant="quietOnNight" className="-mr-2">
+                    Back to home
+                </Button>
+            }
+        >
+            <main className="mx-auto w-full max-w-6xl space-y-6 px-5 py-4 sm:px-8 sm:py-8">
+                <Steps steps={["Choose your role", "Log in or register"]} current={1} />
 
-            {/* ================= NAVBAR ================= */}
-
-            <nav className="bg-primary text-white shadow-md">
-
-                <div className="max-w-7xl mx-auto px-5 lg:px-10 h-20 flex justify-between items-center">
-
-                    <Link
-                        to="/"
-                        className="flex items-center gap-3"
-                    >
-
-                        <Layers size={34} />
-
-                        <span className="text-xl sm:text-2xl font-bold">
-                            Blanket Run
-                        </span>
-
-                    </Link>
-
-                    <Link
-                        to="/"
-                        className="border border-white px-4 py-2 rounded-lg hover:bg-white hover:text-primary transition"
-                    >
-                        Back to Home
-                    </Link>
-
+                <div>
+                    <h1 className="wide text-2xl sm:text-3xl">How do you want to help?</h1>
+                    <p className="mt-1.5 max-w-[60ch] text-mist">
+                        Pick the one that fits you. It is saved when you log in, and
+                        existing accounts keep the role they have.
+                    </p>
                 </div>
 
-            </nav>
-
-
-            {/* ================= MAIN CONTENT ================= */}
-
-            <main className="max-w-7xl mx-auto px-5 lg:px-10 py-12">
-
-
-                {/* ================= PROGRESS INDICATOR ================= */}
-
-                <div className="flex items-center justify-center mb-12">
-
-                    <div className="flex items-center">
-
-                        <div className="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center font-bold">
-                            1
-                        </div>
-
-                        <span className="ml-2 text-sm sm:text-base font-semibold text-primary">
-                            Select Role
-                        </span>
-
-                    </div>
-
-                    <div className="w-12 sm:w-32 h-0.5 bg-gray-300 mx-3 sm:mx-5" />
-
-                    <div className="flex items-center">
-
-                        <div className="w-10 h-10 rounded-full bg-gray-200 text-gray-500 flex items-center justify-center font-bold">
-                            2
-                        </div>
-
-                        <span className="ml-2 text-sm sm:text-base text-gray-500">
-                            Login or Register
-                        </span>
-
-                    </div>
-
-                </div>
-
-
-                {/* ================= HEADING ================= */}
-
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5 }}
-                    className="text-center mb-12"
-                >
-
-                    <p className="text-secondary font-semibold mb-3 text-lg">
-                        First, choose how you would like to participate.
-                    </p>
-
-                    <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-primary mb-5">
-
-                        How Would You Like to Help?
-
-                    </h1>
-
-                    <p className="text-gray-600 text-base sm:text-lg max-w-2xl mx-auto leading-7">
-
-                        Choose your role to get started with Blanket Run.
-                        Together, we can make this winter warmer for everyone.
-
-                    </p>
-
-                </motion.div>
-
-
-                {/* ================= ROLE CARDS ================= */}
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-
-                    {roles.map((role, index) => {
-
-                        const Icon = role.icon;
-
-                        const isSelected = selectedRole === role.id;
+                <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+                    {roleTiles.map(({ id, title, line }) => {
+                        const isSelected = selectedRole === id;
 
                         return (
-
-                            <motion.button
-                                key={role.id}
+                            <button
+                                key={id}
                                 type="button"
                                 aria-pressed={isSelected}
-                                initial={{ opacity: 0, y: 25 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{
-                                    duration: 0.4,
-                                    delay: index * 0.08
-                                }}
-                                whileHover={{ y: -6 }}
-                                whileTap={{ scale: 0.98 }}
-                                onClick={() => setSelectedRole(role.id)}
-                                className={`relative text-left rounded-2xl p-6 border-2 transition-colors duration-300 flex flex-col ${
-                                    isSelected
-                                        ? "border-secondary bg-emerald-50 shadow-lg"
-                                        : "border-gray-200 bg-white hover:border-emerald-400 hover:shadow-lg"
-                                }`}
+                                onClick={() => setSelectedRole(id)}
+                                className={
+                                    "relative flex items-center gap-4 rounded-panel border-4 bg-paper p-3 pr-10 text-left text-ink transition-colors lg:flex-col lg:items-start lg:p-5 " +
+                                    (isSelected
+                                        ? "border-marigold"
+                                        : "border-paper hover:border-mist")
+                                }
                             >
-
-                                {/* Selection Indicator */}
-
-                                <div className="absolute top-5 right-5">
-
-                                    {isSelected ? (
-
-                                        <CheckCircle2
-                                            size={26}
-                                            className="text-secondary"
-                                        />
-
-                                    ) : (
-
-                                        <div className="w-6 h-6 rounded-full border-2 border-gray-300" />
-
-                                    )}
-
-                                </div>
-
-
-                                {/* Role Icon */}
-
-                                <div
-                                    className={`w-16 h-16 rounded-2xl flex items-center justify-center mb-6 ${role.iconBg}`}
+                                <RoleArt
+                                    role={id}
+                                    className="h-14 w-20 shrink-0 sm:h-20 sm:w-28 lg:h-28 lg:w-full"
+                                />
+                                <span className="min-w-0">
+                                    <span className="condensed block text-xl font-bold">
+                                        {title}
+                                    </span>
+                                    <span className="mt-0.5 block text-sm sm:text-base">
+                                        {line}
+                                    </span>
+                                </span>
+                                <span
+                                    aria-hidden="true"
+                                    className={
+                                        "absolute right-2 top-2 flex size-6 items-center justify-center rounded-full border-2 " +
+                                        (isSelected
+                                            ? "border-marigold bg-marigold text-ink"
+                                            : "border-control")
+                                    }
                                 >
-
-                                    <Icon
-                                        size={32}
-                                        className={role.iconColor}
-                                    />
-
-                                </div>
-
-
-                                {/* Role Title */}
-
-                                <h2 className="text-xl font-bold text-primary mb-3">
-
-                                    {role.title}
-
-                                </h2>
-
-
-                                {/* Role Description */}
-
-                                <p className="text-gray-600 text-sm leading-6 mb-6 flex-1">
-
-                                    {role.description}
-
-                                </p>
-
-
-                                {/* Divider */}
-
-                                <div className="border-t border-gray-200 mb-5 w-full" />
-
-
-                                {/* Role Features */}
-
-                                <div className="space-y-3">
-
-                                    {role.features.map((feature) => (
-
-                                        <div
-                                            key={feature}
-                                            className="flex items-start gap-2"
-                                        >
-
-                                            <CheckCircle2
-                                                size={16}
-                                                className="text-secondary shrink-0 mt-0.5"
-                                            />
-
-                                            <span className="text-sm text-gray-600">
-                                                {feature}
-                                            </span>
-
-                                        </div>
-
-                                    ))}
-
-                                </div>
-
-                            </motion.button>
-
+                                    {isSelected && <Check size={16} strokeWidth={3} />}
+                                </span>
+                            </button>
                         );
                     })}
-
                 </div>
 
-
-                {/* ================= INFORMATION MESSAGE ================= */}
-
-                <div className="flex items-start justify-center gap-2 mt-10 text-gray-500">
-
-                    <Info
-                        size={18}
-                        className="shrink-0 mt-0.5"
-                    />
-
-                    <p className="text-sm text-center">
-
-                        Your selection will be saved after you sign in.
-                        Existing accounts keep their saved role.
-
-                    </p>
-
-                </div>
-
-
-                {/* ================= CONTINUE BUTTON ================= */}
-
-                <div className="flex flex-col sm:flex-row justify-center gap-4 mt-7">
-
-                    <button
+                <div className="flex flex-col gap-3 sm:flex-row">
+                    <Button
                         type="button"
+                        variant="claim"
                         disabled={!selectedRole}
                         onClick={() => continueToAuth("login")}
-                        className={`w-full sm:w-72 flex items-center justify-center gap-3 py-4 rounded-xl font-semibold text-base transition duration-300 ${
-                            selectedRole
-                                ? "bg-primary text-white hover:bg-secondary shadow-md"
-                                : "bg-gray-200 text-gray-400 cursor-not-allowed"
-                        }`}
+                        className="sm:w-56"
                     >
-                        Login
-                        <ArrowRight size={20} />
-                    </button>
-
-                    <button
+                        Log in
+                    </Button>
+                    <Button
                         type="button"
+                        variant="paper"
                         disabled={!selectedRole}
                         onClick={() => continueToAuth("register")}
-                        className={`w-full sm:w-72 flex items-center justify-center gap-3 py-4 rounded-xl font-semibold text-base transition duration-300 ${
-                            selectedRole
-                                ? "border-2 border-primary text-primary hover:bg-sage"
-                                : "border-2 border-gray-200 text-gray-400 cursor-not-allowed"
-                        }`}
+                        className="sm:w-56"
                     >
-                        Create Account
-                        <ArrowRight size={20} />
-                    </button>
-
+                        Create account
+                    </Button>
                 </div>
-
-
-                {/* ================= FOOTER ================= */}
-
-                <p className="text-center text-gray-400 text-sm mt-14">
-
-                    © {new Date().getFullYear()} Blanket Run.
-                    Share Warmth. Deliver Hope.
-
-                </p>
-
             </main>
-
-        </div>
+        </NightPage>
     );
 };
 

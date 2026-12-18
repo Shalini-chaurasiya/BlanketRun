@@ -1,20 +1,5 @@
-import { Layers, UserCircle } from "lucide-react";
-import { Link } from "react-router-dom";
-import NotificationBell from "../notifications/NotificationBell.jsx";
+import RoleBar from "../ui/RoleBar.jsx";
+
 export default function DonorNavbar({ go, busy }) {
-    return (
-        <header className="bg-[#073e30] text-white flex items-center px-5 sm:px-10 h-20 gap-5">
-            <Link to="/" className="flex gap-3 font-bold text-2xl">
-                <Layers size={32} />
-                Blanket Run
-            </Link>
-            <span className="hidden sm:block pl-5 border-l border-white/40">
-                Donor account
-            </span>
-            <NotificationBell className="ml-auto" go={go} busy={busy} />
-            <Link to="/profile" aria-label="My profile">
-                <UserCircle size={28} />
-            </Link>
-        </header>
-    );
+    return <RoleBar role="Donor" go={go} busy={busy} />;
 }

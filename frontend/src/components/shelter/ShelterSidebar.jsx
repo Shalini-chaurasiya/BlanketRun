@@ -1,52 +1,66 @@
 import {
-    House,
-    ClipboardList,
-    SquarePlus,
-    Package,
-    Truck,
-    History,
     Bell,
-    User,
-    LogOut,
+    ClipboardList,
+    History,
+    LayoutDashboard,
+    Package,
+    SquarePlus,
+    Truck,
 } from "lucide-react";
-import { Link } from "react-router-dom";
-const menu = [
-    ["Dashboard", House],
-    ["My Requirements", ClipboardList],
-    ["Create Requirement", SquarePlus],
-    ["Edit Remaining Need", Package],
-    ["Incoming Deliveries", Truck],
-    ["Delivery History", History],
-    ["Notifications", Bell],
+import RoleNav from "../ui/RoleNav.jsx";
+
+// `page` is the value the dashboard and notifications use. Do not rename it.
+const groups = [
+    [
+        { page: "Dashboard", label: "Dashboard", icon: LayoutDashboard },
+        {
+            page: "My Requirements",
+            label: "My requirements",
+            short: "Needs",
+            icon: ClipboardList,
+        },
+        {
+            page: "Create Requirement",
+            label: "Create requirement",
+            short: "Add need",
+            icon: SquarePlus,
+        },
+        {
+            page: "Edit Remaining Need",
+            label: "Edit remaining need",
+            icon: Package,
+        },
+        {
+            page: "Incoming Deliveries",
+            label: "Incoming deliveries",
+            short: "Incoming",
+            icon: Truck,
+        },
+    ],
+    [
+        { page: "Delivery History", label: "Delivery history", icon: History },
+        { page: "Notifications", label: "Notifications", icon: Bell },
+    ],
 ];
+
+const tabs = [
+    "Dashboard",
+    "My Requirements",
+    "Create Requirement",
+    "Incoming Deliveries",
+];
+
 export default function ShelterSidebar({ page, go, logout, busy }) {
-    const style =
-        "flex items-center gap-3 p-3 font-medium whitespace-nowrap rounded-xl hover:bg-[#e9f3df]";
     return (
-        <nav
-            aria-label="Shelter"
-            className="flex shrink-0 gap-2 overflow-x-auto overflow-y-hidden border-b border-stone-200 p-3 lg:h-full lg:w-64 lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto lg:border-b-0 lg:border-r lg:pt-7"
-        >
-            {menu.map(([title, Icon]) => (
-                <button
-                    key={title}
-                    disabled={busy}
-                    aria-pressed={page === title}
-                    onClick={() => go(title)}
-                    className={style + (page === title ? " bg-[#d7ebc6]" : "")}
-                >
-                    <Icon size={20} />
-                    {title}
-                </button>
-            ))}
-            <Link className={style + " lg:mt-auto"} to="/profile">
-                <User />
-                My Profile
-            </Link>
-            <button className={style} disabled={busy} onClick={logout}>
-                <LogOut />
-                Logout
-            </button>
-        </nav>
+        <RoleNav
+            label="Shelter"
+            groups={groups}
+            tabs={tabs}
+            page={page}
+            go={go}
+            busy={busy}
+            logout={logout}
+            logoutDisabled={busy}
+        />
     );
 }

@@ -1,7 +1,19 @@
 import { useState } from "react";
 import { getItemLabel, labels } from "../../hooks/useInventory.js";
 import DataTable from "../../components/dashboard/DataTable.jsx";
-import { panel } from "../../components/dashboard/dashboardStyles.js";
+import Field from "../../components/ui/Field.jsx";
+import Panel from "../../components/ui/Panel.jsx";
+import { dateTime } from "../../components/ui/format.js";
+import { control } from "../../components/ui/styles.js";
+
+const columns = [
+    { label: "Delivery" },
+    { label: "Item" },
+    { label: "Expected", numeric: true },
+    { label: "Received", numeric: true },
+    { label: "Confirmed on" },
+    { label: "Notes" },
+];
 
 const getDateFilterValue = (value) => {
     const date = new Date(value);
@@ -32,11 +44,14 @@ export default function DeliveryHistory({ deliveries }) {
         })
         .sort((a, b) => getTimestamp(b.receivedAt) - getTimestamp(a.receivedAt));
     return (
-        <section className={panel}>
-            <div className="flex flex-wrap gap-5 mb-6">
-                <label>
-                    Item{" "}
-                    <select value={item} onChange={(e) => setItem(e.target.value)}>
+        <Panel>
+            <div className="mb-6 grid gap-4 sm:grid-cols-3">
+                <Field label="Item">
+                    <select
+                        className={control}
+                        value={item}
+                        onChange={(e) => setItem(e.target.value)}
+                    >
                         <option value="">All</option>
                         {Object.entries(labels).map(([k, v]) => (
                             <option key={k} value={k}>
@@ -44,37 +59,48 @@ export default function DeliveryHistory({ deliveries }) {
                             </option>
                         ))}
                     </select>
-                </label>
-                <label>
-                    From{" "}
-                    <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-                </label>
-                <label>
-                    To <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
-                </label>
+                </Field>
+                <Field label="From">
+                    <input
+                        className={control}
+                        type="date"
+                        value={from}
+                        onChange={(e) => setFrom(e.target.value)}
+                    />
+                </Field>
+                <Field label="To">
+                    <input
+                        className={control}
+                        type="date"
+                        value={to}
+                        onChange={(e) => setTo(e.target.value)}
+                    />
+                </Field>
             </div>
             {rows.length ? (
                 <DataTable
-                    labels={["Delivery", "Item", "Expected", "Received", "Confirmed on", "Notes"]}
-                >
-                    {rows.map((d) => (
-                        <tr key={d.requestId + d.deliveryId}>
-                            <td>{d.deliveryId}</td>
-                            <td>{getItemLabel(d.itemType)}</td>
-                            <td>{d.quantity}</td>
-                            <td>{d.actualQuantity}</td>
-                            <td>
-                                {getTimestamp(d.receivedAt)
-                                    ? new Date(d.receivedAt).toLocaleString("en-IN")
-                                    : "—"}
-                            </td>
-                            <td>{d.notes}</td>
-                        </tr>
-                    ))}
-                </DataTable>
+                    columns={columns}
+                    rows={rows.map((d) => ({
+                        key: d.requestId + d.deliveryId,
+                        cells: [
+                            <span key="id" className="block break-all md:w-32">
+                                {d.deliveryId}
+                            </span>,
+                            getItemLabel(d.itemType),
+                            d.quantity,
+                            d.actualQuantity,
+                            dateTime(d.receivedAt),
+                            d.notes || "—",
+                        ],
+                    }))}
+                />
             ) : (
-                <p>No confirmed deliveries for this selection.</p>
+                <p>
+                    {deliveries.length
+                        ? "No confirmed delivery matches these filters."
+                        : "No confirmed deliveries yet. They move here once you confirm receipt."}
+                </p>
             )}
-        </section>
+        </Panel>
     );
 }
