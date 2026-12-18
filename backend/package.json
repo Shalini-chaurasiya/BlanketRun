@@ -9,7 +9,11 @@
     "dev": "nodemon server.js",
     "test:db": "node testDB.js",
     "test:concurrency": "node --test tests/concurrency.test.js",
+    "test:notifications": "node --test tests/notifications.test.js",
+    "create:all": "npm run create:tables && npm run create:inventory && npm run create:requests && npm run create:donations && npm run create:notifications",
     "create:tables": "node scripts/createTables.js",
+    "create:inventory": "node scripts/createInventoryTables.js",
+    "create:notifications": "node scripts/createNotificationsTable.js",
     "create:requests": "node scripts/createRequestsTable.js",
     "create:donations": "node scripts/createDonationsTable.js"
   },

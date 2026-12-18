@@ -3,6 +3,11 @@ import nodemailer from "nodemailer";
 
 let transporter;
 
+export const isEmailConfigured = () =>
+    ["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS"].every(
+        (name) => process.env[name]?.trim()
+    );
+
 const getTransporter = () => {
     const host = process.env.SMTP_HOST?.trim();
     const port = Number(process.env.SMTP_PORT);

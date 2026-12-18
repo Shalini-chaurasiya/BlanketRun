@@ -6,6 +6,7 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 
 import docClient from "../config/dynamodb.js";
+import { describeItems, notify } from "../utils/notify.js";
 
 
 // ================= TABLE CONFIGURATION =================
@@ -619,6 +620,33 @@ export const createDonation = async (req, res) => {
         );
 
 
+        // ================= NOTIFICATIONS =================
+
+        const items = describeItems(quantity, itemType);
+        const slot = `${date} at ${time} IST`;
+
+        await notify([
+            {
+                userId: centreId,
+                type: "donation_scheduled",
+                about: "donation",
+                title: "Donation scheduled",
+                message: mode === "Home pickup"
+                    ? `${donorName} asked for a home pickup of ${items} on ${slot}.`
+                    : `${donorName} will drop off ${items} on ${slot}.`
+            },
+            {
+                // A receipt of the donor's own action, so not unread.
+                userId: donorId,
+                type: "donation_scheduled",
+                about: "donation",
+                title: "Donation scheduled",
+                message: `${items} for ${centre.name} on ${slot}.`,
+                read: true
+            }
+        ]);
+
+
         // ================= SUCCESS RESPONSE =================
 
         return res.status(201).json({
@@ -1109,6 +1137,26 @@ export const cancelDonation = async (req, res) => {
                 ]
             })
         );
+
+
+        const items = describeItems(donation.quantity, donation.itemType);
+
+        await notify([
+            {
+                userId: donation.centreId,
+                type: "donation_cancelled",
+                about: "donation",
+                title: "Donation cancelled",
+                message: `${donation.donorName} cancelled ${items} planned for ${donation.date}.`
+            },
+            {
+                userId: donation.assignedVolunteerId,
+                type: "pickup_cancelled",
+                about: "donation",
+                title: "Pickup cancelled",
+                message: `The donor cancelled the home pickup of ${items}. You do not need to go.`
+            }
+        ]);
 
 
         return res.status(200).json({

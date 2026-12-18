@@ -89,6 +89,8 @@ export const AuthProvider = ({ children }) => {
 
     useEffect(() => {
 
+        // Restores the session once on page load.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         fetchUser();
 
     }, [fetchUser]);
@@ -215,6 +217,8 @@ export const AuthProvider = ({ children }) => {
 
 // ================= CUSTOM AUTH HOOK =================
 
+// Kept beside its provider because the whole app imports it from here.
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => {
 
     const context = useContext(AuthContext);

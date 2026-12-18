@@ -6,12 +6,14 @@ import { test } from "node:test";
 import {
     DeleteCommand,
     GetCommand,
-    PutCommand
+    PutCommand,
+    QueryCommand
 } from "@aws-sdk/lib-dynamodb";
 
 import docClient from "../config/dynamodb.js";
 import { change as changeVolunteerPickup } from "../controllers/pickupController.js";
 import { save as changeRequirement } from "../controllers/requirementController.js";
+import { NOTIFICATIONS_TABLE } from "../utils/notify.js";
 
 const endpoint = process.env.DYNAMODB_ENDPOINT;
 const loopbackHosts = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
@@ -61,6 +63,27 @@ const volunteer = (suffix = randomUUID()) => ({
     userId: `audit-volunteer-${suffix}`,
     name: `Audit Volunteer ${suffix}`
 });
+
+const deleteNotifications = async (userId) => {
+    const { Items = [] } = await docClient.send(
+        new QueryCommand({
+            TableName: NOTIFICATIONS_TABLE,
+            KeyConditionExpression: "userId = :userId",
+            ExpressionAttributeValues: { ":userId": userId }
+        })
+    );
+
+    await Promise.all(
+        Items.map(({ id }) =>
+            docClient.send(
+                new DeleteCommand({
+                    TableName: NOTIFICATIONS_TABLE,
+                    Key: { userId, id }
+                })
+            )
+        )
+    );
+};
 
 const createFixture = async ({
     stock = 10,
@@ -127,7 +150,18 @@ const createFixture = async ({
             )
         );
 
+        const notifiedUsers = new Set([
+            centreId,
+            shelterId,
+            ...requestItems.flatMap(({ Item }) =>
+                (Item?.deliveries || [])
+                    .map((delivery) => delivery.volunteerId)
+                    .filter(Boolean)
+            )
+        ]);
+
         const cleanupResults = await Promise.allSettled([
+            ...[...notifiedUsers].map(deleteNotifications),
             ...eventKeys.map((Key) =>
                 docClient.send(
                     new DeleteCommand({

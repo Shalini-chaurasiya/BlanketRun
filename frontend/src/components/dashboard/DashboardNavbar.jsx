@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import { Layers, Bell } from "lucide-react";
+import { Layers } from "lucide-react";
+import NotificationBell from "../notifications/NotificationBell.jsx";
 
 export default function DashboardNavbar({ navigate, busy }) {
     return (
@@ -9,14 +10,7 @@ export default function DashboardNavbar({ navigate, busy }) {
                 Blanket Run
             </Link>
             <span className="hidden sm:block font-medium">Winter Clothing Donation App</span>
-            <button
-                aria-label="Notifications"
-                disabled={busy}
-                className="disabled:opacity-50"
-                onClick={() => navigate("Notifications")}
-            >
-                <Bell />
-            </button>
+            <NotificationBell go={navigate} busy={busy} />
         </header>
     );
 }

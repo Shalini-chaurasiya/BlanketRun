@@ -7,7 +7,7 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 
 import docClient from "../config/dynamodb.js";
-import sendEmail from "../utils/sendEmail.js";
+import sendEmail, { isEmailConfigured } from "../utils/sendEmail.js";
 
 const USERS_TABLE = process.env.USERS_TABLE;
 
@@ -32,6 +32,14 @@ export const forgotPassword = async (req, res) => {
             return res.status(400).json({
                 success: false,
                 message: "Please enter a valid email"
+            });
+        }
+
+        // Checked before any account lookup, so it reveals nothing.
+        if (!isEmailConfigured()) {
+            return res.status(503).json({
+                success: false,
+                message: "Password reset by email is currently unavailable"
             });
         }
 

@@ -7,13 +7,19 @@ export default function useHomePickups() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
-    const [tick, setTick] = useState(0);
+    // A silent load keeps the current data on screen while it runs
+    const [request, setRequest] = useState({ silent: false });
+    const loaded = useRef(false);
     const lock = useRef(false);
 
     function refresh() {
         setError("");
         setLoading(true);
-        setTick((current) => current + 1);
+        setRequest({ silent: false });
+    }
+
+    function sync() {
+        setRequest({ silent: true });
     }
 
     useEffect(() => {
@@ -26,11 +32,16 @@ export default function useHomePickups() {
                 }
 
                 if (!controller.signal.aborted) {
+                    loaded.current = true;
+                    setError("");
                     setRows(data.rows);
                 }
             })
             .catch((requestError) => {
-                if (!controller.signal.aborted) {
+                if (
+                    !controller.signal.aborted &&
+                    !(request.silent && loaded.current)
+                ) {
                     setError(
                         requestError.response?.data?.message ||
                             requestError.message ||
@@ -45,7 +56,7 @@ export default function useHomePickups() {
             });
 
         return () => controller.abort();
-    }, [tick]);
+    }, [request]);
 
     async function advance(row, action) {
         if (lock.current) return false;
@@ -88,6 +99,7 @@ export default function useHomePickups() {
         error,
         busy,
         refresh,
+        sync,
         advance,
     };
 }

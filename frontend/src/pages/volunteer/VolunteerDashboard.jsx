@@ -1,6 +1,8 @@
 import { useAuth } from "../../context/AuthContext.jsx";
 import usePickups from "../../hooks/usePickups.js";
 import useHomePickups from "../../hooks/useHomePickups.js";
+import useLiveRefresh from "../../hooks/useLiveRefresh.js";
+import NotificationPanel from "../../components/notifications/NotificationPanel.jsx";
 import VolunteerNavbar from "../../components/volunteer/VolunteerNavbar.jsx";
 import VolunteerSidebar from "../../components/volunteer/VolunteerSidebar.jsx";
 import PickupCard from "../../components/volunteer/PickupCard.jsx";
@@ -17,8 +19,13 @@ const sections = {
         "cancelled",
         "return_pending",
         "returned",
+        "reassigned",
     ],
 };
+
+// New shelter needs and home pickups are open to every volunteer, so nobody
+// is notified about them. This board is the one screen that also polls.
+const BOARD_POLL_MS = 60000;
 
 const activeStatuses = ["available", "claimed", "collected"];
 
@@ -36,6 +43,7 @@ function Workspace({ user, logout }) {
         error,
         busy,
         refresh,
+        sync,
         advance,
         loadAlternatives,
     } = usePickups();
@@ -46,12 +54,16 @@ function Workspace({ user, logout }) {
     const pageError = isHomePickupPage ? homePickups.error : error;
     const pageBusy = busy || homePickups.busy;
     const pageRefresh = isHomePickupPage ? homePickups.refresh : refresh;
+    useLiveRefresh(
+        () => {
+            sync();
+            homePickups.sync();
+        },
+        { paused: pageBusy, pollMs: BOARD_POLL_MS },
+    );
     const visible = dashboard
         ? rows.filter((row) => activeStatuses.includes(row.status))
         : rows.filter((row) => (sections[page] || []).includes(row.status));
-    const updates = rows
-        .filter((row) => row.updated)
-        .sort((a, b) => Date.parse(b.updated) - Date.parse(a.updated));
     const requirementChanges = rows.filter((row) => row.needsReview);
 
     return (
@@ -175,20 +187,7 @@ function Workspace({ user, logout }) {
                                     advance={homePickups.advance}
                                 />
                             ) : page === "Notifications" ? (
-                                <section className={panel}>
-                                    <h2 className="mb-3 font-bold">
-                                        Latest pickup updates
-                                    </h2>
-                                    {!updates.length && <p>No updates yet.</p>}
-                                    {updates.map((row) => (
-                                        <p
-                                            className="border-t border-stone-200 py-3"
-                                            key={row.id}
-                                        >
-                                            {row.item} · {row.status} · {row.updated}
-                                        </p>
-                                    ))}
-                                </section>
+                                <NotificationPanel go={go} />
                             ) : (
                                 <section className="grid gap-5 xl:grid-cols-2">
                                     {visible.map((row) => (

@@ -3,6 +3,13 @@ import API from "../../services/api.js";
 import { action, panel, linkButton } from "../../components/dashboard/dashboardStyles.js";
 import { getItemLabel } from "../../hooks/useInventory.js";
 
+// The API only lets the volunteer update pickups they claimed themselves.
+const VolunteerManaged = () => (
+    <p className="text-sm text-stone-600">
+        The volunteer updates this pickup from their own dashboard.
+    </p>
+);
+
 export default function OutgoingPickups({ records, setForm, busy, save }) {
     const pickups = records.filter((d) => d.status === "Reserved");
     const inTransit = records.filter((d) => d.status === "Outgoing");
@@ -95,9 +102,10 @@ export default function OutgoingPickups({ records, setForm, busy, save }) {
                         {d.volunteer} · {getItemLabel(d.itemType, d.itemName)} × {d.quantity}
                     </p>
                     <p className="mb-5">
-                        Delivering to {d.shelterName || "Shelter"} ·{" "}
-                        {d.shelterRequestId}
+                        Delivering to {d.shelterName || "Shelter"}
+                        {d.shelterRequestId && ` · ${d.shelterRequestId}`}
                     </p>
+                    {d.volunteerManaged ? <VolunteerManaged /> : (
                     <div className="flex gap-5 flex-wrap">
                         {["handover", "cancel"].map((op) => (
                             <button
@@ -119,6 +127,7 @@ export default function OutgoingPickups({ records, setForm, busy, save }) {
                             </button>
                         ))}
                     </div>
+                    )}
                 </section>
             ))}
             {!inTransit.length && <p>No deliveries are in transit.</p>}
@@ -129,8 +138,9 @@ export default function OutgoingPickups({ records, setForm, busy, save }) {
                     </h2>
                     <p className="my-5">
                         {getItemLabel(d.itemType, d.itemName)} × {d.quantity} ·{" "}
-                        {d.shelterName || "Shelter"}
+                        {d.shelterName || "Shelter"} · {d.volunteer}
                     </p>
+                    {d.volunteerManaged ? <VolunteerManaged /> : (
                     <button
                         disabled={busy}
                         className={action}
@@ -146,6 +156,7 @@ export default function OutgoingPickups({ records, setForm, busy, save }) {
                     >
                         Mark Delivered
                     </button>
+                    )}
                 </section>
             ))}
         </>
