@@ -53,7 +53,9 @@ export const day = (value) => {
 
 export const dateTime = (value) => {
     const date = new Date(value);
-    return isDate(date) ? date.toLocaleString("en-IN") : "—";
+    return isDate(date)
+        ? date.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })
+        : "—";
 };
 
 // "blankets", "blanket", or the centre's own name for a custom item.

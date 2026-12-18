@@ -1,15 +1,18 @@
 import { useRef, useState } from "react";
-import { Check, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import Button from "../../components/ui/Button.jsx";
+import Field from "../../components/ui/Field.jsx";
+import Panel from "../../components/ui/Panel.jsx";
+import { day } from "../../components/ui/format.js";
+import { control } from "../../components/ui/styles.js";
 import { getItemLabel, labels } from "../../hooks/useInventory.js";
 
-const field =
-    "mt-2 block w-full rounded-lg border border-stone-300 bg-white px-3 py-3 font-normal focus:outline-emerald-800";
 const names = {
-    walk: "Add Walk-in Donation",
-    expected: "Schedule Incoming Donation",
-    receive: "Verify Donation",
-    adjust: "Correct Available Stock",
-    reserve: "Reserve Outgoing Pickup",
+    walk: "Add walk-in donation",
+    expected: "Schedule incoming donation",
+    receive: "Verify donation",
+    adjust: "Correct available stock",
+    reserve: "Reserve outgoing pickup",
 };
 
 export default function StockForm({ form, items, save, close, busy }) {
@@ -30,6 +33,11 @@ export default function StockForm({ form, items, save, close, busy }) {
         (requirement) =>
             requirement.requestId === selectedShelterRequestId
     );
+
+    const most =
+        kind === "reserve" && selectedRequirement
+            ? selectedRequirement.remainingQuantity
+            : 99999;
 
     function submit(e) {
         e.preventDefault();
@@ -56,51 +64,49 @@ export default function StockForm({ form, items, save, close, busy }) {
         );
     }
     return (
-        <form
-            onSubmit={submit}
-            className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-8 shadow-sm"
-        >
+        <Panel as="form" className="max-w-3xl" onSubmit={submit}>
             <fieldset disabled={busy}>
-                <button
+                <Button
                     type="button"
-                    className="inline-flex gap-2 items-center text-emerald-900"
+                    variant="quiet"
+                    icon={ArrowLeft}
+                    className="-ml-2"
                     onClick={close}
                 >
-                    <ArrowLeft size={17} />
                     Back
-                </button>
-                <h2 className="font-bold text-2xl my-5">{names[kind]}</h2>
+                </Button>
+                <h2 className="mb-5 mt-2 text-2xl">{names[kind]}</h2>
                 {receipt && (
-                    <p className="bg-[#e6f1da] p-4 rounded-xl mb-5 font-medium">
+                    <p className="mb-5 rounded-control bg-pine-tint px-4 py-3">
                         {row
-                            ? row.mode + " · " + row.donor + " · " + row.expected + " expected"
-                            : "Donor · Unregistered walk-in"}
+                            ? `${row.mode} from ${row.donor}, ${row.expected} expected`
+                            : "Donor: unregistered walk-in"}
                     </p>
                 )}
-                <div className="grid sm:grid-cols-2 gap-5 font-medium">
+                <div className="grid gap-5 sm:grid-cols-2">
                     {row ? (
-                            <>
-                                <p>
-                            Item type
-                            <br />
+                        <>
+                            <div>
+                                <p className="text-sm font-semibold">Item type</p>
+                                <p className="mt-1.5 py-2.5">
                                     {getItemLabel(row.itemType, row.itemName)}
                                 </p>
-                                <input type="hidden" name="itemType" value={row.itemType} />
-                                {row.itemName && (
-                                    <input type="hidden" name="itemName" value={row.itemName} />
-                                )}
-                            </>
+                            </div>
+                            <input type="hidden" name="itemType" value={row.itemType} />
+                            {row.itemName && (
+                                <input type="hidden" name="itemName" value={row.itemName} />
+                            )}
+                        </>
                     ) : (
-                        <label>
-                                Item
+                        <Field label="Item" error="Choose an item.">
                             <select
                                 name="itemType"
-                                className={field}
-                                    value={selectedItemType}
-                                    onChange={(event) => {
-                                        setSelectedItemType(event.target.value);
-                                        setSelectedShelterRequestId("");
-                                    }}
+                                className={control}
+                                value={selectedItemType}
+                                onChange={(event) => {
+                                    setSelectedItemType(event.target.value);
+                                    setSelectedShelterRequestId("");
+                                }}
                                 required
                             >
                                 <option value="" disabled>
@@ -108,25 +114,24 @@ export default function StockForm({ form, items, save, close, busy }) {
                                 </option>
                                 {items.map((s) => (
                                     <option key={s.itemType} value={s.itemType}>
-                                        {s.item} · {s.available} available
+                                        {s.item} ({s.available} available)
                                     </option>
                                 ))}
                                 <option value="other">Other</option>
                             </select>
-                        </label>
+                        </Field>
                     )}
                     {!row && selectedItemType === "other" && (
-                        <label>
-                            Custom item name
+                        <Field label="Custom item name" error="Enter a name for the item.">
                             <input
-                                className={field}
+                                className={control}
                                 name="itemName"
                                 value={customItemName}
                                 onChange={(event) => setCustomItemName(event.target.value)}
                                 maxLength={80}
                                 required
                             />
-                        </label>
+                        </Field>
                     )}
                     {!row && selectedItemType !== "other" && selectedItem?.itemName && (
                         <input
@@ -137,35 +142,44 @@ export default function StockForm({ form, items, save, close, busy }) {
                     )}
                     {kind === "expected" && (
                         <>
-                            <label>
-                                Donor name
+                            <Field label="Donor name" error="Enter the donor’s name.">
                                 <input
                                     required
                                     maxLength={100}
-                                    className={field}
+                                    className={control}
                                     name="donor"
                                 />
-                            </label>
-                            <label>
-                                Mode
-                                <select className={field} name="mode">
+                            </Field>
+                            <Field label="Mode">
+                                <select className={control} name="mode">
                                     <option>Drop-off</option>
                                     <option>Home pickup</option>
                                 </select>
-                            </label>
-                            <label>
-                                Expected date
-                                <input type="date" required className={field} name="date" />
-                            </label>
+                            </Field>
+                            <Field label="Expected date" error="Choose a date.">
+                                <input
+                                    type="date"
+                                    required
+                                    className={control}
+                                    name="date"
+                                />
+                            </Field>
                         </>
                     )}
                     {kind === "reserve" && (
                         <>
-                            <label>
-                                Shelter requirement
+                            <Field
+                                label="Shelter requirement"
+                                error="Choose the shelter this pickup is for."
+                                hint={
+                                    availableRequirements.length
+                                        ? undefined
+                                        : "No open requirement matches this item."
+                                }
+                            >
                                 <select
                                     name="shelterRequestId"
-                                    className={field}
+                                    className={control}
                                     required
                                     value={selectedShelterRequestId}
                                     onChange={(event) =>
@@ -182,39 +196,41 @@ export default function StockForm({ form, items, save, close, busy }) {
                                             key={requirement.requestId}
                                             value={requirement.requestId}
                                         >
-                                            {requirement.shelterName} ·{" "}
-                                            {labels[requirement.itemType] ||
-                                                requirement.itemType} ·{" "}
-                                            {requirement.remainingQuantity} needed ·{" "}
-                                            due {requirement.requiredBy}
+                                            {requirement.shelterName}:{" "}
+                                            {requirement.remainingQuantity}{" "}
+                                            {(
+                                                labels[requirement.itemType] ||
+                                                requirement.itemType
+                                            ).toLowerCase()}
+                                            , due {day(requirement.requiredBy)}
                                         </option>
                                     ))}
                                 </select>
-                                {!availableRequirements.length && (
-                                    <span className="mt-1 block text-sm text-stone-600">
-                                        No open requirement matches this item.
-                                    </span>
-                                )}
-                            </label>
-                            <label>
-                                Volunteer name
+                            </Field>
+                            <Field
+                                label="Volunteer name"
+                                error="Enter the volunteer’s name."
+                            >
                                 <input
                                     required
                                     name="volunteer"
                                     maxLength={100}
-                                    className={field}
+                                    className={control}
                                 />
-                            </label>
+                            </Field>
                         </>
                     )}
                     {receipt && (
-                        <label>
-                            Condition
+                        <Field
+                            label="Condition"
+                            error="Choose the condition."
+                            hint="Only items marked Good increase available stock."
+                        >
                             <select
                                 name="condition"
                                 required
                                 defaultValue=""
-                                className={field}
+                                className={control}
                             >
                                 <option disabled value="">
                                     Select condition
@@ -223,13 +239,15 @@ export default function StockForm({ form, items, save, close, busy }) {
                                 <option>Needs mild cleaning</option>
                                 <option>Not usable</option>
                             </select>
-                        </label>
+                        </Field>
                     )}
                     {kind === "adjust" ? (
-                        <label>
-                            Change in units (+ or −)
+                        <Field
+                            label="Change in units (+ or −)"
+                            error="Enter how many to add or take away."
+                        >
                             <input
-                                className={field}
+                                className={control}
                                 type="number"
                                 name="delta"
                                 min="-99999"
@@ -237,50 +255,48 @@ export default function StockForm({ form, items, save, close, busy }) {
                                 required
                                 placeholder="e.g. -2 or 5"
                             />
-                        </label>
+                        </Field>
                     ) : (
-                        <label>
-                            {receipt ? "Actual count" : "Quantity"}
+                        <Field
+                            label={receipt ? "Actual count" : "Quantity"}
+                            error={`Enter a number from 1 to ${most}.`}
+                        >
                             <input
-                                className={field}
+                                className={control}
                                 type="number"
                                 name="quantity"
                                 min="1"
-                                max={
-                                    kind === "reserve" && selectedRequirement
-                                        ? selectedRequirement.remainingQuantity
-                                        : 99999
-                                }
+                                max={most}
                                 required
                                 defaultValue={row?.expected}
                             />
-                        </label>
+                        </Field>
                     )}
                     {(receipt || kind === "adjust") && (
-                        <label className="sm:col-span-2">
-                            {receipt ? "Notes (optional)" : "Reason for correction"}
+                        <Field
+                            className="sm:col-span-2"
+                            label={receipt ? "Notes (optional)" : "Reason for correction"}
+                            error={receipt ? undefined : "Say why the count changed."}
+                        >
                             <textarea
-                                className={field}
+                                className={control}
                                 name="notes"
+                                rows={3}
                                 maxLength={500}
                                 required={!receipt}
                             />
-                        </label>
+                        </Field>
                     )}
                 </div>
-                {receipt && (
-                    <p className="mt-4 text-sm text-stone-600">
-                        Only items marked Good increase available stock.
-                    </p>
-                )}
-                <button
-                    className="mt-6 rounded-xl bg-[#073e30] text-white font-semibold px-6 py-3 inline-flex gap-2 items-center disabled:opacity-60"
+                <Button
+                    className="mt-6"
                     disabled={busy}
+                    loading={busy}
+                    loadingLabel="Saving…"
                 >
-                    <Check size={18} />
-                    {busy ? "Saving…" : receipt ? "Confirm receipt" : "Save"}
-                </button>
+                    {receipt ? "Confirm receipt" : "Save"}
+                </Button>
             </fieldset>
-        </form>
+        </Panel>
     );
 }

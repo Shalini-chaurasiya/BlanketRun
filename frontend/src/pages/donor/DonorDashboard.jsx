@@ -1,6 +1,6 @@
 import {
     CalendarDays,
-    CheckCircle2,
+    CircleCheck,
     ClipboardList,
     Layers,
     Plus,
@@ -11,14 +11,23 @@ import useDonations from "../../hooks/useDonations.js";
 import useLiveRefresh from "../../hooks/useLiveRefresh.js";
 import NotificationPanel from "../../components/notifications/NotificationPanel.jsx";
 import AppShell from "../../components/ui/AppShell.jsx";
+import Button from "../../components/ui/Button.jsx";
+import ErrorNote from "../../components/ui/ErrorNote.jsx";
 import PageHeader from "../../components/ui/PageHeader.jsx";
+import {
+    LoadingBlocks,
+    Skeleton,
+    TileSkeletons,
+} from "../../components/ui/Skeleton.jsx";
+import StatTile from "../../components/ui/StatTile.jsx";
 import DonorNavbar from "../../components/donor/DonorNavbar.jsx";
 import DonorSidebar from "../../components/donor/DonorSidebar.jsx";
 import DonationList from "../../components/donor/DonationList.jsx";
-import { action, panel } from "../../components/dashboard/dashboardStyles.js";
 import CollectionCentres from "./CollectionCentres.jsx";
 import DonateItems from "./DonateItems.jsx";
 import ScheduleDonation from "./ScheduleDonation.jsx";
+
+const tileRow = "grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-4";
 
 export default function DonorDashboard() {
     const { user, logout } = useAuth();
@@ -108,73 +117,86 @@ function Workspace({ user, logout }) {
                         rows={rows.filter(r => r.status === "Scheduled")}
                         cancel={cancel}
                         busy={busy}
+                        go={go}
                     />
                 );
-            case "Donation History": return <DonationList rows={rows.filter(r => r.status !== "Scheduled")} />;
+            case "Donation History":
+                return (
+                    <DonationList
+                        rows={rows.filter((r) => r.status !== "Scheduled")}
+                        go={go}
+                    />
+                );
             case "Notifications":
                 return <NotificationPanel go={go} />;
-            default: return (
-                <>
-                    <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                        {[
-                            {
-                                label: "Total donations",
-                                value: stats.totalDonations,
-                                icon: ClipboardList,
-                                page: "Donation History",
-                                color: "bg-[#e0f1d1]",
-                            },
-                            {
-                                label: "Scheduled donations",
-                                value: stats.scheduledDonations,
-                                icon: CalendarDays,
-                                page: "My Donations",
-                                color: "bg-[#ffedbe]",
-                            },
-                            {
-                                label: "Completed donations",
-                                value: stats.completedDonations,
-                                icon: CheckCircle2,
-                                page: "Donation History",
-                                color: "bg-[#e0f1d1]",
-                            },
-                            {
-                                label: "Upcoming pickups",
-                                value: stats.upcomingPickups,
-                                icon: Truck,
-                                page: "My Donations",
-                                color: "bg-[#ffedbe]",
-                            },
-                            {
-                                label: "Items donated",
-                                value: stats.totalItemsDonated,
-                                icon: Layers,
-                                page: "Donation History",
-                                color: "bg-[#e0f1d1]",
-                            },
-                        ].map(({ label, value, icon: Icon, page: targetPage, color }) => (
-                            <button
-                                key={label}
-                                onClick={() => go(targetPage)}
-                                className={`text-left flex items-center gap-5 rounded-2xl p-6 ${color}`}
-                            >
-                                <Icon size={38} />
-                                <span>
-                                    <strong className="block text-3xl">{value}</strong>
-                                    {label}
-                                </span>
-                            </button>
-                        ))}
-                    </div>
-                    <div className="grid sm:grid-cols-2 gap-4">
-                        <button className={action} onClick={() => go("Donate Items")}><Plus /> Donate items</button>
-                    </div>
-                    <h2 className="text-xl font-bold">Recent donations</h2>
-                    <DonationList rows={rows.slice(0, 4)} />
-                </>
-            );
+            default:
+                return (
+                    <>
+                        <Button
+                            type="button"
+                            icon={Plus}
+                            className="self-start"
+                            onClick={() => go("Donate Items")}
+                        >
+                            Donate items
+                        </Button>
+                        <div className={tileRow}>
+                            {[
+                                {
+                                    label: "Total donations",
+                                    value: stats.totalDonations,
+                                    icon: ClipboardList,
+                                    page: "Donation History",
+                                },
+                                {
+                                    label: "Scheduled",
+                                    value: stats.scheduledDonations,
+                                    icon: CalendarDays,
+                                    page: "My Donations",
+                                },
+                                {
+                                    label: "Completed",
+                                    value: stats.completedDonations,
+                                    icon: CircleCheck,
+                                    page: "Donation History",
+                                },
+                                {
+                                    label: "Upcoming pickups",
+                                    value: stats.upcomingPickups,
+                                    icon: Truck,
+                                    page: "My Donations",
+                                },
+                                {
+                                    label: "Items donated",
+                                    value: stats.totalItemsDonated,
+                                    icon: Layers,
+                                    page: "Donation History",
+                                },
+                            ].map(({ label, value, icon, page: targetPage }) => (
+                                <StatTile
+                                    key={label}
+                                    label={label}
+                                    value={value}
+                                    icon={icon}
+                                    className="max-sm:last:col-span-2"
+                                    onClick={() => go(targetPage)}
+                                />
+                            ))}
+                        </div>
+                        <section className="space-y-4">
+                            <h2 className="text-xl">Recent donations</h2>
+                            <DonationList rows={rows.slice(0, 4)} go={go} />
+                        </section>
+                    </>
+                );
         }
     }
+
+    const showsDonations = ![
+        "Collection Centres",
+        "Schedule",
+        "Notifications",
+    ].includes(page);
 
     return (
         <AppShell
@@ -196,19 +218,17 @@ function Workspace({ user, logout }) {
                 onRefresh={refresh}
                 refreshDisabled={loading || centresLoading || busy}
             />
-                    {error && (
-                        <p role="alert" className={panel}>
-                            {error}
-                        </p>
+            {error && <ErrorNote>{error}</ErrorNote>}
+            {showsDonations && loading ? (
+                <LoadingBlocks label="Loading your donations…" className="space-y-6">
+                    {page === "Dashboard" && (
+                        <TileSkeletons count={5} className={tileRow} />
                     )}
-                    {page !== "Collection Centres" &&
-                        page !== "Schedule" &&
-                        page !== "Notifications" &&
-                        loading ? (
-                        <p role="status">Loading your donations…</p>
-                    ) : (
-                        content()
-                    )}
+                    <Skeleton className="h-80 rounded-panel" />
+                </LoadingBlocks>
+            ) : (
+                content()
+            )}
         </AppShell>
     );
 }

@@ -1,6 +1,41 @@
-import DataTable from "../../components/dashboard/DataTable.jsx";
-import { action, badge, panel } from "../../components/dashboard/dashboardStyles.js";
+import { Plus } from "lucide-react";
+import Button from "../../components/ui/Button.jsx";
+import Count from "../../components/ui/Count.jsx";
+import EmptyState from "../../components/ui/EmptyState.jsx";
+import ItemIcon from "../../components/ui/ItemIcon.jsx";
+import StatusChip from "../../components/ui/StatusChip.jsx";
+import { itemCount, neededBy } from "../../components/ui/format.js";
 import { labels } from "../../hooks/useInventory.js";
+
+// Received, then on the way, out of what was asked for.
+function Progress({ row }) {
+    const share = (quantity) =>
+        `${Math.min(100, (quantity / Math.max(1, row.requiredQuantity)) * 100)}%`;
+
+    return (
+        <div>
+            <div
+                aria-hidden="true"
+                className="flex h-2.5 overflow-hidden rounded-control bg-slate-tint"
+            >
+                <span
+                    className="bg-pine transition-[width] duration-300"
+                    style={{ width: share(row.receivedQuantity) }}
+                />
+                <span
+                    className="bg-wool/50 transition-[width] duration-300"
+                    style={{ width: share(row.reservedQuantity) }}
+                />
+            </div>
+            <p className="mt-2">
+                {row.receivedQuantity} of{" "}
+                {itemCount(row.requiredQuantity, row.itemType)} received
+                {row.reservedQuantity > 0 && `, ${row.reservedQuantity} on the way`}
+            </p>
+        </div>
+    );
+}
+
 export default function MyRequirements({ rows, go, busy, save, overview = false }) {
     async function cancel(r) {
         if (
@@ -10,91 +45,112 @@ export default function MyRequirements({ rows, go, busy, save, overview = false 
         )
             await save("patch", "/" + r.requestId + "/cancel", { version: r.version });
     }
+
+    const create = (
+        <Button
+            type="button"
+            icon={Plus}
+            disabled={busy}
+            onClick={() => go("Create Requirement")}
+        >
+            Create requirement
+        </Button>
+    );
+
+    if (!rows.length) {
+        return (
+            <EmptyState action={create}>
+                You have not asked for anything yet. Create a requirement and
+                volunteers can start bringing items.
+            </EmptyState>
+        );
+    }
+
     return (
-        <section className={panel}>
-            <h2 className="text-xl font-bold rounded-xl p-3 bg-[#dceccc] mb-4">
-                {overview ? "Shelter needs" : "Clothing requirements"}
-            </h2>
-            {rows.length ? (
-                <DataTable
-                    labels={[
-                        "Item",
-                        "Requested",
-                        "Incoming",
-                        "Received",
-                        "Remaining",
-                        "Urgency",
-                        "Status",
-                        "Action",
-                    ]}
-                >
-                    {rows.map((r) => (
-                        <tr key={r.requestId}>
-                            <td>
-                                <b>{labels[r.itemType]}</b>
-                                <p className="text-sm">{r.requiredBy}</p>
-                                {r.description && (
-                                    <p className="max-w-56 whitespace-normal break-words">
-                                        {r.description}
-                                    </p>
+        <section className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                {overview && <h2 className="text-xl">Shelter needs</h2>}
+                {create}
+            </div>
+            <ul className="divide-y divide-rule overflow-hidden rounded-panel border border-rule bg-paper">
+                {rows.map((r) => (
+                    <li
+                        key={r.requestId}
+                        className={
+                            "grid gap-x-6 gap-y-4 border-l-4 p-5 sm:grid-cols-[6rem_minmax(0,1fr)] lg:p-6 " +
+                            (r.excessQuantity > 0 ? "border-l-brick" : "border-l-transparent")
+                        }
+                    >
+                        <p className="flex items-baseline gap-2 sm:block">
+                            <strong
+                                className={
+                                    "numeral text-4xl " +
+                                    (r.remainingQuantity ? "" : "text-slate")
+                                }
+                            >
+                                <Count value={r.remainingQuantity} />
+                            </strong>
+                            <span className="text-sm text-slate sm:mt-1 sm:block">
+                                still needed
+                            </span>
+                        </p>
+                        <div className="min-w-0 space-y-3">
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                                <h3 className="flex items-center gap-2 text-xl">
+                                    <ItemIcon type={r.itemType} size={22} />
+                                    {labels[r.itemType]}
+                                </h3>
+                                <StatusChip status={r.status} />
+                                {r.excessQuantity > 0 && (
+                                    <StatusChip
+                                        status="changed"
+                                        label={`Reassign ${r.excessQuantity}`}
+                                    />
                                 )}
-                            </td>
-                            <td>{r.requiredQuantity}</td>
-                            <td>{r.reservedQuantity}</td>
-                            <td>{r.receivedQuantity}</td>
-                            <td>{r.remainingQuantity}</td>
-                            <td>
+                            </div>
+                            <p className="flex flex-wrap gap-x-5 gap-y-1">
+                                <span>{neededBy(r.requiredBy)}</span>
                                 <span
                                     className={
-                                        r.priority === "High"
-                                            ? "rounded-xl bg-orange-200 px-3 py-1"
-                                            : badge
+                                        "font-semibold " +
+                                        (r.priority === "High" ? "text-brick" : "")
                                     }
                                 >
-                                    {r.priority}
+                                    {r.priority} priority
                                 </span>
-                            </td>
-                            <td>
-                                {r.status}
-                                {r.excessQuantity > 0 && (
-                                    <p className="text-orange-800">Reassign {r.excessQuantity}</p>
-                                )}
-                            </td>
-                            <td>
-                                {!r.cancelled && r.status !== "Fulfilled" && (
-                                    <div className="flex gap-3">
-                                        <button
-                                            className={action}
+                            </p>
+                            <Progress row={r} />
+                            {r.description && (
+                                <p className="max-w-[70ch] break-words text-slate">
+                                    {r.description}
+                                </p>
+                            )}
+                            {!r.cancelled && r.status !== "Fulfilled" && (
+                                <div className="flex flex-wrap gap-3 pt-1">
+                                    <Button
+                                        type="button"
+                                        variant="secondary"
+                                        disabled={busy}
+                                        onClick={() => go("Edit Remaining Need", r.requestId)}
+                                    >
+                                        Edit need
+                                    </Button>
+                                    {!overview && (
+                                        <Button
+                                            type="button"
+                                            variant="danger"
                                             disabled={busy}
-                                            onClick={() => go("Edit Remaining Need", r.requestId)}
+                                            onClick={() => cancel(r)}
                                         >
-                                            Edit
-                                        </button>
-                                        {!overview && (
-                                            <button
-                                                className="text-red-800"
-                                                disabled={busy}
-                                                onClick={() => cancel(r)}
-                                            >
-                                                Cancel
-                                            </button>
-                                        )}
-                                    </div>
-                                )}
-                            </td>
-                        </tr>
-                    ))}
-                </DataTable>
-            ) : (
-                <p>No matching requirements.</p>
-            )}
-            <button
-                className="mt-5 font-semibold underline text-emerald-900"
-                disabled={busy}
-                onClick={() => go("Create Requirement")}
-            >
-                + Create requirement
-            </button>
+                                            Cancel need
+                                        </Button>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    </li>
+                ))}
+            </ul>
         </section>
     );
 }

@@ -1,23 +1,46 @@
 import { Landmark, Truck } from "lucide-react";
-import { panel, action } from "../../components/dashboard/dashboardStyles.js";
+import Button from "../../components/ui/Button.jsx";
 
 export default function DonateItems({ choose, go }) {
     return (
         <div className="grid gap-5 md:grid-cols-2">
             {[
-                [Landmark, "Drop-off", "Drop off at a centre", "Pick a centre and a time to bring your items."],
-                [Truck, "Home pickup", "Request home pickup", "Choose a collection window at your address."]
-            ].map(([Icon, mode, title, text]) => (
-                <article key={mode} className={panel + " text-center flex flex-col gap-4"}>
-                    <div className="rounded-xl bg-[#eef6df] py-9">
-                        <Icon className="mx-auto" size={88} strokeWidth={1.4} />
-                    </div>
-                    <h2 className="text-2xl font-bold">{title}</h2>
-                    <p className="text-stone-600 grow">{text}</p>
-                    <button className={action} onClick={() =>
-                        mode === "Drop-off" ? go("Collection Centres") : choose(mode)}>
-                        {title} →
-                    </button>
+                [
+                    Landmark,
+                    "Drop-off",
+                    "Drop off at a centre",
+                    "Pick a centre and a time to bring your items.",
+                    "Choose a centre",
+                ],
+                [
+                    Truck,
+                    "Home pickup",
+                    "Have it collected",
+                    "Choose a collection time at your address. A volunteer comes to you.",
+                    "Request home pickup",
+                ],
+            ].map(([Icon, mode, title, text, label]) => (
+                <article
+                    key={mode}
+                    className="flex flex-col items-start gap-3 rounded-panel border border-rule bg-paper p-5 lg:p-7"
+                >
+                    <Icon
+                        size={36}
+                        strokeWidth={1.6}
+                        aria-hidden="true"
+                        className="text-pine"
+                    />
+                    <h2 className="text-2xl">{title}</h2>
+                    <p className="grow">{text}</p>
+                    <Button
+                        type="button"
+                        className="mt-2"
+                        onClick={() =>
+                            mode === "Drop-off" ? go("Collection Centres") : choose(mode)
+                        }
+                    >
+                        {label}
+                    </Button>
                 </article>
             ))}
         </div>

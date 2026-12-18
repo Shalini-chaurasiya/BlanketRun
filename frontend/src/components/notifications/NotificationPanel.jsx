@@ -13,7 +13,9 @@ import {
 import { useAuth } from "../../context/AuthContext.jsx";
 import useNotifications from "../../hooks/useNotifications.js";
 import { timeAgo } from "../../utils/timeAgo.js";
-import { linkButton, panel } from "../dashboard/dashboardStyles.js";
+import Button from "../ui/Button.jsx";
+import ErrorNote from "../ui/ErrorNote.jsx";
+import { LoadingBlocks, Skeleton } from "../ui/Skeleton.jsx";
 import { targetFor } from "./notificationTargets.js";
 
 const icons = {
@@ -51,32 +53,25 @@ export default function NotificationPanel({ go }) {
     }
 
     return (
-        <section className={panel} aria-label="Notifications">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-xl font-bold">
+        <section className="space-y-4" aria-label="Notifications">
+            <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4">
+                <h2 className="text-xl">
                     {unreadCount ? `${unreadCount} unread` : "Recent updates"}
                 </h2>
                 {unreadCount > 0 && (
-                    <button
-                        type="button"
-                        className={linkButton}
-                        onClick={markAllRead}
-                    >
+                    <Button type="button" variant="quiet" onClick={markAllRead}>
                         Mark all as read
-                    </button>
+                    </Button>
                 )}
             </div>
 
-            {error && (
-                <p role="alert" className="mb-4 rounded-xl bg-amber-100 p-3 text-amber-950">
-                    {error}{" "}
-                    <button type="button" className="underline" onClick={refresh}>
-                        Retry
-                    </button>
-                </p>
-            )}
+            {error && <ErrorNote onRetry={refresh}>{error}</ErrorNote>}
 
-            {loading && <p role="status">Loading notifications…</p>}
+            {loading && (
+                <LoadingBlocks label="Loading notifications…">
+                    <Skeleton className="h-64 rounded-panel" />
+                </LoadingBlocks>
+            )}
 
             {!loading && !error && !notifications.length && (
                 <p>
@@ -85,46 +80,62 @@ export default function NotificationPanel({ go }) {
                 </p>
             )}
 
-            <ul className="space-y-2">
-                {notifications.map((item) => {
-                    const Icon = icons[item.type] || Bell;
+            {notifications.length > 0 && (
+                <ul className="divide-y divide-rule overflow-clip rounded-panel border border-rule bg-paper">
+                    {notifications.map((item) => {
+                        const Icon = icons[item.type] || Bell;
 
-                    return (
-                        <li key={item.id}>
-                            <button
-                                type="button"
-                                onClick={() => open(item)}
-                                className={
-                                    "flex w-full items-start gap-3 rounded-xl border p-3 text-left hover:border-emerald-700 " +
-                                    (item.read
-                                        ? "border-stone-200"
-                                        : "border-amber-300 bg-amber-50")
-                                }
-                            >
-                                <span className="shrink-0 rounded-lg bg-[#e6f1da] p-2 text-emerald-950">
-                                    <Icon size={20} />
-                                </span>
-                                <span className="min-w-0 grow">
-                                    <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-                                        <strong>
-                                            {item.title}
-                                            {!item.read && (
-                                                <span className="sr-only"> (unread)</span>
-                                            )}
-                                        </strong>
-                                        <span className="text-sm text-stone-600">
-                                            {timeAgo(item.createdAt)}
+                        return (
+                            <li key={item.id}>
+                                <button
+                                    type="button"
+                                    onClick={() => open(item)}
+                                    className={
+                                        "flex w-full items-start gap-3 border-l-4 px-4 py-3.5 text-left -outline-offset-2 transition-colors hover:bg-frost " +
+                                        (item.read
+                                            ? "border-l-transparent"
+                                            : "border-l-marigold")
+                                    }
+                                >
+                                    <Icon
+                                        size={20}
+                                        aria-hidden="true"
+                                        className={
+                                            "mt-0.5 shrink-0 " +
+                                            (item.read ? "text-slate" : "text-pine")
+                                        }
+                                    />
+                                    <span className="min-w-0 grow">
+                                        <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+                                            <span
+                                                className={
+                                                    item.read
+                                                        ? "font-medium"
+                                                        : "font-bold"
+                                                }
+                                            >
+                                                {item.title}
+                                                {!item.read && (
+                                                    <span className="sr-only">
+                                                        {" "}
+                                                        (unread)
+                                                    </span>
+                                                )}
+                                            </span>
+                                            <span className="text-sm text-slate">
+                                                {timeAgo(item.createdAt)}
+                                            </span>
+                                        </span>
+                                        <span className="block break-words text-slate">
+                                            {item.message}
                                         </span>
                                     </span>
-                                    <span className="block break-words text-stone-700">
-                                        {item.message}
-                                    </span>
-                                </span>
-                            </button>
-                        </li>
-                    );
-                })}
-            </ul>
+                                </button>
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
         </section>
     );
 }
