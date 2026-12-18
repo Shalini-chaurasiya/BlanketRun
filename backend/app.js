@@ -12,6 +12,7 @@ import profileRoutes from "./routes/profileRoutes.js";
 import inventoryRoutes from "./routes/inventoryRoutes.js";
 import requirementRoutes from "./routes/requirementRoutes.js";
 import pickupRoutes from "./routes/pickupRoutes.js";
+import homePickupRoutes from "./routes/homePickupRoutes.js";
 import donationRoutes from "./routes/donationRoutes.js";
 
 
@@ -287,10 +288,15 @@ app.use(
 // ================= VOLUNTEER PICKUP ROUTES =================
 
 app.use(
-
     "/api/pickups",
-
     pickupRoutes
+);
+
+// ================= DONOR HOME PICKUP ROUTES =================
+
+app.use(
+    "/api/home-pickups",
+    homePickupRoutes
 );
 
 

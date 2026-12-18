@@ -48,6 +48,23 @@ const validConditions = [
     "Needs mild cleaning"
 ];
 
+const isWithinOpeningHours = (time, openingTime, closingTime) => {
+    if (!openingTime || !closingTime) return true;
+
+    const toMinutes = (value) => {
+        const [hours, minutes] = value.split(":").map(Number);
+        return hours * 60 + minutes;
+    };
+
+    const selected = toMinutes(time);
+    const opens = toMinutes(openingTime);
+    const closes = toMinutes(closingTime);
+
+    return opens < closes
+        ? selected >= opens && selected < closes
+        : selected >= opens || selected < closes;
+};
+
 
 // ================= ERROR RESPONSE =================
 
@@ -97,11 +114,11 @@ const fetchCentres = async () => {
                     "isProfileComplete = :complete",
 
                 ProjectionExpression:
-
                     "userId, #name, #profile.centreName, " +
                     "#profile.#address, #profile.city, " +
                     "#profile.state, #profile.pincode, " +
-                    "#profile.openingHours, #profile.googleMapsLink",
+                    "#profile.openingTime, #profile.closingTime, " +
+                    "#profile.mapsLink",
 
                 ExpressionAttributeNames: {
 
@@ -151,10 +168,17 @@ const fetchCentres = async () => {
 
             pincode: profile.pincode || "",
 
-            hours: profile.openingHours || "",
+            openingTime: profile.openingTime || "",
+
+            closingTime: profile.closingTime || "",
+
+            hours:
+                profile.openingTime && profile.closingTime
+                    ? `${profile.openingTime}–${profile.closingTime}`
+                    : "",
 
             googleMapsLink:
-                profile.googleMapsLink || ""
+                profile.mapsLink || ""
         };
     });
 };
@@ -417,8 +441,31 @@ export const createDonation = async (req, res) => {
             );
         }
 
+        if (
+            mode === "Drop-off" &&
+            !isWithinOpeningHours(
+                time,
+                centre.openingTime,
+                centre.closingTime
+            )
+        ) {
+            return sendError(
+                res,
+                400,
+                "Choose a time within the collection centre's opening hours"
+            );
+        }
+
 
         const now = new Date().toISOString();
+        const centreAddress = [
+            centre.address,
+            centre.city,
+            centre.state,
+            centre.pincode
+        ]
+            .filter(Boolean)
+            .join(", ");
 
 
         // ================= CREATE DONATION RECORD =================
@@ -434,6 +481,8 @@ export const createDonation = async (req, res) => {
             centreId,
 
             centreName: centre.name,
+
+            centreAddress,
 
             donationType: "Physical",
 
@@ -462,6 +511,13 @@ export const createDonation = async (req, res) => {
 
             version: 1,
 
+            ...(mode === "Home pickup"
+                ? {
+                    pickupStatus: "Available",
+                    pickupVersion: 1
+                }
+                : {}),
+
             createdAt: now,
 
             updatedAt: now
@@ -483,6 +539,10 @@ export const createDonation = async (req, res) => {
             donorId,
 
             donor: donorName,
+
+            centreName: centre.name,
+
+            centreAddress,
 
             itemType,
 
@@ -506,6 +566,13 @@ export const createDonation = async (req, res) => {
             status: "Expected",
 
             donorManaged: true,
+
+            ...(mode === "Home pickup"
+                ? {
+                    pickupStatus: "Available",
+                    pickupVersion: 1
+                }
+                : {}),
 
             createdAt: now,
 
@@ -890,8 +957,95 @@ export const cancelDonation = async (req, res) => {
             );
         }
 
+        const isHomePickup = donation.mode === "Home pickup";
+        const pickupStatus = donation.pickupStatus ?? "Available";
+        const pickupVersion = donation.pickupVersion ?? 0;
+
+        if (
+            isHomePickup &&
+            !["Available", "Claimed"].includes(pickupStatus)
+        ) {
+            return sendError(
+                res,
+                409,
+                "A home pickup cannot be cancelled after collection has started"
+            );
+        }
+
 
         const now = new Date().toISOString();
+
+        const donationValues = {
+            ":cancelled": "Cancelled",
+            ":scheduled": "Scheduled",
+            ":donorId": donorId,
+            ":version": donation.version,
+            ":one": 1,
+            ":now": now
+        };
+        const donationNames = {
+            "#status": "status",
+            "#version": "version"
+        };
+        let donationUpdateExpression =
+            "SET #status = :cancelled, updatedAt = :now, cancelledAt = :now";
+        let donationConditionExpression =
+            "donorId = :donorId AND #status = :scheduled AND #version = :version";
+
+        const eventValues = {
+            ":cancelled": "Cancelled",
+            ":expected": "Expected",
+            ":donorId": donorId,
+            ":donationId": donationId,
+            ":now": now
+        };
+        const eventNames = {
+            "#status": "status"
+        };
+        let eventUpdateExpression =
+            "SET #status = :cancelled, updatedAt = :now";
+        let eventConditionExpression =
+            "#status = :expected AND donorId = :donorId AND donationId = :donationId";
+
+        if (isHomePickup) {
+            donationValues[":pickupCancelled"] = "Cancelled";
+            donationValues[":nextPickupVersion"] = pickupVersion + 1;
+            donationUpdateExpression +=
+                ", pickupStatus = :pickupCancelled, pickupVersion = :nextPickupVersion " +
+                "REMOVE assignedVolunteerId, assignedVolunteerName";
+            if (donation.pickupStatus === undefined) {
+                donationConditionExpression +=
+                    " AND attribute_not_exists(pickupStatus)";
+                eventConditionExpression +=
+                    " AND attribute_not_exists(pickupStatus)";
+            } else {
+                donationValues[":pickupStatus"] = pickupStatus;
+                eventValues[":pickupStatus"] = pickupStatus;
+                donationConditionExpression +=
+                    " AND pickupStatus = :pickupStatus";
+                eventConditionExpression +=
+                    " AND pickupStatus = :pickupStatus";
+            }
+            if (donation.pickupVersion === undefined) {
+                donationConditionExpression +=
+                    " AND attribute_not_exists(pickupVersion)";
+                eventConditionExpression +=
+                    " AND attribute_not_exists(pickupVersion)";
+            } else {
+                donationValues[":pickupVersion"] = pickupVersion;
+                eventValues[":pickupVersion"] = pickupVersion;
+                donationConditionExpression +=
+                    " AND pickupVersion = :pickupVersion";
+                eventConditionExpression +=
+                    " AND pickupVersion = :pickupVersion";
+            }
+
+            eventValues[":pickupCancelled"] = "Cancelled";
+            eventValues[":nextPickupVersion"] = pickupVersion + 1;
+            eventUpdateExpression +=
+                ", pickupStatus = :pickupCancelled, pickupVersion = :nextPickupVersion " +
+                "REMOVE assignedVolunteerId, assignedVolunteerName";
+        }
 
 
         // ================= UPDATE BOTH TABLES =================
@@ -912,39 +1066,14 @@ export const cancelDonation = async (req, res) => {
                             },
 
                             UpdateExpression:
-
-                                "SET #status = :cancelled, " +
-                                "updatedAt = :now, " +
-                                "cancelledAt = :now " +
-                                "ADD #version :one",
+                                donationUpdateExpression + " ADD #version :one",
 
                             ConditionExpression:
+                                donationConditionExpression,
 
-                                "donorId = :donorId AND " +
-                                "#status = :scheduled AND " +
-                                "#version = :version",
+                            ExpressionAttributeNames: donationNames,
 
-                            ExpressionAttributeNames: {
-
-                                "#status": "status",
-
-                                "#version": "version"
-                            },
-
-                            ExpressionAttributeValues: {
-
-                                ":cancelled": "Cancelled",
-
-                                ":scheduled": "Scheduled",
-
-                                ":donorId": donorId,
-
-                                ":version": donation.version,
-
-                                ":one": 1,
-
-                                ":now": now
-                            }
+                            ExpressionAttributeValues: donationValues
                         }
                     },
 
@@ -962,32 +1091,17 @@ export const cancelDonation = async (req, res) => {
                             },
 
                             UpdateExpression:
-
-                                "SET #status = :cancelled, " +
-                                "updatedAt = :now",
+                                eventUpdateExpression,
 
                             ConditionExpression:
-
-                                "#status = :expected AND " +
-                                "donorId = :donorId AND " +
-                                "donationId = :donationId",
+                                eventConditionExpression,
 
                             ExpressionAttributeNames: {
-
-                                "#status": "status"
+                                ...eventNames
                             },
 
                             ExpressionAttributeValues: {
-
-                                ":cancelled": "Cancelled",
-
-                                ":expected": "Expected",
-
-                                ":donorId": donorId,
-
-                                ":donationId": donationId,
-
-                                ":now": now
+                                ...eventValues
                             }
                         }
                     }

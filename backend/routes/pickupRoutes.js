@@ -8,7 +8,10 @@ import {
 
 import {
     list,
-    change
+    change,
+    listAlternatives,
+    reassignExcess,
+    requestReturn
 } from "../controllers/pickupController.js";
 
 const router = express.Router();
@@ -26,6 +29,13 @@ router.use(
 // ================= GET PICKUPS =================
 
 router.get("/", list);
+
+// ================= FIND ALTERNATE SHELTER NEEDS =================
+
+router.get(
+    "/:requestId/:deliveryId/alternatives",
+    listAlternatives
+);
 
 
 // ================= CLAIM PICKUP =================
@@ -51,6 +61,13 @@ router.patch(
     change("deliver")
 );
 
+// ================= REASSIGN EXCESS ITEMS =================
+
+router.post(
+    "/:requestId/:deliveryId/reassign",
+    reassignExcess
+);
+
 
 // ================= CANCEL PICKUP =================
 
@@ -64,7 +81,7 @@ router.patch(
 
 router.patch(
     "/:requestId/:deliveryId/return",
-    change("return")
+    requestReturn
 );
 
 export default router;

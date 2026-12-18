@@ -6,6 +6,9 @@ import { getItemLabel } from "../../hooks/useInventory.js";
 export default function OutgoingPickups({ records, setForm, busy, save }) {
     const pickups = records.filter((d) => d.status === "Reserved");
     const inTransit = records.filter((d) => d.status === "Outgoing");
+    const pendingReturns = records.filter(
+        (d) => d.status === "Return Pending" && d.returnStatus === "Pending",
+    );
     const [loadingRequirements, setLoadingRequirements] = useState(false);
     const [requirementsError, setRequirementsError] = useState("");
 
@@ -38,6 +41,50 @@ export default function OutgoingPickups({ records, setForm, busy, save }) {
                 {loadingRequirements ? "Loading requirements…" : "Reserve pickup"}
             </button>
             {requirementsError && <p role="alert">{requirementsError}</p>}
+            {pendingReturns.length > 0 && (
+                <section className={panel + " border-amber-300"}>
+                    <h2 className="mb-4 text-xl font-bold">
+                        Returns awaiting centre confirmation
+                    </h2>
+                    <div className="space-y-4">
+                        {pendingReturns.map((d) => (
+                            <article
+                                className="rounded-xl bg-amber-50 p-4"
+                                key={d.id}
+                            >
+                                <p className="font-semibold">
+                                    {getItemLabel(d.itemType, d.itemName)} ×{" "}
+                                    {d.quantity}
+                                </p>
+                                <p className="my-2">
+                                    Volunteer {d.volunteer} · return for delivery{" "}
+                                    {d.deliveryId}
+                                </p>
+                                <button
+                                    disabled={busy}
+                                    className={action}
+                                    onClick={() => {
+                                        if (
+                                            window.confirm(
+                                                "Confirm these returned items are physically at the centre? They will be added to available inventory.",
+                                            )
+                                        ) {
+                                            save(
+                                                "/returns/" +
+                                                    encodeURIComponent(d.id) +
+                                                    "/confirm",
+                                                {},
+                                            );
+                                        }
+                                    }}
+                                >
+                                    Confirm return and restore stock
+                                </button>
+                            </article>
+                        ))}
+                    </div>
+                </section>
+            )}
             {!pickups.length && <p>No pickups are ready.</p>}
             {pickups.map((d) => (
                 <section className={panel} key={d.id}>

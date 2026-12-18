@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { action, badge, linkButton, panel } from "../dashboard/dashboardStyles.js";
 import { getItemLabel } from "../../hooks/useInventory.js";
 
@@ -9,6 +9,7 @@ const statusLabels = {
     delivered: "Delivered · awaiting shelter confirmation",
     confirmed: "Confirmed by shelter",
     cancelled: "Cancelled",
+    return_pending: "Return awaiting centre confirmation",
     returned: "Returned to centre",
 };
 
@@ -17,8 +18,29 @@ const formatDate = (value) => {
     return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("en-IN");
 };
 
-export default function PickupCard({ row, advance, busy }) {
+export default function PickupCard({
+    row,
+    advance,
+    busy,
+    loadAlternatives,
+}) {
     const [quantity, setQuantity] = useState(String(row.quantity));
+    const [returnQuantity, setReturnQuantity] = useState(
+        String(row.excessQuantity || row.quantity),
+    );
+    const [alternatives, setAlternatives] = useState([]);
+    const [selectedRequestId, setSelectedRequestId] = useState("");
+    const [reassignQuantity, setReassignQuantity] = useState("");
+    const [alternativesLoading, setAlternativesLoading] = useState(false);
+    const selectedAlternative = alternatives.find(
+        (item) => item.requestId === selectedRequestId,
+    );
+
+    useEffect(() => {
+        setReturnQuantity(
+            String(row.excessQuantity || row.quantity),
+        );
+    }, [row.excessQuantity, row.quantity]);
 
     function claim(event) {
         event.preventDefault();
@@ -26,6 +48,59 @@ export default function PickupCard({ row, advance, busy }) {
             centreId: row.centreId,
             quantity: Number(quantity),
         });
+    }
+
+    async function findAlternatives() {
+        setAlternativesLoading(true);
+        const result = await loadAlternatives(row);
+        if (result !== null) {
+            setAlternatives(result);
+            setSelectedRequestId(result[0]?.requestId || "");
+            setReassignQuantity(
+                result[0]
+                    ? String(
+                          Math.min(
+                              row.excessQuantity,
+                              result[0].remainingQuantity,
+                          ),
+                      )
+                    : "",
+            );
+        }
+        setAlternativesLoading(false);
+    }
+
+    function reassign(event) {
+        event.preventDefault();
+        if (!selectedAlternative) return;
+        const quantityToMove = Number(reassignQuantity);
+        if (
+            window.confirm(
+                `Reassign ${quantityToMove} items to ${selectedAlternative.shelterName}?`,
+            )
+        ) {
+            advance(row, "reassign", {
+                destinationRequestId: selectedAlternative.requestId,
+                destinationVersion: selectedAlternative.version,
+                quantity: quantityToMove,
+            });
+        }
+    }
+
+    function requestReturn(event) {
+        event.preventDefault();
+        const count = Number(returnQuantity);
+        const returnAll = !row.needsReview;
+        if (
+            window.confirm(
+                `Request return of ${count} items to the collection centre? Inventory will not be restored until the centre confirms receipt.`,
+            )
+        ) {
+            advance(row, "return", {
+                quantity: count,
+                ...(returnAll ? { returnAll: true } : {}),
+            });
+        }
     }
 
     return (
@@ -55,7 +130,17 @@ export default function PickupCard({ row, advance, busy }) {
 
             {row.needsReview && (
                 <p role="alert" className="rounded-xl bg-amber-100 p-3 text-amber-900">
-                    The shelter requirement changed. Review this pickup before proceeding.
+                    The shelter requirement changed. Current need:{" "}
+                    <strong>{row.currentNeed}</strong>; excess in this shipment:{" "}
+                    <strong>{row.excessQuantity}</strong>. Resolve the excess before
+                    delivery.
+                </p>
+            )}
+
+            {row.originalQuantity > row.quantity && (
+                <p className="text-sm text-stone-700">
+                    Original pickup: {row.originalQuantity} · reassigned:{" "}
+                    {row.reassignedQuantity}
                 </p>
             )}
 
@@ -107,38 +192,149 @@ export default function PickupCard({ row, advance, busy }) {
             )}
 
             {row.status === "collected" && (
-                <div className="flex flex-wrap gap-3">
-                    <button
-                        className={action}
-                        disabled={busy}
-                        onClick={() => {
-                            if (window.confirm("Confirm delivery to the shelter?")) {
-                                advance(row, "deliver");
-                            }
-                        }}
-                    >
-                        Confirm delivery
-                    </button>
-                    <button
-                        className={linkButton}
-                        disabled={busy}
-                        onClick={() => {
-                            if (
-                                window.confirm(
-                                    "Confirm these items were physically returned to the collection centre?",
-                                )
-                            ) {
-                                advance(row, "return", {
-                                    returnedToCentre: true,
-                                });
-                            }
-                        }}
-                    >
-                        Return to centre
-                    </button>
+                <div className="space-y-4">
+                    <div className="flex flex-wrap gap-3">
+                        <button
+                            className={action}
+                            disabled={busy || row.needsReview}
+                            onClick={() => {
+                                if (window.confirm("Confirm delivery to the shelter?")) {
+                                    advance(row, "deliver");
+                                }
+                            }}
+                        >
+                            {row.needsReview
+                                ? "Resolve excess before delivery"
+                                : "Confirm delivery"}
+                        </button>
+                        {row.needsReview && (
+                            <button
+                                className={linkButton}
+                                disabled={busy || alternativesLoading}
+                                onClick={findAlternatives}
+                            >
+                                {alternativesLoading
+                                    ? "Loading shelters…"
+                                    : "Find alternative shelters"}
+                            </button>
+                        )}
+                    </div>
+
+                    {row.needsReview && alternatives.length > 0 && (
+                        <form
+                            className="flex flex-wrap items-end gap-3 rounded-xl bg-emerald-50 p-4"
+                            onSubmit={reassign}
+                        >
+                            <label className="font-medium">
+                                Shelter needing {getItemLabel(row.itemType, row.itemName)}
+                                <select
+                                    className="mt-1 block rounded-lg border border-stone-300 p-2"
+                                    value={selectedRequestId}
+                                    onChange={(event) => {
+                                        const next = alternatives.find(
+                                            (item) =>
+                                                item.requestId === event.target.value,
+                                        );
+                                        setSelectedRequestId(event.target.value);
+                                        setReassignQuantity(
+                                            next
+                                                ? String(
+                                                      Math.min(
+                                                          row.excessQuantity,
+                                                          next.remainingQuantity,
+                                                      ),
+                                                  )
+                                                : "",
+                                        );
+                                    }}
+                                >
+                                    {alternatives.map((item) => (
+                                        <option
+                                            key={item.requestId}
+                                            value={item.requestId}
+                                        >
+                                            {item.shelterName} · need{" "}
+                                            {item.remainingQuantity}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            {selectedAlternative && (
+                                <label className="font-medium">
+                                    Quantity to reassign
+                                    <input
+                                        className="mt-1 block w-32 rounded-lg border border-stone-300 p-2"
+                                        type="number"
+                                        min="1"
+                                        max={Math.min(
+                                            row.excessQuantity,
+                                            selectedAlternative.remainingQuantity,
+                                        )}
+                                        value={reassignQuantity}
+                                        onChange={(event) =>
+                                            setReassignQuantity(event.target.value)
+                                        }
+                                        required
+                                    />
+                                </label>
+                            )}
+                            <button className={action} disabled={busy}>
+                                Reassign items
+                            </button>
+                        </form>
+                    )}
+
+                    {row.needsReview && alternatives.length === 0 && (
+                        <p className="text-sm text-stone-700">
+                            No alternative shelter need is currently available. You can
+                            request a return to the collection centre instead.
+                        </p>
+                    )}
+
+                    {(!row.needsReview || row.excessQuantity > 0) && (
+                        <form
+                            className="flex flex-wrap items-end gap-3"
+                            onSubmit={requestReturn}
+                        >
+                            {row.needsReview && (
+                                <label className="font-medium">
+                                    Excess quantity to return
+                                    <input
+                                        className="mt-1 block w-36 rounded-lg border border-stone-300 p-2"
+                                        type="number"
+                                        min="1"
+                                        max={row.excessQuantity}
+                                        value={returnQuantity}
+                                        onChange={(event) =>
+                                            setReturnQuantity(event.target.value)
+                                        }
+                                        required
+                                    />
+                                </label>
+                            )}
+                            <button className={linkButton} disabled={busy}>
+                                {row.needsReview
+                                    ? "Request excess return"
+                                    : "Request return to centre"}
+                            </button>
+                        </form>
+                    )}
                 </div>
             )}
 
+            {row.returnRequests?.length > 0 && (
+                <div className="rounded-xl bg-stone-100 p-3 text-sm">
+                    <strong>Return requests</strong>
+                    {row.returnRequests.map((item) => (
+                        <p key={item.returnId}>
+                            {item.quantity} items ·{" "}
+                            {item.status === "Confirmed"
+                                ? `centre confirmed ${formatDate(item.confirmedAt)}`
+                                : "awaiting centre confirmation"}
+                        </p>
+                    ))}
+                </div>
+            )}
             {row.updated && (
                 <p className="text-sm text-stone-600">
                     Last updated · {formatDate(row.updated)}

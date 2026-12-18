@@ -18,6 +18,19 @@ export default function IncomingDonations({
     const incoming = records.filter(
         (d) => d.status === "Expected" && (overview || d.mode === type),
     );
+    const pickupStatus = (record) => {
+        const labels = {
+            Available: "Waiting for volunteer",
+            Claimed: "Volunteer assigned",
+            Collected: "Collected from donor",
+            Delivered: "Delivered · ready to verify",
+            Verified: "Verified",
+        };
+        return labels[record.pickupStatus] ||
+            (record.mode === "Home pickup"
+                ? "Waiting for volunteer"
+                : "Drop-off");
+    };
 
     return (
         <>
@@ -60,6 +73,8 @@ export default function IncomingDonations({
                             "Item",
                             "Expected Qty",
                             "Date",
+                            "Pickup progress",
+                            "Pickup address",
                             "Status",
                         ]}
                     >
@@ -71,12 +86,25 @@ export default function IncomingDonations({
                                 <td>{getItemLabel(d.itemType, d.itemName)}</td>
                                 <td>{d.expected}</td>
                                 <td>{d.date}</td>
+                                <td>{pickupStatus(d)}</td>
+                                <td>
+                                    {d.mode === "Home pickup"
+                                        ? d.address || "Address unavailable"
+                                        : "—"}
+                                </td>
                                 <td>
                                     <button
                                         className={badge}
+                                        disabled={
+                                            d.mode === "Home pickup" &&
+                                            d.pickupStatus !== "Delivered"
+                                        }
                                         onClick={() => setForm({ kind: "receive", row: d })}
                                     >
-                                        Expected · Verify
+                                        {d.mode === "Home pickup" &&
+                                        d.pickupStatus !== "Delivered"
+                                            ? "Waiting for delivery"
+                                            : "Expected · Verify"}
                                     </button>
                                 </td>
                             </tr>

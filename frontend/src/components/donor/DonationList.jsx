@@ -1,6 +1,14 @@
 import { badge, panel, linkButton } from "../dashboard/dashboardStyles.js";
 
-export default function DonationList({ rows, cancel }) {
+const pickupStatusLabels = {
+    Available: "Waiting for a volunteer",
+    Claimed: "Volunteer assigned",
+    Collected: "Collected from donor",
+    Delivered: "Delivered to collection centre",
+    Verified: "Verified by collection centre",
+};
+
+export default function DonationList({ rows, cancel, busy }) {
     if (!rows.length) return <p className={panel}>No donations here yet.</p>;
     return (
         <ul className={panel + " divide-y divide-stone-200"}>
@@ -13,12 +21,30 @@ export default function DonationList({ rows, cancel }) {
                         <p className="text-sm text-stone-600">
                             {r.centre} · {r.date} · {r.time} IST
                         </p>
+                        {r.status === "Completed" &&
+                            Number.isSafeInteger(r.receivedQuantity) && (
+                                <p className="text-sm text-stone-600">
+                                    Received {r.receivedQuantity} item(s)
+                                    {r.receivedCondition
+                                        ? ` · ${r.receivedCondition}`
+                                        : ""}
+                                </p>
+                            )}
+                        {r.mode === "Home pickup" && r.pickupStatus && (
+                            <p className="text-sm text-stone-600">
+                                Pickup: {pickupStatusLabels[r.pickupStatus] || r.pickupStatus}
+                            </p>
+                        )}
                     </div>
                     <span className={badge}>{r.status}</span>
-                    {cancel && r.status === "Scheduled" &&
+                    {cancel &&
+                        r.status === "Scheduled" &&
+                        (r.mode !== "Home pickup" ||
+                            !r.pickupStatus ||
+                            ["Available", "Claimed"].includes(r.pickupStatus)) &&
                         <button className={linkButton} onClick={() => {
-                            if (window.confirm("Cancel this demo booking?")) cancel(r.id);
-                        }}>Cancel</button>}
+                            if (window.confirm("Cancel this scheduled donation?")) cancel(r.id);
+                        }} disabled={busy}>Cancel</button>}
                 </li>
             ))}
         </ul>

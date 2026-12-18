@@ -1,171 +1,211 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import toast from "react-hot-toast";
+import API from "../services/api.js";
 
+const EMPTY_STATS = {
+    totalDonations: 0,
+    scheduledDonations: 0,
+    completedDonations: 0,
+    cancelledDonations: 0,
+    upcomingPickups: 0,
+    totalItemsDonated: 0,
+};
+const STAT_FIELDS = Object.keys(EMPTY_STATS);
 
-// ================= SAMPLE COLLECTION CENTRES =================
-
-// Temporary data for frontend testing.
-// Will be replaced with real DynamoDB data during integration.
-
-export const centres = [
-
-    {
-        id: "campus",
-        name: "MNNIT",
-        address: "MNNIT Campus, Prayagraj",
-        hours: "9 AM – 6 PM",
-        start: 9,
-        end: 18
-    },
-
-    {
-        id: "civil",
-        name: "Civil Lines",
-        address: "Civil Lines, Prayagraj",
-        hours: "10 AM – 7 PM",
-        start: 10,
-        end: 19
-    },
-
-    {
-        id: "katra",
-        name: "Katra Collection Centre",
-        address: "Katra, Prayagraj",
-        hours: "9 AM – 5 PM",
-        start: 9,
-        end: 17
-    },
-
-    {
-        id: "naini",
-        name: "Naini Collection Centre",
-        address: "Naini, Prayagraj",
-        hours: "10 AM – 6 PM",
-        start: 10,
-        end: 18
-    }
-];
-
-
-// ================= CUSTOM DONATION HOOK =================
+const toDonationRow = (donation) => ({
+    ...donation,
+    id: donation.donationId,
+    centre: donation.centreName || "Collection centre",
+});
 
 const useDonations = () => {
-
-
-    // ================= CURRENT PAGE =================
-
     const [page, go] = useState("Dashboard");
-
-
-    // ================= DONATION RECORDS =================
-
     const [rows, setRows] = useState([]);
-
-
-    // ================= SELECTED DONATION MODE =================
-
+    const [stats, setStats] = useState(EMPTY_STATS);
+    const [centres, setCentres] = useState([]);
     const [choice, setChoice] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [centresLoading, setCentresLoading] = useState(true);
+    const [error, setError] = useState("");
+    const [centresError, setCentresError] = useState("");
+    const [busy, setBusy] = useState(false);
+    const [tick, setTick] = useState(0);
+    const lock = useRef(false);
 
+    function refresh() {
+        setError("");
+        setCentresError("");
+        setLoading(true);
+        setCentresLoading(true);
+        setTick((current) => current + 1);
+    }
 
-    // ================= CHOOSE DONATION MODE =================
+    useEffect(() => {
+        const controller = new AbortController();
 
-    const choose = (
-        mode,
-        centreId = centres[0].id
-    ) => {
-
-        setChoice({
-
-            mode,
-
-            centreId
-        });
-
-        go("Schedule");
-    };
-
-
-    // ================= ADD DONATION =================
-
-    const add = (data) => {
-
-        const row = {
-
-            ...data,
-
-            id: crypto.randomUUID(),
-
-            created: new Date().toLocaleString("en-IN"),
-
-            status: "Scheduled"
-        };
-
-
-        // Add latest donation at the beginning
-
-        setRows((previous) => [
-
-            row,
-
-            ...previous
-        ]);
-
-
-        // Redirect after successful donation
-
-        go("My Donations");
-    };
-
-
-    // ================= CANCEL DONATION =================
-
-    const cancel = (id) => {
-
-        setRows((previous) =>
-
-            previous.map((row) => {
-
+        API.get("/donations", { signal: controller.signal })
+            .then(({ data }) => {
+                if (!Array.isArray(data.donations)) {
+                    throw new Error("The donation list response is invalid.");
+                }
                 if (
-                    row.id === id &&
-                    row.status === "Scheduled"
+                    !data.stats ||
+                    !STAT_FIELDS.every(
+                        (field) =>
+                            Number.isSafeInteger(data.stats[field]) &&
+                            data.stats[field] >= 0,
+                    )
                 ) {
-
-                    return {
-
-                        ...row,
-
-                        status: "Cancelled",
-
-                        cancelledAt:
-                            new Date().toLocaleString("en-IN")
-                    };
+                    throw new Error("The donation statistics response is invalid.");
                 }
 
-                return row;
+                if (!controller.signal.aborted) {
+                    setRows(data.donations.map(toDonationRow));
+                    setStats(data.stats);
+                }
             })
-        );
+            .catch((requestError) => {
+                if (!controller.signal.aborted) {
+                    setError(
+                        requestError.response?.data?.message ||
+                            requestError.message ||
+                            "Unable to load donations.",
+                    );
+                }
+            })
+            .finally(() => {
+                if (!controller.signal.aborted) setLoading(false);
+            });
 
+        API.get("/donations/centres", { signal: controller.signal })
+            .then(({ data }) => {
+                if (!Array.isArray(data.centres)) {
+                    throw new Error("The collection centre response is invalid.");
+                }
 
-        go("Donation History");
-    };
+                if (!controller.signal.aborted) {
+                    setCentres(data.centres);
+                }
+            })
+            .catch((requestError) => {
+                if (!controller.signal.aborted) {
+                    setCentresError(
+                        requestError.response?.data?.message ||
+                            requestError.message ||
+                            "Unable to load collection centres.",
+                    );
+                }
+            })
+            .finally(() => {
+                if (!controller.signal.aborted) setCentresLoading(false);
+            });
 
+        return () => controller.abort();
+    }, [tick]);
 
-    // ================= RETURN HOOK VALUES =================
+    function choose(mode, centreId) {
+        const selectedCentreId = centreId || centres[0]?.id;
+
+        if (!selectedCentreId) {
+            toast.error("No collection centres are currently available.");
+            return;
+        }
+
+        setChoice({ mode, centreId: selectedCentreId });
+        go("Schedule");
+    }
+
+    async function add(donation) {
+        if (lock.current) return false;
+
+        lock.current = true;
+        setBusy(true);
+
+        try {
+            const { data } = await API.post("/donations", {
+                ...donation,
+                donationId: donation.donationId || crypto.randomUUID(),
+            });
+
+            if (!data.donation) {
+                throw new Error("The scheduled donation was not returned.");
+            }
+
+            const row = toDonationRow(data.donation);
+            setRows((current) => [
+                row,
+                ...current.filter((item) => item.id !== row.id),
+            ]);
+            toast.success(data.message || "Donation scheduled successfully");
+            go("My Donations");
+            refresh();
+            return true;
+        } catch (requestError) {
+            toast.error(
+                requestError.response?.data?.message ||
+                    requestError.message ||
+                    "Unable to schedule this donation.",
+            );
+            return false;
+        } finally {
+            lock.current = false;
+            setBusy(false);
+        }
+    }
+
+    async function cancel(donationId) {
+        if (lock.current) return false;
+
+        lock.current = true;
+        setBusy(true);
+
+        try {
+            const { data } = await API.patch(
+                `/donations/${encodeURIComponent(donationId)}/cancel`,
+                {},
+            );
+
+            setRows((current) =>
+                current.map((row) =>
+                    row.id === donationId
+                        ? { ...row, status: "Cancelled" }
+                        : row,
+                ),
+            );
+            toast.success(data.message || "Donation cancelled successfully");
+            go("Donation History");
+            refresh();
+            return true;
+        } catch (requestError) {
+            toast.error(
+                requestError.response?.data?.message ||
+                    "Unable to cancel this donation.",
+            );
+
+            if (requestError.response?.status === 409) refresh();
+            return false;
+        } finally {
+            lock.current = false;
+            setBusy(false);
+        }
+    }
 
     return {
-
         rows,
-
+        stats,
+        centres,
         page,
-
         go,
-
         add,
-
         cancel,
-
         choice,
-
-        choose
+        choose,
+        loading,
+        centresLoading,
+        error,
+        centresError,
+        busy,
+        refresh,
     };
 };
 

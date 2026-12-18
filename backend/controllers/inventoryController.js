@@ -7,6 +7,7 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 
 import docClient from "../config/dynamodb.js";
+import { summarize } from "./requirementController.js";
 
 
 // ================= TABLE NAMES =================
@@ -22,6 +23,10 @@ const EVENTS_TABLE =
 const REQUESTS_TABLE =
     process.env.REQUESTS_TABLE ||
     "BlanketRunRequests";
+
+const DONATIONS_TABLE =
+    process.env.DONATIONS_TABLE ||
+    "BlanketRunDonations";
 
 
 // ================= VALID ITEM TYPES =================
@@ -745,6 +750,183 @@ export const getInventory = async (req, res) => {
     }
 };
 
+// ================= CONFIRM A VOLUNTEER RETURN =================
+
+export const confirmPickupReturn = async (req, res) => {
+    try {
+        const centreId = req.user.userId;
+        const returnId = req.params.id;
+
+        validate(
+            typeof returnId === "string" &&
+            /^[a-zA-Z0-9_-]{8,80}$/.test(returnId),
+            "Missing or invalid return ID"
+        );
+
+        const eventResult = await docClient.send(new GetCommand({
+            TableName: EVENTS_TABLE,
+            Key: { centreId, id: returnId },
+            ConsistentRead: true
+        }));
+        const event = eventResult.Item;
+
+        validate(
+            event &&
+            event.status === "Return Pending" &&
+            event.returnStatus === "Pending",
+            "Return is not awaiting centre confirmation",
+            409
+        );
+
+        const requestResult = await docClient.send(new GetCommand({
+            TableName: REQUESTS_TABLE,
+            Key: { requestId: event.requestId },
+            ConsistentRead: true
+        }));
+        const request = requestResult.Item;
+        const delivery = request?.deliveries?.find(
+            (item) => item.deliveryId === event.deliveryId
+        );
+        const returnRequest = delivery?.returnRequests?.find(
+            (item) => item.returnId === returnId
+        );
+
+        validate(
+            Number.isSafeInteger(request?.version) &&
+            delivery?.centreId === centreId &&
+            returnRequest?.status === "Pending" &&
+            returnRequest.quantity === event.quantity,
+            "Return request changed before confirmation",
+            409
+        );
+
+        const now = new Date().toISOString();
+        const currentRequest = { ...request };
+        returnRequest.status = "Confirmed";
+        returnRequest.confirmedAt = now;
+        returnRequest.confirmedBy = centreId;
+        delivery.returnedQuantity =
+            (delivery.returnedQuantity ?? 0) + returnRequest.quantity;
+        delivery.returnQuantityPending = Math.max(
+            0,
+            (delivery.returnQuantityPending ?? 0) -
+                returnRequest.quantity
+        );
+        delivery.updatedAt = now;
+
+        if (
+            delivery.status === "Cancelled" &&
+            delivery.quantity === 0 &&
+            delivery.returnRequests.every(
+                (item) => item.status === "Confirmed"
+            )
+        ) {
+            delivery.returnedAt = now;
+        }
+
+        request.version += 1;
+        request.updatedAt = now;
+
+        const updatedEvent = {
+            ...event,
+            status: "Returned",
+            returnStatus: "Confirmed",
+            confirmedAt: now,
+            updatedAt: now
+        };
+
+        await docClient.send(new TransactWriteCommand({
+            TransactItems: [
+                {
+                    Put: {
+                        TableName: REQUESTS_TABLE,
+                        Item: summarize(request),
+                        ConditionExpression:
+                            "attribute_exists(requestId) AND shelterId = :shelterId " +
+                            "AND #version = :version AND reservedQuantity = :reserved " +
+                            "AND receivedQuantity = :received " +
+                            "AND requiredQuantity = :required AND cancelled = :cancelled",
+                        ExpressionAttributeNames: {
+                            "#version": "version"
+                        },
+                        ExpressionAttributeValues: {
+                            ":shelterId": currentRequest.shelterId,
+                            ":version": currentRequest.version,
+                            ":reserved": currentRequest.reservedQuantity ?? 0,
+                            ":received": currentRequest.receivedQuantity ?? 0,
+                            ":required": currentRequest.requiredQuantity,
+                            ":cancelled": currentRequest.cancelled === true
+                        }
+                    }
+                },
+                {
+                    Update: {
+                        TableName: EVENTS_TABLE,
+                        Key: { centreId, id: returnId },
+                        UpdateExpression:
+                            "SET #status = :returned, returnStatus = :confirmed, " +
+                            "confirmedAt = :now, updatedAt = :now",
+                        ConditionExpression:
+                            "#status = :pending AND returnStatus = :pending " +
+                            "AND requestId = :requestId AND deliveryId = :deliveryId " +
+                            "AND quantity = :quantity",
+                        ExpressionAttributeNames: {
+                            "#status": "status"
+                        },
+                        ExpressionAttributeValues: {
+                            ":returned": "Returned",
+                            ":confirmed": "Confirmed",
+                            ":pending": "Return Pending",
+                            ":requestId": event.requestId,
+                            ":deliveryId": event.deliveryId,
+                            ":quantity": event.quantity,
+                            ":now": now
+                        }
+                    }
+                },
+                {
+                    Update: {
+                        TableName: INVENTORY_TABLE,
+                        Key: {
+                            centreId,
+                            itemType: event.itemType
+                        },
+                        UpdateExpression:
+                            "SET updatedAt = :now ADD availableQuantity :quantity",
+                        ConditionExpression: "attribute_exists(centreId)",
+                        ExpressionAttributeValues: {
+                            ":now": now,
+                            ":quantity": event.quantity
+                        }
+                    }
+                }
+            ]
+        }));
+
+        return res.status(200).json({
+            success: true,
+            message: "Returned items added to available inventory",
+            record: updatedEvent,
+            version: request.version
+        });
+    } catch (error) {
+        if (error.name === "TransactionCanceledException") {
+            return sendError(
+                res,
+                409,
+                "Return was changed or already confirmed"
+            );
+        }
+
+        if (error.httpStatus) {
+            return sendError(res, error.httpStatus, error.message);
+        }
+
+        console.error("Confirm pickup return error:", error.message);
+        return sendError(res, 500, "Unable to confirm returned items");
+    }
+};
+
 
 // ================= INVENTORY OPERATIONS =================
 
@@ -801,6 +983,8 @@ const inventoryOperation = (status) => {
 
 
             let record;
+
+            let donorDonation;
 
             let availableChange = 0;
 
@@ -865,6 +1049,53 @@ const inventoryOperation = (status) => {
                     );
                 }
 
+                if (
+                    status === "Received" &&
+                    existingRecord.donorManaged === true
+                ) {
+                    validate(
+                        typeof existingRecord.donationId === "string" &&
+                        typeof existingRecord.donorId === "string",
+                        "Donor donation reference is invalid",
+                        409
+                    );
+
+                    const donationResult = await docClient.send(
+                        new GetCommand({
+                            TableName: DONATIONS_TABLE,
+                            Key: {
+                                donationId: existingRecord.donationId
+                            },
+                            ConsistentRead: true
+                        })
+                    );
+
+                    donorDonation = donationResult.Item;
+
+                    validate(
+                        donorDonation &&
+                        donorDonation.donorId === existingRecord.donorId &&
+                        donorDonation.centreId === centreId &&
+                        donorDonation.status === "Scheduled" &&
+                        donorDonation.donationType === "Physical" &&
+                        donorDonation.mode === existingRecord.mode &&
+                        Number.isSafeInteger(donorDonation.version),
+                        "Scheduled donor donation not found or already processed",
+                        409
+                    );
+
+                    if (donorDonation.mode === "Home pickup") {
+                        validate(
+                            existingRecord.pickupStatus === "Delivered" &&
+                            donorDonation.pickupStatus === "Delivered" &&
+                            Number.isSafeInteger(donorDonation.pickupVersion) &&
+                            existingRecord.pickupVersion ===
+                                donorDonation.pickupVersion,
+                            "The volunteer must deliver this home pickup before centre verification",
+                            409
+                        );
+                    }
+                }
 
                 record = {
 
@@ -874,6 +1105,12 @@ const inventoryOperation = (status) => {
 
                     updatedAt: now
                 };
+
+                if (donorDonation?.mode === "Home pickup") {
+                    record.pickupStatus = "Verified";
+                    record.pickupVersion =
+                        donorDonation.pickupVersion + 1;
+                }
 
             } else {
 
@@ -1110,6 +1347,22 @@ const inventoryOperation = (status) => {
                     ":manual": false
                 };
 
+                if (donorDonation?.mode === "Home pickup") {
+                    eventTransaction.Put.ConditionExpression +=
+                        " AND donorManaged = :donorManaged " +
+                        "AND pickupStatus = :delivered " +
+                        "AND pickupVersion = :pickupVersion";
+                    eventTransaction.Put.ExpressionAttributeValues[
+                        ":donorManaged"
+                    ] = true;
+                    eventTransaction.Put.ExpressionAttributeValues[
+                        ":delivered"
+                    ] = "Delivered";
+                    eventTransaction.Put.ExpressionAttributeValues[
+                        ":pickupVersion"
+                    ] = donorDonation.pickupVersion;
+                }
+
             } else {
 
 
@@ -1124,6 +1377,60 @@ const inventoryOperation = (status) => {
             const transactions = [
                 eventTransaction
             ];
+
+            if (donorDonation) {
+                const isHomePickup =
+                    donorDonation.mode === "Home pickup";
+                const updateValues = {
+                    ":completed": "Completed",
+                    ":scheduled": "Scheduled",
+                    ":donorId": donorDonation.donorId,
+                    ":centreId": centreId,
+                    ":version": donorDonation.version,
+                    ":one": 1,
+                    ":quantity": record.quantity,
+                    ":condition": record.condition,
+                    ":now": now
+                };
+                let updateExpression =
+                    "SET #status = :completed, receivedQuantity = :quantity, " +
+                    "receivedCondition = :condition, receivedAt = :now, updatedAt = :now";
+                let conditionExpression =
+                    "donorId = :donorId AND centreId = :centreId AND " +
+                    "#status = :scheduled AND #version = :version";
+
+                if (isHomePickup) {
+                    updateValues[":verified"] = "Verified";
+                    updateValues[":delivered"] = "Delivered";
+                    updateValues[":pickupVersion"] =
+                        donorDonation.pickupVersion;
+                    updateValues[":nextPickupVersion"] =
+                        donorDonation.pickupVersion + 1;
+                    updateExpression +=
+                        ", pickupStatus = :verified, " +
+                        "pickupVersion = :nextPickupVersion";
+                    conditionExpression +=
+                        " AND pickupStatus = :delivered " +
+                        "AND pickupVersion = :pickupVersion";
+                }
+
+                transactions.push({
+                    Update: {
+                        TableName: DONATIONS_TABLE,
+                        Key: {
+                            donationId: donorDonation.donationId
+                        },
+                        UpdateExpression:
+                            updateExpression + " ADD #version :one",
+                        ConditionExpression: conditionExpression,
+                        ExpressionAttributeNames: {
+                            "#status": "status",
+                            "#version": "version"
+                        },
+                        ExpressionAttributeValues: updateValues
+                    }
+                });
+            }
 
 
             // ================= SHELTER REQUIREMENT TRANSACTION =================

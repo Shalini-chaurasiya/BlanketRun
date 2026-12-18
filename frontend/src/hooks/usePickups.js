@@ -48,6 +48,32 @@ const usePickups = () => {
         return () => controller.abort();
     }, [tick]);
 
+    useEffect(() => {
+        const timer = window.setInterval(() => {
+            setTick((current) => current + 1);
+        }, 30000);
+
+        return () => window.clearInterval(timer);
+    }, []);
+
+    async function loadAlternatives(row) {
+        const requestId = encodeURIComponent(row.requestId);
+        const deliveryId = encodeURIComponent(row.deliveryId);
+
+        try {
+            const { data } = await API.get(
+                `/pickups/${requestId}/${deliveryId}/alternatives`,
+            );
+            return Array.isArray(data.requests) ? data.requests : [];
+        } catch (requestError) {
+            toast.error(
+                requestError.response?.data?.message ||
+                    "Unable to load alternative shelter requirements.",
+            );
+            return null;
+        }
+    }
+
     async function advance(row, action, body = {}) {
         if (lock.current) return false;
 
@@ -62,20 +88,27 @@ const usePickups = () => {
                 await API.post(`/pickups/${requestId}/claim`, payload);
             } else {
                 const deliveryId = encodeURIComponent(row.deliveryId);
-                await API.patch(
-                    `/pickups/${requestId}/${deliveryId}/${action}`,
-                    payload,
-                );
+                const path = `/pickups/${requestId}/${deliveryId}/${action}`;
+                if (action === "reassign") {
+                    await API.post(path, payload);
+                } else {
+                    await API.patch(path, payload);
+                }
             }
 
-            toast.success("Pickup updated successfully");
+            toast.success(
+                action === "return"
+                    ? "Return request sent; centre confirmation is still required."
+                    : action === "reassign"
+                      ? "Excess items reassigned successfully."
+                      : "Pickup updated successfully",
+            );
 
             const destinations = {
                 claim: "My Pickups",
                 collect: "Active Deliveries",
                 deliver: "Delivery History",
                 cancel: "Delivery History",
-                return: "Delivery History",
             };
 
             if (destinations[action]) {
@@ -110,6 +143,7 @@ const usePickups = () => {
         busy,
         refresh,
         advance,
+        loadAlternatives,
     };
 };
 

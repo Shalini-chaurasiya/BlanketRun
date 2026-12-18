@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import {
     GetCommand,
+    QueryCommand,
     ScanCommand,
     TransactWriteCommand
 } from "@aws-sdk/lib-dynamodb";
@@ -117,6 +118,12 @@ const need = (request) => {
     );
 };
 
+const hasActiveVolunteerPickup = (request) =>
+    (request.deliveries || []).some((delivery) =>
+        delivery.volunteerId &&
+        ["Claimed", "In Transit", "Delivered"].includes(delivery.status)
+    );
+
 
 // ================= FORMAT REQUEST DETAILS =================
 
@@ -184,9 +191,13 @@ export const list = async (req, res) => {
 
                 Confirmed: "confirmed",
 
-                Cancelled: delivery.returnedAt
-                    ? "returned"
-                    : "cancelled"
+                Cancelled: delivery.returnRequests?.some(
+                    (item) => item.status === "Pending"
+                )
+                    ? "return_pending"
+                    : delivery.returnedAt
+                        ? "returned"
+                        : "cancelled"
             };
 
             const status = statusMap[delivery.status];
@@ -194,6 +205,12 @@ export const list = async (req, res) => {
             if (!status) {
                 continue;
             }
+
+            const currentNeed = need(request);
+            const excessQuantity = Math.max(
+                0,
+                delivery.quantity - currentNeed
+            );
 
             rows.push({
 
@@ -224,12 +241,20 @@ export const list = async (req, res) => {
                 returnedAt: delivery.returnedAt,
 
                 actualQuantity: delivery.actualQuantity,
+                originalQuantity:
+                    delivery.originalQuantity ?? delivery.quantity,
+                reassignedQuantity:
+                    delivery.reassignedQuantity ?? 0,
+                returnRequests:
+                    delivery.returnRequests || [],
+                currentNeed,
+                excessQuantity,
 
                 needsReview:
 
                     ["claimed", "collected"].includes(status) &&
 
-                    delivery.quantity > need(request)
+                    excessQuantity > 0
             });
         }
 
@@ -238,19 +263,13 @@ export const list = async (req, res) => {
 
         // Skip fulfilled, cancelled or already reserved requests.
 
-        const hasActiveVolunteerPickup = (
-            request.deliveries || []
-        ).some((delivery) =>
-            delivery.volunteerId &&
-            ["Claimed", "In Transit", "Delivered"].includes(
-                delivery.status
-            )
-        );
+        const activeVolunteerPickup =
+            hasActiveVolunteerPickup(request);
 
         if (
             !need(request) ||
             (request.reservedQuantity ?? 0) !== 0 ||
-            hasActiveVolunteerPickup
+            activeVolunteerPickup
         ) {
             continue;
         }
@@ -312,6 +331,413 @@ const conflict = (res) => {
 
         message:
             "Stock, request or pickup changed. Refresh and try again."
+    });
+};
+
+const requestVersionCondition = (request) => ({
+    ConditionExpression:
+        "attribute_exists(requestId) AND shelterId = :shelterId " +
+        "AND #version = :version AND reservedQuantity = :reserved " +
+        "AND receivedQuantity = :received " +
+        "AND requiredQuantity = :required AND cancelled = :cancelled",
+    ExpressionAttributeNames: {
+        "#version": "version"
+    },
+    ExpressionAttributeValues: {
+        ":shelterId": request.shelterId,
+        ":version": request.version,
+        ":reserved": request.reservedQuantity ?? 0,
+        ":received": request.receivedQuantity ?? 0,
+        ":required": request.requiredQuantity,
+        ":cancelled": request.cancelled === true
+    }
+});
+
+const putRequest = (request, current = request) => ({
+    Put: {
+        TableName: requests,
+        Item: summarize(request),
+        ...requestVersionCondition(current)
+    }
+});
+
+const readRequest = async (requestId) => {
+    const result = await db.send(new GetCommand({
+        TableName: requests,
+        Key: { requestId },
+        ConsistentRead: true
+    }));
+
+    return result.Item;
+};
+
+const transactionConflict = (error) =>
+    error.name === "TransactionCanceledException";
+
+// ================= LIST ALTERNATE SHELTER REQUIREMENTS =================
+
+export const listAlternatives = async (req, res) => {
+    const { requestId, deliveryId } = req.params;
+    const source = await readRequest(requestId);
+    const delivery = source?.deliveries?.find((item) =>
+        item.deliveryId === deliveryId &&
+        item.volunteerId === req.user.userId
+    );
+
+    if (!delivery || delivery.status !== "In Transit") {
+        return res.status(404).json({
+            success: false,
+            message: "Pickup not found"
+        });
+    }
+
+    const excessQuantity = Math.max(
+        0,
+        delivery.quantity - need(source)
+    );
+
+    if (!excessQuantity) {
+        return res.status(409).json({
+            success: false,
+            message: "This pickup has no excess quantity to reassign"
+        });
+    }
+
+    const candidates = await scan(requests);
+    const alternatives = candidates
+        .filter((request) =>
+            request.requestId !== source.requestId &&
+            request.itemType === source.itemType &&
+            !request.cancelled &&
+            need(request) - (request.reservedQuantity ?? 0) > 0 &&
+            !hasActiveVolunteerPickup(request)
+        )
+        .map((request) => ({
+            requestId: request.requestId,
+            shelterName: request.shelterName,
+            itemType: request.itemType,
+            remainingQuantity: Math.max(
+                0,
+                need(request) - (request.reservedQuantity ?? 0)
+            ),
+            version: request.version
+        }));
+
+    return res.status(200).json({
+        success: true,
+        requests: alternatives
+    });
+};
+
+// ================= REALLOCATE EXCESS IN-TRANSIT ITEMS =================
+
+export const reassignExcess = async (req, res) => {
+    const { requestId, deliveryId } = req.params;
+    const {
+        version,
+        destinationRequestId,
+        destinationVersion,
+        quantity
+    } = req.body || {};
+
+    if (
+        typeof destinationRequestId !== "string" ||
+        destinationRequestId === requestId ||
+        !Number.isSafeInteger(quantity) ||
+        quantity < 1 ||
+        quantity > 99999
+    ) {
+        return res.status(400).json({
+            success: false,
+            message: "Enter a valid destination and quantity"
+        });
+    }
+
+    const [source, destination] = await Promise.all([
+        readRequest(requestId),
+        readRequest(destinationRequestId)
+    ]);
+
+    if (!source || !destination) {
+        return res.status(404).json({
+            success: false,
+            message: "Requirement not found"
+        });
+    }
+
+    if (
+        !Number.isSafeInteger(version) ||
+        version !== source.version ||
+        !Number.isSafeInteger(destinationVersion) ||
+        destinationVersion !== destination.version
+    ) {
+        return conflict(res);
+    }
+
+    const delivery = (source.deliveries || []).find((item) =>
+        item.deliveryId === deliveryId &&
+        item.volunteerId === req.user.userId
+    );
+    const excessQuantity = delivery
+        ? Math.max(0, delivery.quantity - need(source))
+        : 0;
+    const destinationNeed = Math.max(
+        0,
+        need(destination) - (destination.reservedQuantity ?? 0)
+    );
+
+    if (
+        !delivery ||
+        delivery.status !== "In Transit" ||
+        source.reservedQuantity !== delivery.quantity ||
+        quantity > excessQuantity ||
+        destination.cancelled ||
+        source.itemType !== destination.itemType ||
+        destinationNeed < quantity ||
+        hasActiveVolunteerPickup(destination)
+    ) {
+        return conflict(res);
+    }
+
+    const now = new Date().toISOString();
+    const newDeliveryId = randomUUID();
+    const originalQuantity =
+        delivery.originalQuantity ?? delivery.quantity;
+    const sourceBefore = { ...source };
+    const destinationBefore = { ...destination };
+
+    delivery.originalQuantity = originalQuantity;
+    delivery.quantity -= quantity;
+    delivery.reassignedQuantity =
+        (delivery.reassignedQuantity ?? 0) + quantity;
+    delivery.excessQuantity = Math.max(
+        0,
+        delivery.quantity - need(source)
+    );
+    delivery.reassignments = [
+        ...(delivery.reassignments || []),
+        {
+            destinationRequestId,
+            deliveryId: newDeliveryId,
+            quantity,
+            createdAt: now
+        }
+    ];
+    delivery.updatedAt = now;
+
+    source.reservedQuantity -= quantity;
+    source.version += 1;
+    source.updatedAt = now;
+
+    const reassignedDelivery = {
+        deliveryId: newDeliveryId,
+        centreId: delivery.centreId,
+        centreName: delivery.centreName,
+        quantity,
+        originalQuantity: quantity,
+        volunteerId: delivery.volunteerId,
+        volunteerName: delivery.volunteerName,
+        status: "In Transit",
+        createdAt: now,
+        pickedUpAt: delivery.pickedUpAt,
+        updatedAt: now,
+        reassignedFromRequestId: requestId,
+        reassignedFromDeliveryId: deliveryId
+    };
+
+    destination.deliveries ??= [];
+    destination.deliveries.push(reassignedDelivery);
+    destination.reservedQuantity =
+        (destination.reservedQuantity ?? 0) + quantity;
+    destination.version += 1;
+    destination.updatedAt = now;
+
+    const writes = [
+        putRequest(source, sourceBefore),
+        putRequest(destination, destinationBefore),
+        {
+            Update: {
+                TableName: events,
+                Key: {
+                    centreId: delivery.centreId,
+                    id: deliveryId
+                },
+                UpdateExpression:
+                    "SET quantity = :quantity, " +
+                    "originalQuantity = if_not_exists(originalQuantity, :original), " +
+                    "reassignedQuantity = :reassigned, updatedAt = :now",
+                ConditionExpression:
+                    "#status = :outgoing AND requestId = :requestId " +
+                    "AND volunteerManaged = :yes AND quantity = :oldQuantity",
+                ExpressionAttributeNames: {
+                    "#status": "status"
+                },
+                ExpressionAttributeValues: {
+                    ":quantity": delivery.quantity,
+                    ":original": originalQuantity,
+                    ":reassigned": delivery.reassignedQuantity,
+                    ":now": now,
+                    ":outgoing": "Outgoing",
+                    ":requestId": requestId,
+                    ":yes": true,
+                    ":oldQuantity": delivery.quantity + quantity
+                }
+            }
+        },
+        {
+            Put: {
+                TableName: events,
+                Item: {
+                    centreId: delivery.centreId,
+                    id: newDeliveryId,
+                    requestId: destinationRequestId,
+                    volunteerManaged: true,
+                    volunteer: delivery.volunteerName,
+                    itemType: source.itemType,
+                    quantity,
+                    originalQuantity: quantity,
+                    status: "Outgoing",
+                    reassignedFromRequestId: requestId,
+                    reassignedFromDeliveryId: deliveryId,
+                    createdAt: now,
+                    updatedAt: now
+                },
+                ConditionExpression: "attribute_not_exists(centreId)"
+            }
+        }
+    ];
+
+    try {
+        await db.send(new TransactWriteCommand({ TransactItems: writes }));
+    } catch (error) {
+        if (transactionConflict(error)) {
+            return conflict(res);
+        }
+        throw error;
+    }
+
+    return res.status(200).json({
+        success: true,
+        message: "Excess items reassigned successfully",
+        delivery: reassignedDelivery,
+        version: source.version,
+        destinationVersion: destination.version
+    });
+};
+
+// ================= REQUEST A PHYSICAL RETURN TO CENTRE =================
+
+export const requestReturn = async (req, res) => {
+    const { requestId, deliveryId } = req.params;
+    const { version, quantity, returnAll = false } = req.body || {};
+    const request = await readRequest(requestId);
+
+    if (!request) {
+        return res.status(404).json({
+            success: false,
+            message: "Request not found"
+        });
+    }
+
+    if (!Number.isSafeInteger(version) || version !== request.version) {
+        return conflict(res);
+    }
+
+    const delivery = (request.deliveries || []).find((item) =>
+        item.deliveryId === deliveryId &&
+        item.volunteerId === req.user.userId
+    );
+    const excessQuantity = delivery
+        ? Math.max(0, delivery.quantity - need(request))
+        : 0;
+    const maxReturn = returnAll === true
+        ? delivery?.quantity ?? 0
+        : excessQuantity;
+
+    if (
+        !delivery ||
+        delivery.status !== "In Transit" ||
+        request.reservedQuantity !== delivery.quantity ||
+        !Number.isSafeInteger(quantity) ||
+        quantity < 1 ||
+        quantity > maxReturn
+    ) {
+        return conflict(res);
+    }
+
+    const now = new Date().toISOString();
+    const returnId = randomUUID();
+    const requestBefore = { ...request };
+    const returnRequest = {
+        returnId,
+        quantity,
+        status: "Pending",
+        requestedAt: now,
+        centreId: delivery.centreId,
+        centreName: delivery.centreName,
+        volunteerId: delivery.volunteerId,
+        volunteerName: delivery.volunteerName
+    };
+
+    delivery.originalQuantity ??= delivery.quantity;
+    delivery.quantity -= quantity;
+    delivery.returnRequests = [
+        ...(delivery.returnRequests || []),
+        returnRequest
+    ];
+    delivery.returnQuantityPending =
+        (delivery.returnQuantityPending ?? 0) + quantity;
+    delivery.updatedAt = now;
+
+    request.reservedQuantity -= quantity;
+    if (delivery.quantity === 0) {
+        delivery.status = "Cancelled";
+        delivery.cancelledAt = now;
+    }
+    request.version += 1;
+    request.updatedAt = now;
+
+    const returnEvent = {
+        centreId: delivery.centreId,
+        id: returnId,
+        requestId,
+        deliveryId,
+        volunteerManaged: true,
+        volunteer: delivery.volunteerName,
+        itemType: request.itemType,
+        quantity,
+        status: "Return Pending",
+        returnStatus: "Pending",
+        createdAt: now,
+        updatedAt: now
+    };
+
+    try {
+        await db.send(new TransactWriteCommand({
+            TransactItems: [
+                putRequest(request, requestBefore),
+                {
+                    Put: {
+                        TableName: events,
+                        Item: returnEvent,
+                        ConditionExpression:
+                            "attribute_not_exists(centreId)"
+                    }
+                }
+            ]
+        }));
+    } catch (error) {
+        if (transactionConflict(error)) {
+            return conflict(res);
+        }
+        throw error;
+    }
+
+    return res.status(201).json({
+        success: true,
+        message: "Return request sent; inventory updates after centre confirmation",
+        returnRequest,
+        version: request.version
     });
 };
 
@@ -546,7 +972,7 @@ export const change = (action) => async (req, res) => {
 
                     ? "Shelter requirement reduced. Cancel this pickup and claim the revised quantity."
 
-                    : "Shelter requirement reduced. Return the full bundle to the collection centre before confirming return."
+                    : "Shelter requirement reduced. Reassign or request a return for the excess quantity first."
             });
         }
 
@@ -588,40 +1014,12 @@ export const change = (action) => async (req, res) => {
 
         // ================= CANCEL OR RETURN PICKUP =================
 
-        } else if (
-
-            action === "cancel" ||
-
-            action === "return"
-
-        ) {
-
-            // Physical return confirmation is mandatory
-            // after collection.
-
-            if (
-                action === "return" &&
-                req.body?.returnedToCentre !== true
-            ) {
-
-                return res.status(400).json({
-
-                    success: false,
-
-                    message: "Confirm physical return first"
-                });
-            }
+        } else if (action === "cancel") {
 
 
             delivery.status = "Cancelled";
 
             delivery.cancelledAt = now;
-
-
-            if (!beforeCollection) {
-
-                delivery.returnedAt = now;
-            }
 
 
             // Release shelter reservation.
@@ -640,18 +1038,9 @@ export const change = (action) => async (req, res) => {
                 : 0;
 
 
-            previous = beforeCollection
+            previous = "Reserved";
 
-                ? "Reserved"
-
-                : "Outgoing";
-
-
-            eventStatus = beforeCollection
-
-                ? "Released"
-
-                : "Returned";
+            eventStatus = "Released";
 
         } else {
 
@@ -894,7 +1283,6 @@ export const change = (action) => async (req, res) => {
 
         cancel: "Pickup cancelled successfully",
 
-        return: "Items returned successfully"
     };
 
 

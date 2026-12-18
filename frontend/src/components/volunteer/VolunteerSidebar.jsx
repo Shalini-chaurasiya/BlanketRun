@@ -12,6 +12,7 @@ import { Link } from "react-router-dom";
 const menu = [
     ["Dashboard", House],
     ["Available Pickups", ClipboardList],
+    ["Home Pickups", House],
     ["My Pickups", Package],
     ["Active Deliveries", Truck],
     ["Delivery History", History],

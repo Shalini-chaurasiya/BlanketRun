@@ -18,7 +18,9 @@ import {
 
     cancelPickup,
 
-    markDelivered
+    markDelivered,
+
+    confirmPickupReturn
 
 } from "../controllers/inventoryController.js";
 
@@ -124,6 +126,13 @@ router.post(
 router.post(
     "/pickups/:id/cancel",
     cancelPickup
+);
+
+// ================= CONFIRM VOLUNTEER RETURN =================
+
+router.post(
+    "/returns/:id/confirm",
+    confirmPickupReturn
 );
 
 
