@@ -56,7 +56,7 @@ const Login = () => {
             if (!user.role) {
                 await selectRole(selectedRole);
                 toast.success("Login successful!");
-                navigate("/complete-profile", { replace: true });
+                navigate("/", { replace: true });
                 return;
             }
 
@@ -77,25 +77,7 @@ const Login = () => {
             }
 
             toast.success("Login successful!");
-
-            // Incomplete profile
-            if (!user.isProfileComplete) {
-                navigate("/complete-profile", { replace: true });
-                return;
-            }
-
-            // Role-based dashboard redirection
-            const dashboardRoutes = {
-                donor: "/donor/dashboard",
-                volunteer: "/volunteer/dashboard",
-                collectionCentre: "/centre/dashboard",
-                shelter: "/shelter/dashboard"
-            };
-
-            navigate(
-                dashboardRoutes[user.role] || "/",
-                { replace: true }
-            );
+            navigate("/", { replace: true });
 
         } catch (error) {
 

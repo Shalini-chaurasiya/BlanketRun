@@ -3,15 +3,20 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 
+
+// ================= IMPORT ROUTES =================
+
 import authRoutes from "./routes/authRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
-import bundleRoutes from "./routes/bundleRoutes.js";
-import needRoutes from "./routes/needRoutes.js";
+import profileRoutes from "./routes/profileRoutes.js";
+
 
 const app = express();
 
 
 // ================= ENV VALIDATION =================
+
+// JWT Secret Validation
 
 if (
     !process.env.JWT_SECRET ||
@@ -20,17 +25,15 @@ if (
     throw new Error("Please configure a secure JWT_SECRET");
 }
 
+
+// DynamoDB Table Validation
+
 if (!process.env.USERS_TABLE) {
     throw new Error("USERS_TABLE is missing");
 }
 
-if (!process.env.BUNDLES_TABLE) {
-    throw new Error("BUNDLES_TABLE is missing");
-}
 
-if (!process.env.NEEDS_TABLE) {
-    throw new Error("NEEDS_TABLE is missing");
-}
+// Frontend URL and SMTP Validation
 
 if (
     !process.env.FRONTEND_URL ||
@@ -43,88 +46,115 @@ if (
     );
 }
 
+
+// SMTP Port Validation
+
 const smtpPort = Number(process.env.SMTP_PORT);
-if (!Number.isInteger(smtpPort) || smtpPort < 1 || smtpPort > 65535) {
+
+if (
+    !Number.isInteger(smtpPort) ||
+    smtpPort < 1 ||
+    smtpPort > 65535
+) {
     throw new Error("SMTP_PORT must be a valid port number");
 }
 
+
+// Frontend URL Validation
+
+let frontendOrigin;
+
 try {
-    new URL(process.env.FRONTEND_URL);
+
+    const frontendUrl = new URL(
+        process.env.FRONTEND_URL.trim()
+    );
+
+    if (!["http:", "https:"].includes(frontendUrl.protocol)) {
+        throw new Error();
+    }
+
+    frontendOrigin = frontendUrl.origin;
+
 } catch {
-    throw new Error("FRONTEND_URL must be an absolute URL");
+
+    throw new Error(
+        "FRONTEND_URL must be a valid HTTP or HTTPS URL"
+    );
 }
 
 
 // ================= MIDDLEWARE =================
 
+// CORS Configuration
+
 app.use(
     cors({
-        origin: process.env.FRONTEND_URL || "http://localhost:5173",
-        methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
-        allowedHeaders: ["Content-Type", "Authorization"]
+        origin: frontendOrigin,
+
+        methods: [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE",
+            "OPTIONS"
+        ],
+
+        allowedHeaders: [
+            "Content-Type",
+            "Authorization"
+        ]
     })
 );
 
-app.use(express.json({ limit: "100kb" }));
+
+// JSON Body Parser
+
+app.use(
+    express.json({
+        limit: "100kb"
+    })
+);
 
 
 // ================= HEALTH CHECK =================
 
 app.get("/api/health", (req, res) => {
-    res.status(200).json({
+
+    return res.status(200).json({
         success: true,
         message: "Blanket Run Backend is running"
     });
 });
 
 
-// ================= ROUTES =================
+// ================= AUTHENTICATION ROUTES =================
 
 app.use("/api/auth", authRoutes);
 
+
+// ================= PROFILE ROUTES =================
+
+app.use("/api/users", profileRoutes);
+
+
+// ================= USER ROUTES =================
+
 app.use("/api/users", userRoutes);
-
-app.use("/api/bundles", bundleRoutes);
-
-app.use("/api/needs", needRoutes);
 
 
 // ================= INVALID ROUTE =================
 
 app.use((req, res) => {
-    res.status(404).json({
+
+    return res.status(404).json({
         success: false,
         message: "Route not found"
     });
 });
 
 
-// ================= ERROR HANDLER =================
-
-// Keeps errors thrown before a controller (bad JSON, body too large) in our JSON shape.
-// Express only treats this as an error handler because it takes all four arguments.
-app.use((error, req, res, next) => {
-
-    if (error.type === "entity.parse.failed") {
-        return res.status(400).json({
-            success: false,
-            message: "Request body must be valid JSON"
-        });
-    }
-
-    if (error.type === "entity.too.large") {
-        return res.status(413).json({
-            success: false,
-            message: "Request body is too large"
-        });
-    }
-
-    console.error("Unhandled error:", error.message);
-
-    return res.status(500).json({
-        success: false,
-        message: "Internal server error"
-    });
-});
+// ================= EXPORT APP =================
 
 export default app;

@@ -4,27 +4,37 @@ import {
     Navigate,
     useSearchParams
 } from "react-router-dom";
+
 import { Toaster } from "react-hot-toast";
 
-// Public Pages
+
+// ================= PUBLIC PAGES =================
+
 import Home from "./pages/Home.jsx";
 
-// Authentication Pages
+
+// ================= AUTHENTICATION PAGES =================
+
 import Login from "./pages/auth/Login.jsx";
 import Register from "./pages/auth/Register.jsx";
 import RoleSelection from "./pages/auth/RoleSelection.jsx";
 import ForgotPassword from "./pages/auth/ForgotPassword.jsx";
 import ResetPassword from "./pages/auth/ResetPassword.jsx";
+
+
+// ================= PROFILE PAGES =================
+
 import CompleteProfile from "./pages/auth/CompleteProfile.jsx";
+import MyProfile from "./pages/profile/MyProfile.jsx";
+import EditProfile from "./pages/profile/EditProfile.jsx";
 
-// Dashboards
-import CentreDashboard from "./pages/centre/CentreDashboard.jsx";
-import ShelterDashboard from "./pages/shelter/ShelterDashboard.jsx";
-import NewNeed from "./pages/shelter/NewNeed.jsx";
-import EditNeed from "./pages/shelter/EditNeed.jsx";
 
-// Protected Route
+// ================= PROTECTED ROUTE =================
+
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
+
+
+// ================= VALID ROLES =================
 
 const validRoles = new Set([
     "donor",
@@ -33,15 +43,25 @@ const validRoles = new Set([
     "shelter"
 ]);
 
+
+// ================= ROLE SELECTION VALIDATION =================
+
 const RequireRoleChoice = ({ children }) => {
+
     const [searchParams] = useSearchParams();
 
-    return validRoles.has(searchParams.get("role"))
+    const role = searchParams.get("role");
+
+    return validRoles.has(role)
         ? children
         : <Navigate to="/select-role" replace />;
 };
 
+
+// ================= PASSWORD RESET HANDLING =================
+
 const HomeOrResetPassword = () => {
+
     const [searchParams] = useSearchParams();
 
     return searchParams.get("reset-password") === "1"
@@ -49,9 +69,15 @@ const HomeOrResetPassword = () => {
         : <Home />;
 };
 
+
+// ================= MAIN APPLICATION =================
+
 const App = () => {
+
     return (
         <>
+            {/* ================= TOAST NOTIFICATIONS ================= */}
+
             <Toaster
                 position="top-right"
                 toastOptions={{
@@ -61,39 +87,11 @@ const App = () => {
 
             <Routes>
 
-                {/* ================= PUBLIC ROUTES ================= */}
+                {/* ================= HOME ================= */}
 
                 <Route
                     path="/"
                     element={<HomeOrResetPassword />}
-                />
-
-                <Route
-                    path="/register"
-                    element={
-                        <RequireRoleChoice>
-                            <Register />
-                        </RequireRoleChoice>
-                    }
-                />
-
-                <Route
-                    path="/login"
-                    element={
-                        <RequireRoleChoice>
-                            <Login />
-                        </RequireRoleChoice>
-                    }
-                />
-
-                <Route
-                    path="/forgot-password"
-                    element={<ForgotPassword />}
-                />
-
-                <Route
-                    path="/reset-password"
-                    element={<ResetPassword />}
                 />
 
 
@@ -105,7 +103,47 @@ const App = () => {
                 />
 
 
-                {/* ================= PROFILE COMPLETION ================= */}
+                {/* ================= REGISTER ================= */}
+
+                <Route
+                    path="/register"
+                    element={
+                        <RequireRoleChoice>
+                            <Register />
+                        </RequireRoleChoice>
+                    }
+                />
+
+
+                {/* ================= LOGIN ================= */}
+
+                <Route
+                    path="/login"
+                    element={
+                        <RequireRoleChoice>
+                            <Login />
+                        </RequireRoleChoice>
+                    }
+                />
+
+
+                {/* ================= FORGOT PASSWORD ================= */}
+
+                <Route
+                    path="/forgot-password"
+                    element={<ForgotPassword />}
+                />
+
+
+                {/* ================= RESET PASSWORD ================= */}
+
+                <Route
+                    path="/reset-password"
+                    element={<ResetPassword />}
+                />
+
+
+                {/* ================= COMPLETE PROFILE ================= */}
 
                 <Route
                     path="/complete-profile"
@@ -123,7 +161,19 @@ const App = () => {
                     path="/profile"
                     element={
                         <ProtectedRoute>
-                            <h1>My Profile Page</h1>
+                            <MyProfile />
+                        </ProtectedRoute>
+                    }
+                />
+
+
+                {/* ================= EDIT PROFILE ================= */}
+
+                <Route
+                    path="/profile/edit"
+                    element={
+                        <ProtectedRoute>
+                            <EditProfile />
                         </ProtectedRoute>
                     }
                 />
@@ -158,8 +208,10 @@ const App = () => {
                 <Route
                     path="/centre/dashboard"
                     element={
-                        <ProtectedRoute allowedRoles={["collectionCentre"]}>
-                            <CentreDashboard />
+                        <ProtectedRoute
+                            allowedRoles={["collectionCentre"]}
+                        >
+                            <h1>Collection Centre Dashboard</h1>
                         </ProtectedRoute>
                     }
                 />
@@ -171,25 +223,7 @@ const App = () => {
                     path="/shelter/dashboard"
                     element={
                         <ProtectedRoute allowedRoles={["shelter"]}>
-                            <ShelterDashboard />
-                        </ProtectedRoute>
-                    }
-                />
-
-                <Route
-                    path="/shelter/needs/new"
-                    element={
-                        <ProtectedRoute allowedRoles={["shelter"]}>
-                            <NewNeed />
-                        </ProtectedRoute>
-                    }
-                />
-
-                <Route
-                    path="/shelter/needs/:needId/edit"
-                    element={
-                        <ProtectedRoute allowedRoles={["shelter"]}>
-                            <EditNeed />
+                            <h1>Shelter Dashboard</h1>
                         </ProtectedRoute>
                     }
                 />
