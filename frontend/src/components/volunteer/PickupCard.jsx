@@ -2,6 +2,7 @@ import { useState } from "react";
 import { action, badge, linkButton, panel } from "../dashboard/dashboardStyles.js";
 import { getItemLabel } from "../../hooks/useInventory.js";
 import useDraft from "../../hooks/useDraft.js";
+import ClaimCountdown from "./ClaimCountdown.jsx";
 
 const statusLabels = {
     available: "Available",
@@ -10,6 +11,7 @@ const statusLabels = {
     delivered: "Delivered · awaiting shelter confirmation",
     confirmed: "Confirmed by shelter",
     cancelled: "Cancelled",
+    expired: "Claim expired · items back in stock",
     return_pending: "Return awaiting centre confirmation",
     returned: "Returned to centre",
     reassigned: "Reassigned to another shelter",
@@ -163,6 +165,10 @@ export default function PickupCard({
                         Claim pickup
                     </button>
                 </form>
+            )}
+
+            {row.status === "claimed" && (
+                <ClaimCountdown expiresAt={row.claimExpiresAt} />
             )}
 
             {row.status === "claimed" && (

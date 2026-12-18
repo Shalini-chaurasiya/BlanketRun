@@ -10,6 +10,8 @@
     "test:db": "node testDB.js",
     "test:concurrency": "node --test tests/concurrency.test.js",
     "test:notifications": "node --test tests/notifications.test.js",
+    "test:expiry": "node --test tests/claimExpiry.test.js",
+    "release:claims": "node scripts/releaseClaims.js",
     "create:all": "npm run create:tables && npm run create:inventory && npm run create:requests && npm run create:donations && npm run create:notifications",
     "create:tables": "node scripts/createTables.js",
     "create:inventory": "node scripts/createInventoryTables.js",

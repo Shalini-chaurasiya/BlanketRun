@@ -5,6 +5,7 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 
 import docClient from "../config/dynamodb.js";
+import { claimFields } from "../utils/claims.js";
 import { describeItems, notify } from "../utils/notify.js";
 
 
@@ -236,7 +237,9 @@ const calculateRequirementStatus = (request) => {
 
         excessQuantity,
 
-        needsReview: excessQuantity > 0
+        needsReview: excessQuantity > 0,
+
+        ...claimFields(deliveries)
     };
 };
 
