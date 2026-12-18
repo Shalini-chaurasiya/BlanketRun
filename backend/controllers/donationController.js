@@ -116,7 +116,7 @@ const fetchCentres = async () => {
                 ProjectionExpression:
                     "userId, #name, #profile.centreName, " +
                     "#profile.#address, #profile.city, " +
-                    "#profile.state, #profile.pincode, " +
+                    "#profile.#state, #profile.pincode, " +
                     "#profile.openingTime, #profile.closingTime, " +
                     "#profile.mapsLink",
 
@@ -128,7 +128,8 @@ const fetchCentres = async () => {
 
                     "#profile": "profile",
 
-                    "#address": "address"
+                    "#address": "address",
+                    "#state": "state"
                 },
 
                 ExpressionAttributeValues: {

@@ -867,7 +867,7 @@ export const confirmPickupReturn = async (req, res) => {
                             "SET #status = :returned, returnStatus = :confirmed, " +
                             "confirmedAt = :now, updatedAt = :now",
                         ConditionExpression:
-                            "#status = :pending AND returnStatus = :pending " +
+                            "#status = :pending AND returnStatus = :returnPending " +
                             "AND requestId = :requestId AND deliveryId = :deliveryId " +
                             "AND quantity = :quantity",
                         ExpressionAttributeNames: {
@@ -877,6 +877,7 @@ export const confirmPickupReturn = async (req, res) => {
                             ":returned": "Returned",
                             ":confirmed": "Confirmed",
                             ":pending": "Return Pending",
+                            ":returnPending": "Pending",
                             ":requestId": event.requestId,
                             ":deliveryId": event.deliveryId,
                             ":quantity": event.quantity,
