@@ -1,5 +1,11 @@
 import DataTable from "../../components/dashboard/DataTable.jsx";
-import { action, badge, panel } from "../../components/dashboard/dashboardStyles.js";
+import {
+    action,
+    getStatusBadge,
+    getUrgencyBadge,
+    linkButton,
+    panel,
+} from "../../components/dashboard/dashboardStyles.js";
 import { labels } from "../../hooks/useInventory.js";
 export default function MyRequirements({ rows, go, busy, save, overview = false }) {
     async function cancel(r) {
@@ -39,30 +45,28 @@ export default function MyRequirements({ rows, go, busy, save, overview = false 
                                     </p>
                                 )}
                             </td>
-                            <td>{r.requiredQuantity}</td>
-                            <td>{r.reservedQuantity}</td>
-                            <td>{r.receivedQuantity}</td>
-                            <td>{r.remainingQuantity}</td>
+                            <td className="tabular-nums">{r.requiredQuantity}</td>
+                            <td className="tabular-nums">{r.reservedQuantity}</td>
+                            <td className="tabular-nums">{r.receivedQuantity}</td>
+                            <td className="tabular-nums font-semibold">{r.remainingQuantity}</td>
                             <td>
-                                <span
-                                    className={
-                                        r.priority === "High"
-                                            ? "rounded-xl bg-orange-200 px-3 py-1"
-                                            : badge
-                                    }
-                                >
+                                <span className={getUrgencyBadge(r.priority)}>
                                     {r.priority}
                                 </span>
                             </td>
                             <td>
-                                {r.status}
+                                <span className={getStatusBadge(r.status)}>
+                                    {r.status}
+                                </span>
                                 {r.excessQuantity > 0 && (
-                                    <p className="text-orange-800">Reassign {r.excessQuantity}</p>
+                                    <p className="mt-1 text-xs font-semibold text-orange-800">
+                                        Reassign {r.excessQuantity}
+                                    </p>
                                 )}
                             </td>
                             <td>
                                 {!r.cancelled && r.status !== "Fulfilled" && (
-                                    <div className="flex gap-3">
+                                    <div className="flex items-center gap-2">
                                         <button
                                             className={action}
                                             disabled={busy}
@@ -72,7 +76,7 @@ export default function MyRequirements({ rows, go, busy, save, overview = false 
                                         </button>
                                         {!overview && (
                                             <button
-                                                className="text-red-800"
+                                                className="inline-flex min-h-[38px] items-center rounded-lg px-2.5 py-1.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50"
                                                 disabled={busy}
                                                 onClick={() => cancel(r)}
                                             >
@@ -86,10 +90,12 @@ export default function MyRequirements({ rows, go, busy, save, overview = false 
                     ))}
                 </DataTable>
             ) : (
-                <p>No matching requirements.</p>
+                <p className="rounded-xl bg-cream/70 p-6 text-center text-stone-600">
+                    No matching requirements yet.
+                </p>
             )}
             <button
-                className="mt-5 font-semibold underline text-emerald-900"
+                className={linkButton + " mt-5"}
                 disabled={busy}
                 onClick={() => go("Create Requirement")}
             >

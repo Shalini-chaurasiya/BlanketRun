@@ -2,15 +2,17 @@ export default function StatCard({ label, count, icon: Icon, highlight }) {
     return (
         <div
             className={
-                "text-center py-3 " +
-                (highlight ? "rounded-xl bg-[#e7f4d9]" : "sm:border-l border-stone-200")
+                "rounded-xl px-3 py-3.5 text-center transition " +
+                (highlight
+                    ? "bg-sage ring-1 ring-inset ring-emerald-200"
+                    : "sm:border-l sm:border-stone-200 sm:rounded-none")
             }
         >
-            <div className="flex flex-wrap items-center justify-center gap-1 sm:gap-2 text-xs sm:text-base font-medium">
-                <Icon size={20} className="text-emerald-950" />
+            <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs font-medium text-stone-600 sm:text-sm">
+                <Icon size={18} className="text-primary" />
                 {label}
             </div>
-            <p className="text-3xl font-bold mt-1">{count}</p>
+            <p className="mt-1 text-3xl font-bold text-primary tabular-nums">{count}</p>
         </div>
     );
 }

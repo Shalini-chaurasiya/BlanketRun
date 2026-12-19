@@ -308,7 +308,7 @@ function Workspace({ user, logout }) {
                         type="button"
                         disabled={busy}
                         onClick={() => go("Live Tracking")}
-                        className="flex items-center justify-center gap-2 bg-[#073e30] text-white px-5 py-3 rounded-xl font-semibold hover:bg-emerald-900 transition duration-200 disabled:opacity-50"
+                        className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 font-semibold text-white shadow-sm transition duration-200 hover:bg-secondary disabled:opacity-50"
                     >
 
                         <LocateFixed size={20} />
@@ -437,7 +437,7 @@ function Workspace({ user, logout }) {
                                 type="button"
                                 disabled={busy}
                                 onClick={() => go("Create Requirement")}
-                                className="bg-[#073e30] text-white flex items-center justify-center gap-2 py-3 px-5 rounded-xl font-semibold hover:bg-emerald-900 transition duration-200 disabled:opacity-50"
+                                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-primary py-2.5 px-5 font-semibold text-white shadow-sm hover:bg-secondary transition duration-200 disabled:opacity-50"
                             >
 
                                 <Package size={20} />
@@ -451,7 +451,7 @@ function Workspace({ user, logout }) {
                                 type="button"
                                 disabled={busy}
                                 onClick={() => go("Live Tracking")}
-                                className="flex items-center justify-center gap-2 border-2 border-[#073e30] text-[#073e30] py-3 px-5 rounded-xl font-semibold hover:bg-emerald-50 transition duration-200 disabled:opacity-50"
+                                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border-2 border-primary text-primary py-2.5 px-5 font-semibold hover:bg-emerald-50 transition duration-200 disabled:opacity-50"
                             >
 
                                 <LocateFixed size={20} />
@@ -608,7 +608,7 @@ function Workspace({ user, logout }) {
 
     return (
 
-        <div className="flex h-dvh flex-col overflow-hidden bg-[#faf7f1] text-[#10241e]">
+        <div className="flex h-dvh flex-col overflow-hidden bg-cream text-[#10241e]">
 
 
             {/* ================= NAVBAR ================= */}

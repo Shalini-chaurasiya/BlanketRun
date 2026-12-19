@@ -55,6 +55,7 @@ const Home = () => {
             description:
                 "Give your unused blankets, jackets and winter essentials a meaningful second life.",
             button: "Become a Donor",
+            to: "/register?role=donor",
             color: "bg-rose-100 text-rose-600"
         },
         {
@@ -63,6 +64,7 @@ const Home = () => {
             description:
                 "Help collect and deliver winter essentials to people who need them most.",
             button: "Join as Volunteer",
+            to: "/register?role=volunteer",
             color: "bg-emerald-100 text-emerald-700"
         },
         {
@@ -71,6 +73,7 @@ const Home = () => {
             description:
                 "Receive donations, manage inventory and coordinate volunteer pickups.",
             button: "Register Centre",
+            to: "/register?role=collectionCentre",
             color: "bg-blue-100 text-blue-600"
         },
         {
@@ -79,6 +82,7 @@ const Home = () => {
             description:
                 "Request winter essentials and coordinate deliveries for your community.",
             button: "Register Shelter",
+            to: "/register?role=shelter",
             color: "bg-amber-100 text-amber-600"
         }
     ];
@@ -145,7 +149,7 @@ const Home = () => {
                             <div className="flex flex-wrap gap-4 mt-8">
 
                                 <Link
-                                    to="/select-role"
+                                    to="/register?role=donor"
                                     className="flex items-center gap-2 bg-primary text-white px-7 py-4 rounded-xl font-semibold hover:bg-secondary transition shadow-md"
                                 >
 
@@ -156,7 +160,7 @@ const Home = () => {
                                 </Link>
 
                                 <Link
-                                    to="/select-role"
+                                    to="/register?role=volunteer"
                                     className="flex items-center gap-2 border-2 border-primary text-primary px-7 py-4 rounded-xl font-semibold hover:bg-primary hover:text-white transition"
                                 >
 
@@ -383,7 +387,7 @@ const Home = () => {
                                         </p>
 
                                         <Link
-                                            to="/select-role"
+                                            to={role.to}
                                             className="flex items-center gap-2 text-secondary font-semibold hover:text-primary"
                                         >
                                             {role.button}

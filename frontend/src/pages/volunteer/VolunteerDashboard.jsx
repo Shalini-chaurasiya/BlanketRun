@@ -293,7 +293,7 @@ function Workspace({ user, logout }) {
 
                         <div>
 
-                            <h3 className="font-bold text-lg text-[#073e30]">
+                            <h3 className="font-bold text-lg text-primary">
 
                                 Share Your Live Location
 
@@ -544,7 +544,7 @@ function Workspace({ user, logout }) {
                                         }
                                     >
 
-                                        <strong className="mb-2 block text-3xl">
+                                        <strong className="mb-2 block text-3xl tabular-nums text-primary">
 
                                             {
                                                 rows.filter(
@@ -583,7 +583,7 @@ function Workspace({ user, logout }) {
                                 className="bg-[#e0f1d1] rounded-2xl p-6 text-left hover:shadow-md transition duration-200"
                             >
 
-                                <strong className="mb-2 block text-3xl">
+                                <strong className="mb-2 block text-3xl tabular-nums text-primary">
 
                                     {homePickups.loading
                                         ? "…"
@@ -610,7 +610,7 @@ function Workspace({ user, logout }) {
 
                                     <div>
 
-                                        <strong className="mb-2 block text-3xl">
+                                        <strong className="mb-2 block text-3xl tabular-nums text-primary">
 
                                             {homePickups.loading
                                                 ? "…"
@@ -626,7 +626,7 @@ function Workspace({ user, logout }) {
 
                                     <LocateFixed
                                         size={34}
-                                        className="text-[#073e30]"
+                                        className="text-primary"
                                     />
 
                                 </div>
@@ -736,7 +736,7 @@ function Workspace({ user, logout }) {
 
     return (
 
-        <div className="flex h-dvh flex-col overflow-hidden bg-[#faf8f1] text-[#073e30]">
+        <div className="flex h-dvh flex-col overflow-hidden bg-cream text-primary">
 
 
             {/* ================= NAVBAR ================= */}

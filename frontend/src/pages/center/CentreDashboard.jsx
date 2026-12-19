@@ -39,7 +39,18 @@ export default function CentreDashboard() {
                     </button>
                 </p>
             );
-        if (loading) return <p role="status">Loading inventory…</p>;
+        if (loading)
+            return (
+                <div
+                    role="status"
+                    className="flex flex-col items-center justify-center gap-4 py-16"
+                >
+                    <div className="h-12 w-12 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+                    <p className="text-sm font-medium text-stone-500">
+                        Loading inventory…
+                    </p>
+                </div>
+            );
         if (form)
             return (
                 <StockForm
@@ -90,7 +101,7 @@ export default function CentreDashboard() {
         }
     }
     return (
-        <div className="flex h-dvh flex-col overflow-hidden bg-[#faf7f1] text-[#101b19]">
+        <div className="flex h-dvh flex-col overflow-hidden bg-cream text-[#101b19]">
             <DashboardNavbar navigate={navigate} busy={busy} />
             <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
                 <Sidebar page={page} navigate={navigate} busy={busy} logout={logout} />

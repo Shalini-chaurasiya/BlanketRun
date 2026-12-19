@@ -287,12 +287,21 @@ const Navbar = () => {
                                                     </div>
 
                                                     <p className="font-semibold text-gray-700">
-                                                        No notifications yet
+                                                        Live alerts live in your dashboard
                                                     </p>
 
-                                                    <p className="text-sm text-gray-400 mt-1">
-                                                        You're all caught up!
+                                                    <p className="text-center text-sm text-gray-500 mt-1">
+                                                        Open your dashboard to view pickups, deliveries, and updates.
                                                     </p>
+
+                                                    <button
+                                                        type="button"
+                                                        onClick={handleDashboard}
+                                                        className="mt-4 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-secondary"
+                                                    >
+                                                        <LayoutDashboard size={16} />
+                                                        Open Dashboard
+                                                    </button>
 
                                                 </div>
 

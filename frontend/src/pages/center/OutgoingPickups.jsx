@@ -1,6 +1,6 @@
 import { useState } from "react";
 import API from "../../services/api.js";
-import { action, panel, linkButton } from "../../components/dashboard/dashboardStyles.js";
+import { action, panel, secondaryAction } from "../../components/dashboard/dashboardStyles.js";
 import { getItemLabel } from "../../hooks/useInventory.js";
 
 // The API only lets the volunteer update pickups they claimed themselves.
@@ -111,7 +111,7 @@ export default function OutgoingPickups({ records, setForm, busy, save }) {
                             <button
                                 key={op}
                                 disabled={busy}
-                                className={op === "handover" ? action : linkButton}
+                                className={op === "handover" ? action : secondaryAction}
                                 onClick={() => {
                                     if (
                                         window.confirm(

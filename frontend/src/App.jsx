@@ -85,13 +85,13 @@ const LoadingScreen = () => {
 
     return (
 
-        <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-[#faf8f1]">
+        <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-cream">
 
-            <div className="h-12 w-12 border-4 border-[#073e30] border-t-transparent rounded-full animate-spin" />
+            <div className="h-12 w-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
 
             <p
                 role="status"
-                className="text-[#073e30] font-medium"
+                className="text-primary font-medium"
             >
 
                 Loading Blanket Run...

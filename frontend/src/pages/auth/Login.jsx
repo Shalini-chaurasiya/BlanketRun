@@ -11,7 +11,7 @@ import {
     Layers
 } from "lucide-react";
 
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import toast from "react-hot-toast";
 
 import { useAuth } from "../../context/AuthContext.jsx";
@@ -19,6 +19,7 @@ import { useAuth } from "../../context/AuthContext.jsx";
 const Login = () => {
 
     const navigate = useNavigate();
+    const reduceMotion = useReducedMotion();
 
     const { login, selectRole, logout } = useAuth();
     const [searchParams] = useSearchParams();
@@ -135,9 +136,9 @@ const Login = () => {
                 {/* Right Section */}
 
                 <motion.div
-                    initial={{ opacity: 0, y: 20 }}
+                    initial={reduceMotion ? false : { opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5 }}
+                    transition={{ duration: reduceMotion ? 0 : 0.5 }}
                     className="p-7 sm:p-12 lg:p-16 flex flex-col justify-center"
                 >
 
