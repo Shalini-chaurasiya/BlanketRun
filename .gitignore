@@ -39,3 +39,4 @@ coverage/
 
 # AWS SAM build files
 .aws-sam/
+.cph-ng/
