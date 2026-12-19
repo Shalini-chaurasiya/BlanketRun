@@ -15,6 +15,10 @@ import pickupRoutes from "./routes/pickupRoutes.js";
 import homePickupRoutes from "./routes/homePickupRoutes.js";
 import donationRoutes from "./routes/donationRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
+import trackingRoutes from "./routes/trackingRoutes.js";
+
+
+// ================= IMPORT UTILITIES =================
 
 import { isEmailConfigured } from "./utils/sendEmail.js";
 
@@ -62,25 +66,35 @@ if (process.env.JWT_SECRET.trim().length < 32) {
 const usersTable =
     process.env.USERS_TABLE;
 
+
 const inventoryTable =
     process.env.INVENTORY_TABLE ||
     "BlanketRunInventory";
+
 
 const centreEventsTable =
     process.env.CENTRE_EVENTS_TABLE ||
     "BlanketRunCentreEvents";
 
+
 const requestsTable =
     process.env.REQUESTS_TABLE ||
     "BlanketRunRequests";
+
 
 const donationsTable =
     process.env.DONATIONS_TABLE ||
     "BlanketRunDonations";
 
+
 const notificationsTable =
     process.env.NOTIFICATIONS_TABLE ||
     "BlanketRunNotifications";
+
+
+const trackingTable =
+    process.env.TRACKING_TABLE ||
+    "BlanketRunTracking";
 
 
 // ================= DYNAMODB TABLE VALIDATION =================
@@ -97,7 +111,9 @@ const tableNames = [
 
     donationsTable,
 
-    notificationsTable
+    notificationsTable,
+
+    trackingTable
 ];
 
 
@@ -115,7 +131,7 @@ for (const tableName of tableNames) {
 }
 
 
-// Ensure all table names are different
+// Ensure all configured table names are different
 
 if (new Set(tableNames).size !== tableNames.length) {
 
@@ -127,10 +143,11 @@ if (new Set(tableNames).size !== tableNames.length) {
 
 // ================= SMTP VALIDATION =================
 
-// Email is only needed for password resets, so the API
-// still starts (for example on Lambda) without it.
+// Email is only required for password reset.
+// The backend can start without SMTP configuration.
 
 const smtpPort = Number(process.env.SMTP_PORT);
+
 
 if (!isEmailConfigured()) {
 
@@ -139,9 +156,13 @@ if (!isEmailConfigured()) {
     );
 
 } else if (
+
     !Number.isInteger(smtpPort) ||
+
     smtpPort < 1 ||
+
     smtpPort > 65535
+
 ) {
 
     throw new Error(
@@ -160,6 +181,7 @@ try {
         process.env.FRONTEND_URL.trim()
     );
 
+
     if (
         !["http:", "https:"].includes(
             frontendUrl.protocol
@@ -168,6 +190,7 @@ try {
 
         throw new Error();
     }
+
 
     frontendOrigin = frontendUrl.origin;
 
@@ -298,14 +321,19 @@ app.use(
 // ================= VOLUNTEER PICKUP ROUTES =================
 
 app.use(
+
     "/api/pickups",
+
     pickupRoutes
 );
+
 
 // ================= DONOR HOME PICKUP ROUTES =================
 
 app.use(
+
     "/api/home-pickups",
+
     homePickupRoutes
 );
 
@@ -313,8 +341,32 @@ app.use(
 // ================= NOTIFICATION ROUTES =================
 
 app.use(
+
     "/api/notifications",
+
     notificationRoutes
+);
+
+
+// ================= LIVE TRACKING ROUTES =================
+
+// Prevent caching of sensitive location information.
+
+app.use(
+
+    "/api/tracking",
+
+    (req, res, next) => {
+
+        res.setHeader(
+            "Cache-Control",
+            "private, no-store"
+        );
+
+        next();
+    },
+
+    trackingRoutes
 );
 
 
@@ -378,6 +430,7 @@ app.use((err, req, res, next) => {
             err.message
         );
 
+
         return res.status(500).json({
 
             success: false,
@@ -427,7 +480,7 @@ app.use((err, req, res, next) => {
             success: false,
 
             message:
-                "Donation, inventory, pickup or shelter requirement has changed. Please refresh and try again."
+                "Donation, inventory, pickup, tracking session or shelter requirement has changed. Please refresh and try again."
         });
     }
 
@@ -462,6 +515,7 @@ app.use((err, req, res, next) => {
 
             err.message
         );
+
 
         return res.status(500).json({
 

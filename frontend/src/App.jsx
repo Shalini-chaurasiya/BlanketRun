@@ -1,3 +1,5 @@
+import { lazy, Suspense } from "react";
+
 import {
     Routes,
     Route,
@@ -29,24 +31,32 @@ import MyProfile from "./pages/profile/MyProfile.jsx";
 import EditProfile from "./pages/profile/EditProfile.jsx";
 
 
-// ================= DONOR PAGES =================
+// ================= DONOR DASHBOARD =================
 
-import DonorDashboard from "./pages/donor/DonorDashboard.jsx";
-
-
-// ================= VOLUNTEER PAGES =================
-
-import VolunteerDashboard from "./pages/volunteer/VolunteerDashboard.jsx";
+const DonorDashboard = lazy(() =>
+    import("./pages/donor/DonorDashboard.jsx")
+);
 
 
-// ================= COLLECTION CENTRE PAGES =================
+// ================= VOLUNTEER DASHBOARD =================
 
-import CentreDashboard from "./pages/center/CentreDashboard.jsx";
+const VolunteerDashboard = lazy(() =>
+    import("./pages/volunteer/VolunteerDashboard.jsx")
+);
 
 
-// ================= SHELTER PAGES =================
+// ================= COLLECTION CENTRE DASHBOARD =================
 
-import ShelterDashboard from "./pages/shelter/ShelterDashboard.jsx";
+const CentreDashboard = lazy(() =>
+    import("./pages/center/CentreDashboard.jsx")
+);
+
+
+// ================= SHELTER DASHBOARD =================
+
+const ShelterDashboard = lazy(() =>
+    import("./pages/shelter/ShelterDashboard.jsx")
+);
 
 
 // ================= PROTECTED ROUTE =================
@@ -54,7 +64,7 @@ import ShelterDashboard from "./pages/shelter/ShelterDashboard.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 
 
-// ================= NOTIFICATIONS =================
+// ================= NOTIFICATION PROVIDER =================
 
 import NotificationProvider from "./context/NotificationContext.jsx";
 
@@ -69,6 +79,30 @@ const validRoles = new Set([
 ]);
 
 
+// ================= LOADING SCREEN =================
+
+const LoadingScreen = () => {
+
+    return (
+
+        <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-[#faf8f1]">
+
+            <div className="h-12 w-12 border-4 border-[#073e30] border-t-transparent rounded-full animate-spin" />
+
+            <p
+                role="status"
+                className="text-[#073e30] font-medium"
+            >
+
+                Loading Blanket Run...
+
+            </p>
+
+        </div>
+    );
+};
+
+
 // ================= ROLE SELECTION VALIDATION =================
 
 const RequireRoleChoice = ({ children }) => {
@@ -78,22 +112,40 @@ const RequireRoleChoice = ({ children }) => {
     const role = searchParams.get("role");
 
     return validRoles.has(role)
+
         ? children
+
         : <Navigate to="/select-role" replace />;
 };
 
 
 // ================= DASHBOARD ROUTE =================
 
-// Notifications are only polled while a dashboard is open.
+// Provides role-based access and notification polling.
+// Live tracking is managed inside individual dashboards.
 
-const DashboardRoute = ({ role, children }) => (
-    <ProtectedRoute allowedRoles={[role]}>
-        <NotificationProvider>
-            {children}
-        </NotificationProvider>
-    </ProtectedRoute>
-);
+const DashboardRoute = ({
+    role,
+    children
+}) => {
+
+    return (
+
+        <ProtectedRoute allowedRoles={[role]}>
+
+            <NotificationProvider>
+
+                <Suspense fallback={<LoadingScreen />}>
+
+                    {children}
+
+                </Suspense>
+
+            </NotificationProvider>
+
+        </ProtectedRoute>
+    );
+};
 
 
 // ================= PASSWORD RESET HANDLING =================
@@ -103,7 +155,9 @@ const HomeOrResetPassword = () => {
     const [searchParams] = useSearchParams();
 
     return searchParams.get("reset-password") === "1"
+
         ? <ResetPassword />
+
         : <Home />;
 };
 
@@ -113,7 +167,9 @@ const HomeOrResetPassword = () => {
 const App = () => {
 
     return (
+
         <>
+
             {/* ================= TOAST NOTIFICATIONS ================= */}
 
             <Toaster
@@ -122,6 +178,7 @@ const App = () => {
                     duration: 3000
                 }}
             />
+
 
             <Routes>
 
@@ -146,8 +203,11 @@ const App = () => {
                 <Route
                     path="/register"
                     element={
+
                         <RequireRoleChoice>
+
                             <Register />
+
                         </RequireRoleChoice>
                     }
                 />
@@ -158,8 +218,11 @@ const App = () => {
                 <Route
                     path="/login"
                     element={
+
                         <RequireRoleChoice>
+
                             <Login />
+
                         </RequireRoleChoice>
                     }
                 />
@@ -186,8 +249,11 @@ const App = () => {
                 <Route
                     path="/complete-profile"
                     element={
+
                         <ProtectedRoute step="profile">
+
                             <CompleteProfile />
+
                         </ProtectedRoute>
                     }
                 />
@@ -198,8 +264,11 @@ const App = () => {
                 <Route
                     path="/profile"
                     element={
+
                         <ProtectedRoute>
+
                             <MyProfile />
+
                         </ProtectedRoute>
                     }
                 />
@@ -210,8 +279,11 @@ const App = () => {
                 <Route
                     path="/profile/edit"
                     element={
+
                         <ProtectedRoute>
+
                             <EditProfile />
+
                         </ProtectedRoute>
                     }
                 />
@@ -219,11 +291,16 @@ const App = () => {
 
                 {/* ================= DONOR DASHBOARD ================= */}
 
+                {/* Includes physical donations and live pickup tracking */}
+
                 <Route
                     path="/donor/dashboard"
                     element={
+
                         <DashboardRoute role="donor">
+
                             <DonorDashboard />
+
                         </DashboardRoute>
                     }
                 />
@@ -231,11 +308,16 @@ const App = () => {
 
                 {/* ================= VOLUNTEER DASHBOARD ================= */}
 
+                {/* Includes pickups, deliveries and GPS sharing */}
+
                 <Route
                     path="/volunteer/dashboard"
                     element={
+
                         <DashboardRoute role="volunteer">
+
                             <VolunteerDashboard />
+
                         </DashboardRoute>
                     }
                 />
@@ -246,8 +328,11 @@ const App = () => {
                 <Route
                     path="/centre/dashboard"
                     element={
+
                         <DashboardRoute role="collectionCentre">
+
                             <CentreDashboard />
+
                         </DashboardRoute>
                     }
                 />
@@ -255,11 +340,16 @@ const App = () => {
 
                 {/* ================= SHELTER DASHBOARD ================= */}
 
+                {/* Includes shelter requirements and live delivery tracking */}
+
                 <Route
                     path="/shelter/dashboard"
                     element={
+
                         <DashboardRoute role="shelter">
+
                             <ShelterDashboard />
+
                         </DashboardRoute>
                     }
                 />
@@ -273,6 +363,7 @@ const App = () => {
                 />
 
             </Routes>
+
         </>
     );
 };
