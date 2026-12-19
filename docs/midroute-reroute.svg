@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 400" width="1100" height="400" role="img" aria-labelledby="title desc">
+  <title id="title">Mid-Route Need Change and Surplus Reassignment</title>
+  <desc id="desc">Animated scenario where a volunteer carrying 20 blankets sees Shelter A drop its need from 20 to 12 mid-trip, delivering 12 to Shelter A and reassigning 8 excess blankets to Shelter B or returning to the centre.</desc>
+  <defs>
+    <linearGradient id="hdr3" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#064e3b"/>
+      <stop offset="100%" stop-color="#047857"/>
+    </linearGradient>
+    <marker id="arrSky3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L10 5 L0 9 Z" fill="#0284c7"/>
+    </marker>
+    <marker id="arrEm3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L10 5 L0 9 Z" fill="#059669"/>
+    </marker>
+    <marker id="arrVi3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L10 5 L0 9 Z" fill="#7c3aed"/>
+    </marker>
+    <marker id="arrSt3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L10 5 L0 9 Z" fill="#78716c"/>
+    </marker>
+    <style>
+      .flow { stroke-dasharray: 8 7; animation: f 1.3s linear infinite; }
+      @keyframes f { to { stroke-dashoffset: -15; } }
+      .alertPulse {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: p 2.2s ease-out infinite;
+      }
+      @keyframes p {
+        0% { transform: scale(1); opacity: 0.7; }
+        100% { transform: scale(1.45); opacity: 0; }
+      }
+    </style>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="1100" height="400" rx="18" fill="#faf8f2" stroke="#d6d3c7" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect width="1100" height="62" rx="18" fill="url(#hdr3)"/>
+  <rect y="44" width="1100" height="18" fill="url(#hdr3)"/>
+  <text x="32" y="39" fill="#faf8f2" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="19" font-weight="700">Mid-Route Need Change — Zero Blankets Lost on the Road</text>
+  <rect x="850" y="18" width="220" height="26" rx="13" fill="#ffffff" fill-opacity="0.14"/>
+  <text x="960" y="35" text-anchor="middle" fill="#fde68a" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="600">20 carried = 12 + 8 accounted</text>
+
+  <!-- Collection Centre -->
+  <g transform="translate(36, 152)">
+    <rect width="176" height="92" rx="14" fill="#ffffff" stroke="#0284c7" stroke-width="2"/>
+    <text x="88" y="32" text-anchor="middle" fill="#075985" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="14" font-weight="700">Collection Centre</text>
+    <text x="88" y="54" text-anchor="middle" fill="#57534e" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="12">20 blankets collected</text>
+    <rect x="24" y="64" width="128" height="20" rx="10" fill="#e0f2fe"/>
+    <text x="88" y="78" text-anchor="middle" fill="#0369a1" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="700">Reserved: 20 → 0</text>
+  </g>
+
+  <!-- Road from Centre to Split -->
+  <path d="M 212 198 H 390" fill="none" stroke="#0284c7" stroke-width="3.5" class="flow" marker-end="url(#arrSky3)"/>
+  <text x="302" y="184" text-anchor="middle" fill="#0369a1" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="700">In transit: 20 blankets</text>
+  <circle r="7" fill="#0284c7" stroke="#ffffff" stroke-width="2">
+    <animateMotion dur="2s" repeatCount="indefinite" path="M 212 198 H 390"/>
+  </circle>
+
+  <!-- Mid-Route Alert Gate -->
+  <g transform="translate(396, 134)">
+    <rect width="208" height="128" rx="16" fill="#fffbeb" stroke="#f59e0b" stroke-width="2.5"/>
+    <circle cx="104" cy="0" r="14" fill="none" stroke="#f59e0b" stroke-width="2" class="alertPulse"/>
+    <circle cx="104" cy="0" r="12" fill="#f59e0b"/>
+    <text x="104" y="4.5" text-anchor="middle" fill="#ffffff" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="13" font-weight="800">!</text>
+
+    <text x="104" y="38" text-anchor="middle" fill="#92400e" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="700">Shelter A Revised Need</text>
+    <text x="104" y="61" text-anchor="middle" fill="#78350f" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="15" font-weight="800">20  →  12 blankets</text>
+    <rect x="20" y="76" width="168" height="36" rx="10" fill="#fef3c7" stroke="#fbbf24"/>
+    <text x="104" y="92" text-anchor="middle" fill="#92400e" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700">excess = 8 flagged</text>
+    <text x="104" y="106" text-anchor="middle" fill="#b45309" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10">Items stay with volunteer</text>
+  </g>
+
+  <!-- Split Branch 1: Shelter A (12) -->
+  <path d="M 604 168 C 676 168, 692 126, 774 126" fill="none" stroke="#059669" stroke-width="3" class="flow" marker-end="url(#arrEm3)"/>
+  <circle r="6" fill="#059669" stroke="#ffffff" stroke-width="1.8">
+    <animateMotion dur="2.1s" repeatCount="indefinite" path="M 604 168 C 676 168, 692 126, 774 126"/>
+  </circle>
+  <rect x="652" y="116" width="76" height="22" rx="11" fill="#d1fae5" stroke="#34d399"/>
+  <text x="690" y="131" text-anchor="middle" fill="#064e3b" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700">12 items</text>
+
+  <!-- Split Branch 2: Shelter B (8 reassigned) -->
+  <path d="M 604 220 C 676 220, 692 222, 774 222" fill="none" stroke="#7c3aed" stroke-width="3" class="flow" marker-end="url(#arrVi3)"/>
+  <circle r="6" fill="#7c3aed" stroke="#ffffff" stroke-width="1.8">
+    <animateMotion dur="2.1s" begin="-0.6s" repeatCount="indefinite" path="M 604 220 C 676 220, 692 222, 774 222"/>
+  </circle>
+  <rect x="646" y="198" width="88" height="22" rx="11" fill="#ede9fe" stroke="#a78bfa"/>
+  <text x="690" y="213" text-anchor="middle" fill="#5b21b6" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700">8 reassigned</text>
+
+  <!-- Fallback Branch 3: Return to Centre -->
+  <path d="M 556 262 C 580 302, 668 298, 774 298" fill="none" stroke="#78716c" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#arrSt3)"/>
+
+  <!-- Destination Cards -->
+  <g transform="translate(780, 88)">
+    <rect width="284" height="74" rx="14" fill="#d1fae5" stroke="#059669" stroke-width="2"/>
+    <text x="18" y="28" fill="#064e3b" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="14" font-weight="700">Shelter A · Confirmed</text>
+    <text x="18" y="48" fill="#065f46" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="12">Receives &amp; confirms actual count: 12</text>
+    <text x="18" y="64" fill="#047857" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600">Need fulfilled ✓</text>
+  </g>
+
+  <g transform="translate(780, 182)">
+    <rect width="284" height="74" rx="14" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+    <text x="18" y="28" fill="#4c1d95" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="14" font-weight="700">Shelter B · Reassigned</text>
+    <text x="18" y="48" fill="#5b21b6" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="12">Receives the remaining 8 blankets</text>
+    <text x="18" y="64" fill="#6d28d9" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600">Both shelters notified automatically</text>
+  </g>
+
+  <g transform="translate(780, 274)">
+    <rect width="284" height="48" rx="12" fill="#f5f5f4" stroke="#a8a29e" stroke-width="1.4" stroke-dasharray="4 3"/>
+    <text x="18" y="21" fill="#44403c" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="12" font-weight="700">Or: Return to Centre</text>
+    <text x="18" y="37" fill="#78716c" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5">Stock restored only after physical receipt</text>
+  </g>
+
+  <!-- Formula Strip -->
+  <g transform="translate(36, 336)">
+    <rect width="1028" height="46" rx="12" fill="#064e3b"/>
+    <text x="514" y="28" text-anchor="middle" fill="#a7f3d0" font-family="ui-monospace, Consolas, monospace" font-size="12.5" font-weight="600">
+      need = max(0, required - received)   |   remaining = max(0, need - reserved)   |   excess = max(0, reserved - need)
+    </text>
+  </g>
+</svg>
