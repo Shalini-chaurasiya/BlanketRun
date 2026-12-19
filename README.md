@@ -45,18 +45,7 @@ Winter relief breaks down in the **coordination gaps** between people:
 
 ---
 
-## ✨ Why Judges Should Look Twice
-
-| | Capability | Engineering Guarantee |
-|:---:|---|---|
-| 🔒 | **Conflict-safe claiming** | Single DynamoDB `TransactWriteCommand` verifies request `version` + centre `available` stock + creates the audit event atomically. Tested with **20 simultaneous claims → 1 winner, 19 × `409 Conflict`**. |
-| 🔄 | **Mid-route need revision** | Shelters can lower or cancel needs while a driver is en route. Surplus is flagged as `excess` (never silently erased) for reassignment to another shelter or physical return. |
-| ⏱️ | **Self-healing 30-min claims** | An Amazon EventBridge rule triggers `releaseClaimsLambda.js` every minute to release stale unconfirmed claims — conditionally so it **never** undoes a `collected` bundle. |
-| 📦 | **Dual-perspective accounting** | Collection centres count stock leaving *reserved* on collection; shelters keep it counted as *incoming* until confirmed receipt with actual count. |
-| 📍 | **Privacy-first live tracking** | Opt-in browser Geolocation (15s sampling, 45s staleness window) stored in DynamoDB with **TTL auto-cleanup**. Only the donor or shelter on that exact trip can view it. |
-| 🛡️ | **Server-enforced RBAC** | Client role selection is UX only. Express middleware authorizes every endpoint from the signed JWT and persisted user record, with `bcrypt` hashing and rate limits. |
-
----
+![alt text](image.png)
 
 ## ⚡ The Hard Problem, Animated
 
