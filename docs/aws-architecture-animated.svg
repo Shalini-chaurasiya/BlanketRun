@@ -1,0 +1,178 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 420" width="1100" height="420" role="img" aria-labelledby="title desc">
+  <title id="title">Blanket Run Serverless AWS Architecture</title>
+  <desc id="desc">Animated architecture showing Amplify Hosting, API Gateway, Express Lambda, DynamoDB 7 tables, EventBridge scheduled expiry Lambda, and optional SMTP email.</desc>
+  <defs>
+    <linearGradient id="headBg" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#064e3b"/>
+      <stop offset="100%" stop-color="#047857"/>
+    </linearGradient>
+    <marker id="arrEmerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 1 L10 5 L0 9 Z" fill="#047857"/>
+    </marker>
+    <marker id="arrAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 1 L10 5 L0 9 Z" fill="#d97706"/>
+    </marker>
+    <marker id="arrSky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 1 L10 5 L0 9 Z" fill="#0284c7"/>
+    </marker>
+    <path id="p1" d="M 185 170 H 255"/>
+    <path id="p2" d="M 425 170 H 495"/>
+    <path id="p3" d="M 655 170 H 725"/>
+    <path id="p4" d="M 885 170 H 920 Q 940 170 940 150 V 140"/>
+    <path id="p5" d="M 355 322 H 495"/>
+    <path id="p6" d="M 655 322 H 800 Q 820 322 820 300 V 265"/>
+    <path id="p7" d="M 805 220 V 252 Q 805 270 825 270 H 920"/>
+    <style>
+      .flow {
+        stroke-dasharray: 7 7;
+        animation: moveDash 1.2s linear infinite;
+      }
+      @keyframes moveDash {
+        to { stroke-dashoffset: -14; }
+      }
+      .flowSlow {
+        stroke-dasharray: 6 8;
+        animation: moveDash 2s linear infinite;
+      }
+      .card { filter: drop-shadow(0 3px 6px rgba(6, 78, 59, 0.08)); }
+    </style>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="1100" height="420" rx="18" fill="#faf8f2" stroke="#d6d3c7" stroke-width="1.5"/>
+
+  <!-- Header bar -->
+  <rect width="1100" height="62" rx="18" fill="url(#headBg)"/>
+  <rect y="44" width="1100" height="18" fill="url(#headBg)"/>
+  <text x="32" y="39" fill="#faf8f2" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="19" font-weight="700">Serverless AWS Architecture — Live Request &amp; Scheduler Flow</text>
+  <rect x="888" y="18" width="182" height="26" rx="13" fill="#ffffff" fill-opacity="0.14"/>
+  <circle cx="905" cy="31" r="4" fill="#34d399">
+    <animate attributeName="opacity" values="1;0.25;1" dur="1.5s" repeatCount="indefinite"/>
+  </circle>
+  <text x="916" y="35" fill="#d1fae5" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="600">Region: ap-south-1</text>
+
+  <!-- AWS Cloud Boundary -->
+  <rect x="230" y="84" width="842" height="292" rx="16" fill="#e8f2e5" fill-opacity="0.48" stroke="#047857" stroke-opacity="0.32" stroke-dasharray="6 5" stroke-width="1.5"/>
+  <text x="248" y="106" fill="#064e3b" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="700" letter-spacing="0.6">AWS SERVERLESS CLOUD</text>
+
+  <!-- Connectors -->
+  <g fill="none" stroke-width="2.5">
+    <line x1="185" y1="170" x2="253" y2="170" stroke="#047857" class="flow" marker-end="url(#arrEmerald)"/>
+    <line x1="425" y1="170" x2="493" y2="170" stroke="#047857" class="flow" marker-end="url(#arrEmerald)"/>
+    <line x1="655" y1="170" x2="723" y2="170" stroke="#047857" class="flow" marker-end="url(#arrEmerald)"/>
+    <line x1="885" y1="170" x2="907" y2="170" stroke="#047857" class="flow" marker-end="url(#arrEmerald)"/>
+    <line x1="355" y1="322" x2="493" y2="322" stroke="#d97706" class="flowSlow" marker-end="url(#arrAmber)"/>
+    <path d="M 655 322 H 965 Q 985 322 985 302 V 270" stroke="#d97706" class="flowSlow" marker-end="url(#arrAmber)"/>
+    <path d="M 805 224 V 252 Q 805 268 785 268 H 760" stroke="#0284c7" stroke-dasharray="4 5" stroke-width="2" marker-end="url(#arrSky)"/>
+  </g>
+
+  <!-- Moving Data Packets -->
+  <circle r="5" fill="#064e3b" stroke="#ffffff" stroke-width="1.5">
+    <animateMotion dur="1.4s" repeatCount="indefinite" path="M 185 170 H 253"/>
+  </circle>
+  <circle r="5" fill="#047857" stroke="#ffffff" stroke-width="1.5">
+    <animateMotion dur="1.4s" begin="-0.35s" repeatCount="indefinite" path="M 425 170 H 493"/>
+  </circle>
+  <circle r="5" fill="#0284c7" stroke="#ffffff" stroke-width="1.5">
+    <animateMotion dur="1.4s" begin="-0.7s" repeatCount="indefinite" path="M 655 170 H 723"/>
+  </circle>
+  <circle r="5" fill="#4f46e5" stroke="#ffffff" stroke-width="1.5">
+    <animateMotion dur="1.1s" begin="-1.0s" repeatCount="indefinite" path="M 885 170 H 907"/>
+  </circle>
+  <circle r="5" fill="#f59e0b" stroke="#ffffff" stroke-width="1.5">
+    <animateMotion dur="2.2s" repeatCount="indefinite" path="M 355 322 H 493"/>
+  </circle>
+  <circle r="5" fill="#f59e0b" stroke="#ffffff" stroke-width="1.5">
+    <animateMotion dur="3.0s" begin="-0.8s" repeatCount="indefinite" path="M 655 322 H 965 Q 985 322 985 302 V 270"/>
+  </circle>
+
+  <!-- Card: Users -->
+  <g class="card" transform="translate(26, 122)">
+    <rect width="159" height="98" rx="14" fill="#ffffff" stroke="#d6d3c7" stroke-width="1.5"/>
+    <rect width="159" height="6" rx="3" fill="#064e3b"/>
+    <text x="80" y="34" text-anchor="middle" fill="#064e3b" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="14" font-weight="700">4 Platform Roles</text>
+    <text x="80" y="54" text-anchor="middle" fill="#57534e" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="11">Donor · Centre</text>
+    <text x="80" y="70" text-anchor="middle" fill="#57534e" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="11">Volunteer · Shelter</text>
+    <text x="80" y="88" text-anchor="middle" fill="#047857" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600">Mobile &amp; Desktop</text>
+  </g>
+
+  <!-- Card: Amplify Hosting -->
+  <g class="card" transform="translate(256, 122)">
+    <rect width="169" height="98" rx="14" fill="#ffffff" stroke="#fb923c" stroke-width="1.6"/>
+    <rect width="169" height="6" rx="3" fill="#ea580c"/>
+    <text x="84.5" y="34" text-anchor="middle" fill="#9a3412" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="700">AWS Amplify</text>
+    <text x="84.5" y="54" text-anchor="middle" fill="#57534e" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="11">React 19 + Vite 8</text>
+    <text x="84.5" y="70" text-anchor="middle" fill="#57534e" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="11">Tailwind 4 · Leaflet</text>
+    <text x="84.5" y="88" text-anchor="middle" fill="#c2410c" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600">HTTPS SPA Hosting</text>
+  </g>
+
+  <!-- Card: API Gateway -->
+  <g class="card" transform="translate(496, 122)">
+    <rect width="159" height="98" rx="14" fill="#ffffff" stroke="#38bdf8" stroke-width="1.6"/>
+    <rect width="159" height="6" rx="3" fill="#0284c7"/>
+    <text x="79.5" y="34" text-anchor="middle" fill="#075985" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="700">API Gateway</text>
+    <text x="79.5" y="54" text-anchor="middle" fill="#57534e" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="11">Routes /api/*</text>
+    <text x="79.5" y="70" text-anchor="middle" fill="#57534e" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="11">CORS &amp; Rate Limits</text>
+    <text x="79.5" y="88" text-anchor="middle" fill="#0369a1" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600">JSON REST Layer</text>
+  </g>
+
+  <!-- Card: Express Lambda -->
+  <g class="card" transform="translate(726, 122)">
+    <rect width="159" height="98" rx="14" fill="#ffffff" stroke="#f59e0b" stroke-width="1.6"/>
+    <rect width="159" height="6" rx="3" fill="#f59e0b"/>
+    <text x="79.5" y="34" text-anchor="middle" fill="#92400e" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="700">AWS Lambda</text>
+    <text x="79.5" y="54" text-anchor="middle" fill="#57534e" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="11">Express 5 API</text>
+    <text x="79.5" y="70" text-anchor="middle" fill="#57534e" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="11">serverless-http</text>
+    <text x="79.5" y="88" text-anchor="middle" fill="#b45309" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600">lambda.handler</text>
+  </g>
+
+  <!-- Card: DynamoDB (7 Tables) -->
+  <g class="card" transform="translate(910, 114)">
+    <rect width="144" height="156" rx="14" fill="#ffffff" stroke="#6366f1" stroke-width="1.8"/>
+    <rect width="144" height="28" rx="12" fill="#4338ca"/>
+    <rect y="16" width="144" height="12" fill="#4338ca"/>
+    <text x="72" y="19" text-anchor="middle" fill="#ffffff" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="12" font-weight="700">DynamoDB (7)</text>
+    <g font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="10" fill="#312e81">
+      <text x="14" y="48">• Users</text>
+      <text x="14" y="64">• Inventory</text>
+      <text x="14" y="80">• CentreEvents</text>
+      <text x="14" y="96">• Requests (ver)</text>
+      <text x="14" y="112">• Donations</text>
+      <text x="14" y="128">• Notifications</text>
+      <text x="14" y="144">• Tracking (TTL)</text>
+    </g>
+  </g>
+
+  <!-- Card: Optional SMTP -->
+  <g class="card" transform="translate(650, 248)">
+    <rect width="110" height="40" rx="10" fill="#ffffff" stroke="#7dd3fc" stroke-width="1.4"/>
+    <text x="55" y="18" text-anchor="middle" fill="#0369a1" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="700">SMTP (Optional)</text>
+    <text x="55" y="32" text-anchor="middle" fill="#64748b" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="9.5">Password Reset</text>
+  </g>
+
+  <!-- Card: EventBridge -->
+  <g class="card" transform="translate(248, 286)">
+    <rect width="107" height="72" rx="14" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
+    <text x="53.5" y="28" text-anchor="middle" fill="#92400e" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="700">EventBridge</text>
+    <text x="53.5" y="46" text-anchor="middle" fill="#b45309" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600">Every 1 min</text>
+    <text x="53.5" y="61" text-anchor="middle" fill="#78350f" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="9.5">Schedule rule</text>
+  </g>
+
+  <!-- Card: Release Claims Lambda -->
+  <g class="card" transform="translate(496, 286)">
+    <rect width="159" height="72" rx="14" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
+    <text x="79.5" y="26" text-anchor="middle" fill="#92400e" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="700">Expiry Lambda</text>
+    <text x="79.5" y="44" text-anchor="middle" fill="#57534e" font-family="ui-monospace, Consolas, monospace" font-size="9.5">releaseClaimsLambda</text>
+    <text x="79.5" y="60" text-anchor="middle" fill="#b45309" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10">Reclaims stale &gt;30m</text>
+  </g>
+
+  <!-- Bottom Edge Labels -->
+  <text x="220" y="160" text-anchor="middle" fill="#047857" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10" font-weight="600">HTTPS</text>
+  <text x="460" y="160" text-anchor="middle" fill="#047857" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10" font-weight="600">/api</text>
+  <text x="690" y="160" text-anchor="middle" fill="#047857" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10" font-weight="600">invoke</text>
+  <text x="424" y="313" text-anchor="middle" fill="#b45309" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10" font-weight="600">trigger</text>
+  <text x="815" y="313" text-anchor="middle" fill="#b45309" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10" font-weight="600">Conditional release (never undoes collected)</text>
+
+  <!-- Footer Note -->
+  <text x="32" y="401" fill="#57534e" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="11.5">Local dev replaces API Gateway/Lambda with Express (:5000) and points DynamoDB SDK at DynamoDB Local (:8000).</text>
+</svg>

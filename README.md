@@ -1,218 +1,299 @@
 <div align="center">
 
-# 🧣 Blanket Run
+<!-- Animated Vector Hero Banner -->
+<img src="docs/hero-banner.svg" alt="Blanket Run — Share Warmth. Deliver Hope. Animated banner showing a verified winter delivery traveling from donor through collection centre and volunteer to shelter." width="100%" />
 
-### Share Warmth. Deliver Hope.
+<br />
+<br />
 
-**Real-time coordination of physical winter donations between donors, collection centres, volunteers and shelters.**
+<!-- Badges -->
+![AWS Winter Hacks 2026](https://img.shields.io/badge/AWS%20Winter%20Hacks-2026-FF9900?style=for-the-badge&logo=amazonaws&logoColor=white)
+![React 19](https://img.shields.io/badge/React-19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
+![Vite 8](https://img.shields.io/badge/Vite-8-646CFF?style=for-the-badge&logo=vite&logoColor=white)
+![Tailwind CSS 4](https://img.shields.io/badge/Tailwind-4-0F172A?style=for-the-badge&logo=tailwindcss&logoColor=38BDF8)
+![Express 5](https://img.shields.io/badge/Express-5-111827?style=for-the-badge&logo=express&logoColor=white)
+![DynamoDB](https://img.shields.io/badge/Amazon%20DynamoDB-7%20Tables-4053D6?style=for-the-badge&logo=amazondynamodb&logoColor=white)
+![EventBridge](https://img.shields.io/badge/EventBridge-1m%20Expiry%20Sweep-FF4F8B?style=for-the-badge&logo=amazoneventbridge&logoColor=white)
 
-![AWS Winter Hacks 2026](https://img.shields.io/badge/AWS%20Winter%20Hacks-2026-FF9900?logo=amazonaws&logoColor=white)
-![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
-![Vite](https://img.shields.io/badge/Vite-frontend-646CFF?logo=vite&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-Express-339933?logo=nodedotjs&logoColor=white)
-![DynamoDB](https://img.shields.io/badge/Amazon-DynamoDB-4053D6?logo=amazondynamodb&logoColor=white)
-![Serverless](https://img.shields.io/badge/AWS-Lambda%20%2B%20API%20Gateway-FF9900?logo=awslambda&logoColor=white)
-
-[🚀 Live App](#) · [🎬 Demo Walkthrough](#demo-walkthrough) · [⚙️ Run Locally](#run-locally) · [💻 Source Code](https://github.com/Shalini-chaurasiya/BlanketRun)
+<p align="center">
+  <a href="#-try-the-demo-in-2-minutes"><strong>🎬 Demo Walkthrough</strong></a> ·
+  <a href="#-the-hard-problem-animated"><strong>⚡ How We Prevent Races</strong></a> ·
+  <a href="#-aws-serverless-architecture"><strong>☁️ AWS Architecture</strong></a> ·
+  <a href="#-api-reference"><strong>🔌 API</strong></a> ·
+  <a href="#-automated-tests"><strong>🧪 Tests</strong></a> ·
+  <a href="#-run-locally"><strong>⚙️ Run Locally</strong></a>
+</p>
 
 </div>
 
 ---
 
-## The Problem
+## ❄️ The Problem
 
-> A volunteer is carrying **20 blankets** when the shelter calls. Another donation just arrived, and they now need only **12**. Where do the other **8** go?
+> It is **9:00 PM on a cold winter night.** A volunteer picks up **20 blankets** and drives toward a shelter — when the shelter calls: another donation just arrived, so they only need **12**.
+>
+> **Where do the other 8 go?** And what if a second volunteer already promised those exact same 20 blankets five seconds earlier?
 
-Winter relief breaks down in the gaps between people: two volunteers promise the same pickup, a shelter revises its request mid-trip, or stock is counted twice. **Blanket Run** closes those gaps. It tracks who holds the items, who still needs them and what is already promised, so no blanket is double-booked or lost on the road.
+Winter relief breaks down in the **coordination gaps** between people:
 
-## Highlights
+- **Double-claimed pickups** send two volunteers to the same pile of blankets.
+- **Phantom stock** happens when pledged donations are treated as verified inventory.
+- **Stale shelter needs** leave surplus blankets stranded in someone's trunk mid-route.
+- **Silent abandoned claims** lock up urgently needed supplies indefinitely.
 
-| | Feature | Why it matters |
-|---|---|---|
-| 🔒 | **Conflict-safe claiming** | DynamoDB transactions and request versioning guarantee only one volunteer wins a claim. The other gets `409 Conflict`. |
-| 📦 | **Accurate stock accounting** | Available, reserved, in-transit and received counts are tracked separately, so the same item is never promised twice. |
-| 🔄 | **Mid-route request changes** | Shelters can revise needs without silently releasing items a volunteer is already carrying. |
-| 📍 | **Opt-in live tracking** | Volunteers choose to share location. Only the donor or shelter on that trip can follow it. |
-| 👥 | **Four role-based dashboards** | Donor, collection centre, volunteer and shelter, each with its own workflow. |
-| ☁️ | **Fully serverless on AWS** | Amplify Hosting, API Gateway, Lambda and DynamoDB. |
+**Blanket Run** solves all four using **DynamoDB atomic transactions, optimistic request versioning, an automated 30-minute EventBridge expiry Lambda, and opt-in live GPS tracking** — wrapped in four role-specific, mobile-first dashboards.
 
 ---
 
-## Demo Walkthrough
+## ✨ Why Judges Should Look Twice
 
-Use **separate browser profiles** for the two volunteers. Start with a centre holding **20 verified blankets** and a shelter requesting **all 20**.
-
-| Step | Action | What to watch |
+| | Capability | Engineering Guarantee |
 |:---:|---|---|
-| 1 | Both volunteers open **Available Pickups** before either claims the bundle. | Both see the same offer. |
-| 2 | Both try to claim all 20. | Only one claim succeeds. The centre shows **0 available, 20 reserved**. |
-| 3 | The winning volunteer collects the blankets and opts into location sharing. | The shelter can follow the incoming delivery. Nothing is marked received yet. |
-| 4 | The shelter reduces its request to **12**. | Eight blankets need reassignment. They are still with the volunteer. |
-| 5 | Reassign the eight to a second eligible shelter requesting eight. Complete both deliveries and confirm receipt. | Shelter A records **12**, Shelter B records **8**. All 20 are accounted for. |
-
-If no second shelter needs the items, use the **return workflow**. The centre only makes returned stock available after physical receipt.
-
-> **Verification status:** The latest frontend production build passed locally. The full two-volunteer scenario and live GPS flow still need verification on the hosted build.
+| 🔒 | **Conflict-safe claiming** | Single DynamoDB `TransactWriteCommand` verifies request `version` + centre `available` stock + creates the audit event atomically. Tested with **20 simultaneous claims → 1 winner, 19 × `409 Conflict`**. |
+| 🔄 | **Mid-route need revision** | Shelters can lower or cancel needs while a driver is en route. Surplus is flagged as `excess` (never silently erased) for reassignment to another shelter or physical return. |
+| ⏱️ | **Self-healing 30-min claims** | An Amazon EventBridge rule triggers `releaseClaimsLambda.js` every minute to release stale unconfirmed claims — conditionally so it **never** undoes a `collected` bundle. |
+| 📦 | **Dual-perspective accounting** | Collection centres count stock leaving *reserved* on collection; shelters keep it counted as *incoming* until confirmed receipt with actual count. |
+| 📍 | **Privacy-first live tracking** | Opt-in browser Geolocation (15s sampling, 45s staleness window) stored in DynamoDB with **TTL auto-cleanup**. Only the donor or shelter on that exact trip can view it. |
+| 🛡️ | **Server-enforced RBAC** | Client role selection is UX only. Express middleware authorizes every endpoint from the signed JWT and persisted user record, with `bcrypt` hashing and rate limits. |
 
 ---
 
-## Four Roles, One Delivery
+## ⚡ The Hard Problem, Animated
 
-| Role | Dashboard | Main actions |
+### 1. Twenty Volunteers Click "Claim" at the Exact Same Millisecond
+
+<div align="center">
+  <img src="docs/concurrency-race.svg" alt="Animated diagram showing 20 simultaneous volunteer claims hitting a DynamoDB TransactWriteCommand gate: 1 succeeds with HTTP 200 and 19 receive HTTP 409 Conflict." width="100%" />
+</div>
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant VA as Volunteer A
+    participant VB as Volunteer B
+    participant API as Express / Lambda
+    participant DDB as DynamoDB (Transaction)
+
+    Note over VA,VB: Both view Shelter A needing 20 blankets (version 1)
+    par Simultaneous claims
+        VA->>API: POST /api/pickups/:id/claim (v1, qty: 20)
+        VB->>API: POST /api/pickups/:id/claim (v1, qty: 20)
+    end
+    API->>DDB: TransactWrite (A): version==1 AND available>=20
+    DDB-->>API: COMMIT ✅ (version→2, available 20→0, reserved 0→20)
+    API-->>VA: 200 OK · Claimed (expires in 30 min)
+
+    API->>DDB: TransactWrite (B): version==1 AND available>=20
+    DDB-->>API: ConditionalCheckFailedException ❌
+    API-->>VB: 409 Conflict · Refresh availability & retry
+```
+
+### 2. Shelter Reduces Its Need While the Volunteer Is on the Road
+
+<div align="center">
+  <img src="docs/midroute-reroute.svg" alt="Animated diagram showing a volunteer carrying 20 blankets splitting into 12 confirmed at Shelter A and 8 reassigned to Shelter B or returned to the collection centre." width="100%" />
+</div>
+
+Every shelter requirement recalculates from three pure invariants:
+
+| Perspective | What counts as committed | Why it matters |
 |---|---|---|
-| 🎁 **Donor** | `/donor/dashboard` | Choose a collection centre, schedule a drop-off or home pickup, track donations, cancel eligible bookings |
-| 🏢 **Collection centre** | `/centre/dashboard` | Review incoming donations, verify condition and quantity, record walk-ins, manage stock, review outgoing pickups |
-| 🚚 **Volunteer** | `/volunteer/dashboard` | Find matching stock and shelter needs, claim a pickup, record collection, navigate, report delivery or return |
-| 🏠 **Shelter** | `/shelter/dashboard` | Publish needs with quantity, priority and deadline, revise requests, track shipments, confirm the actual count received |
-
-Users choose a role before registering or logging in. Registration collects name, email and password, and role-specific details are collected during profile completion. **The API authorizes from the authenticated account. Selecting a role in the browser does not grant access to it.**
+| **Collection Centre** | Items leave `reserved` stock as soon as the volunteer collects them | Prevents double-counting physical boxes sitting on the shelf |
+| **Shelter** | The same items stay counted as `incoming` until receipt is confirmed | Stops a second volunteer from rushing to fill a need that is already en route |
 
 ---
 
-## From Pledge to Receipt
+## 🔄 Claim & Delivery Lifecycle
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> available : Shelter publishes need
+    available --> claimed : Volunteer claims (atomic tx)
+    claimed --> expired : EventBridge sweep (>30 min)
+    expired --> available : Stock & need restored once
+    claimed --> cancelled : Volunteer cancels claim
+    cancelled --> available : Stock & need restored once
+    claimed --> collected : Handover at centre
+    collected --> delivered : Driver marks delivered
+    delivered --> confirmed : Shelter confirms actual count
+    collected --> reassigned : Surplus moved to Shelter B
+    collected --> return_pending : Excess return requested
+    return_pending --> returned : Centre confirms physical receipt
+    returned --> available : Stock restored after check
+    confirmed --> [*]
+    reassigned --> [*]
+```
+
+---
+
+## ☁️ AWS Serverless Architecture
+
+<div align="center">
+  <img src="docs/aws-architecture-animated.svg" alt="Animated AWS Serverless Architecture showing Users, Amplify Hosting, API Gateway, Express Lambda, 7 DynamoDB tables, EventBridge scheduler, Expiry Lambda, and optional SMTP." width="100%" />
+</div>
+
+| AWS Service | Role in Blanket Run | Why this service fits |
+|---|---|---|
+| **AWS Amplify Hosting** | Builds & serves the React 19 + Vite 8 app (`frontend/`) over HTTPS | Required for browser Geolocation, instant GitHub CI/CD, zero server ops |
+| **Amazon API Gateway** | Routes `/api/*` REST traffic to Lambda with CORS & throttling | Managed TLS termination and pay-per-request scaling |
+| **AWS Lambda** (`lambda.js`) | Runs Express 5 through `serverless-http` (`lambda.handler`) | Zero idle cost between cold-night relief bursts |
+| **AWS Lambda** (`releaseClaimsLambda.js`) | Reclaims unconfirmed claims older than `CLAIM_TTL_MINUTES` (default `30`) | Idempotent conditional sweep — never releases `collected` shipments |
+| **Amazon EventBridge** | Fires `releaseClaimsLambda.js` every **1 minute** | Keeps stale claims from starving shelters without background polling servers |
+| **Amazon DynamoDB** | Stores 7 tables with `TransactWriteCommand`, `ConditionExpression`, GSIs, and **TTL** (`Tracking.expiresAt`) | Atomic cross-item transactions guarantee inventory correctness under concurrency |
+
+> **Local dev parity:** Running locally swaps API Gateway/Lambda for Express (`:5000`) and points the AWS SDK v3 client at **DynamoDB Local (`:8000`)** via `DYNAMODB_ENDPOINT`. Leaving `DYNAMODB_ENDPOINT` unset automatically targets real AWS DynamoDB using the Lambda execution role.
+
+### DynamoDB Data Model (7 Tables)
+
+| Table Env Var | Default Name | Responsibility |
+|---|---|---|
+| `USERS_TABLE` | `BlanketRunUsers` | Accounts, roles, profile details, `bcrypt` hashes, `tokenVersion` |
+| `INVENTORY_TABLE` | `BlanketRunInventory` | Verified per-centre `available` and `reserved` balances |
+| `CENTRE_EVENTS_TABLE` | `BlanketRunCentreEvents` | Append-only audit log of drop-offs, reservations, handovers, and returns |
+| `REQUESTS_TABLE` | `BlanketRunRequests` | Shelter needs, optimistic `version`, active claims, and `claimExpiresAt` |
+| `DONATIONS_TABLE` | `BlanketRunDonations` | Donor drop-off & home pickup pledges (separate from verified stock) |
+| `NOTIFICATIONS_TABLE` | `BlanketRunNotifications` | Private per-user alerts for claims, expiries, edits, returns, and deliveries |
+| `TRACKING_TABLE` | `BlanketRunTracking` | Latest opt-in GPS coordinates with **DynamoDB TTL** on `expiresAt` |
+
+### Complete Code Map
 
 ```mermaid
 flowchart LR
-    A["1. Schedule<br/>Donor pledges"] --> B["2. Verify<br/>Centre counts and checks"]
-    B --> C["3. Request<br/>Shelter states need"]
-    C --> D["4. Claim<br/>Volunteer reserves stock"]
-    D --> E["5. Collect<br/>Items leave the centre"]
-    E --> F["6. Confirm<br/>Shelter records actual count"]
-```
-
-1. **Schedule.** The donor selects item, quantity, condition, centre, date and time. The centre sees an *expected* donation. Stock is unchanged.
-2. **Verify.** The centre counts the items and checks their condition. Only usable items enter available stock.
-3. **Request.** The shelter states its total requirement. The service accounts for items already received and reserved.
-4. **Claim.** A volunteer chooses a matching centre and request. The claim reserves stock and records a shipment.
-5. **Collect.** The centre's reserved count falls when the items leave. The shelter still has an outstanding shipment.
-6. **Confirm.** The volunteer reports delivery. The shelter records the *actual* quantity received and explains any shortage. Outstanding demand is recalculated.
-
-There are two distinct journeys. A **home pickup** brings pledged items from a donor to a centre. A **shelter pickup** moves verified stock from a centre to a shelter. Only the second draws from available inventory.
-
----
-
-## Keeping Stock Accurate
-
-### Two volunteers claim the same pickup
-
-Each shelter request carries a **version**. A claim runs as a single **DynamoDB transaction** that:
-
-1. checks the request version and the stock balance,
-2. updates the request,
-3. moves stock from *available* to *reserved*, and
-4. creates the centre event.
-
-If two volunteers submit the same version, only one can commit. The other client receives **HTTP `409 Conflict`**, refreshes availability and chooses again. The same stock check also protects *separate* requests competing for the last items at one centre.
-
-### A shelter changes its needs mid-route
-
-The service recalculates demand with these rules:
-
-```text
-need      = cancelled ? 0 : max(0, required - received)
-remaining = max(0, need - reserved)
-excess    = max(0, reserved - need)
-```
-
-The centre and the shelter count different things:
-
-| Perspective | What it counts |
-|---|---|
-| **Centre** | Once a volunteer collects a bundle, it leaves the centre's *reserved* stock. |
-| **Shelter** | The same bundle still counts as *incoming* until delivery is resolved. |
-
-This distinction stops a second volunteer from filling a need the first volunteer is already on the road to meet. When `excess > 0`, the volunteer reassigns the surplus to another shelter or returns it to the centre.
-
----
-
-## Location Sharing and Notifications
-
-| Who | What they can do |
-|---|---|
-| **Volunteer** | Start sharing for an assigned trip and grant browser location permission. Keep the sharing screen open. Leaving it or hiding the tab stops sharing. |
-| **Donor** | Follow the assigned volunteer during a claimed home pickup. |
-| **Shelter** | Follow the assigned volunteer while a delivery is in transit. |
-| **Dashboards** | Poll for notifications and refresh operational data so changes show up across roles. |
-
-**How tracking works:** browser Geolocation, React Leaflet and a latest-location record in DynamoDB. Location is sampled about every **15 seconds**, and a position older than **45 seconds** is treated as stale. Use HTTPS or `localhost` when testing.
-
-> A map position is an update from the volunteer's device. It is **not** proof of delivery.
-
----
-
-## Architecture
-
-### How AWS fits together
-
-```mermaid
-flowchart TB
-    U([Platform user]) --> AMP["AWS Amplify Hosting<br/>React + Vite app"]
-    AMP -->|"HTTPS /api"| APIGW["Amazon API Gateway"]
-    APIGW --> LAM["AWS Lambda<br/>Express via serverless-http"]
-    LAM --> DDB[("Amazon DynamoDB")]
-```
-
-| Component | Responsibility |
-|---|---|
-| **AWS Amplify Hosting** | Builds the Vite frontend from GitHub and serves the React app |
-| **Amazon API Gateway** | Routes HTTP requests to the backend |
-| **AWS Lambda** | Runs Express through `serverless-http` with the `lambda.handler` entry point |
-| **Amazon DynamoDB** | Stores users, donations, stock, centre events, shelter requests, notifications and tracking records |
-
-### Code map
-
-```mermaid
-flowchart LR
-    subgraph Web["Web app (React)"]
-        R["App.jsx<br/>router"] --> W1["center/ · auth/ · shelter/<br/>VolunteerDashboard"]
-        H["usePickups · useRequirements<br/>useInventory"] --> API["api.js<br/>Axios client"]
+    subgraph FE["frontend/ (React 19 · Vite 8 · Tailwind 4)"]
+        APP["App.jsx + AuthContext + NotificationContext"]
+        PAGES["Home · RoleSelection · Auth · Profile<br/>Donor · Centre · Volunteer · Shelter"]
+        HOOKS["useInventory · useDonations · usePickups<br/>useHomePickups · useRequirements<br/>useTracking · useLiveRefresh"]
+        MAP["LiveMap (Leaflet) · ClaimCountdown<br/>PickupCard · NotificationPanel"]
+        API["services/api.js (Axios)"]
+        APP --> PAGES --> HOOKS --> API
+        PAGES --> MAP
     end
 
-    subgraph Back["Backend (Express)"]
-        APP["app.js"] --> RT["authRoutes · userRoutes · profileRoutes<br/>inventoryRoutes · pickupRoutes<br/>requirementRoutes"]
-        RT --> MW["authMiddleware.js<br/>access control"]
-        RT --> CT["authController · userController<br/>profileController · inventoryController<br/>pickupController · requirementController"]
-        CT --> DB["dynamodb.js"]
+    subgraph BE["backend/ (Node.js · Express 5 · AWS SDK v3)"]
+        ENTRY["server.js (local)<br/>lambda.js (API GW)<br/>releaseClaimsLambda.js (EventBridge)"]
+        EXP["app.js + authMiddleware.js"]
+        RTS["auth · users · profile · donations<br/>inventory · requests · pickups<br/>home-pickups · notifications · tracking"]
+        JOBS["jobs/releaseExpiredClaims.js<br/>utils/claims · notify · sendEmail"]
+        DDB["config/dynamodb.js"]
+        ENTRY --> EXP --> RTS --> DDB
+        ENTRY --> JOBS --> DDB
     end
 
-    API -->|requests| APP
+    API -->|"HTTPS /api/*"| EXP
 ```
 
-The frontend's `AuthContext.jsx` manages the signed-in session. On the backend, `authMiddleware.js` is applied across the user, profile, inventory, pickup and requirement routes.
-
-### Full system diagram
-
-The diagram below shows every component and how the web app, backend, donation operations and identity layers connect. Click it to view at full size.
-
+<details>
+<summary><strong>🗺️ View full static system diagram (<code>docs/architecture-diagram.png</code>)</strong></summary>
+<br />
 <a href="docs/architecture-diagram.png">
-  <img src="docs/architecture-diagram.png" alt="Blanket Run full system architecture diagram showing the web app, backend and storage, donation operations, and identity and profiles" width="100%">
+  <img src="docs/architecture-diagram.png" alt="Blanket Run full system architecture diagram showing web app, backend and storage, donation operations, and identity layers" width="100%" />
 </a>
-
-*Generated with [GitDiagram](https://gitdiagram.com/Shalini-chaurasiya/BlanketRun).*
+<p><em>Generated with <a href="https://gitdiagram.com/Shalini-chaurasiya/BlanketRun">GitDiagram</a>.</em></p>
+</details>
 
 ---
 
-## Tech Stack
+## 👥 Four Roles, Two Distinct Journeys
 
-| Layer | Technologies |
+```mermaid
+flowchart LR
+    subgraph J1["Journey 1 · Home Pickup (Pledged Stock)"]
+        direction LR
+        D1["Donor schedules<br/>home pickup"] --> V1["Volunteer collects<br/>from doorstep"] --> C1["Centre verifies<br/>count &amp; condition"]
+    end
+    subgraph J2["Journey 2 · Shelter Delivery (Verified Stock)"]
+        direction LR
+        C2["Verified inventory<br/>(available)"] --> V2["Volunteer claims<br/>&amp; collects"] --> S2["Shelter confirms<br/>actual count received"]
+    end
+    C1 -. "Only usable items<br/>enter stock" .-> C2
+```
+
+| Role | Route | Key Workflows |
+|---|---|---|
+| 🎁 **Donor** | `/donor/dashboard` | Browse centres, schedule drop-off or home pickup, cancel eligible bookings, follow volunteer on live map |
+| 🏢 **Collection Centre** | `/centre/dashboard` | Verify incoming drop-offs & returns, log walk-ins, manage stock & low-stock alerts, review outgoing pickups & history |
+| 🚚 **Volunteer** | `/volunteer/dashboard` | Claim shelter or home pickups, race-safe reservation with **30-min live countdown**, opt-in GPS sharing, reassign excess or request return |
+| 🏠 **Shelter** | `/shelter/dashboard` | Publish prioritized needs, edit remaining quantity mid-route, track incoming volunteers live, confirm actual count received |
+
+---
+
+## 🎬 Try the Demo in 2 Minutes
+
+Open **two separate browser profiles** (for Volunteer A and Volunteer B). Start with a centre holding **20 verified blankets** and Shelter A requesting **all 20**.
+
+| Step | Action | What to Watch |
+|:---:|---|---|
+| **1** | Both volunteers open **Available Pickups** before claiming. | Both see the exact same 20-blanket offer. |
+| **2** | Both click **Claim** for all 20 at the same moment. | **Exactly one succeeds.** The loser gets `409 Conflict` and refreshes. Centre stock flips to **0 available / 20 reserved**. |
+| **3** | Winner collects the blankets and enables **Share Location**. | The 30-min countdown clears, Shelter A sees the volunteer moving live on the Leaflet map (15s sampling, 45s staleness window). |
+| **4** | Shelter A edits its need down from **20 → 12**. | **8 excess items** are immediately flagged — still safely held by the volunteer, never silently returned to stock. |
+| **5** | Reassign the 8 to Shelter B (requesting 8) and confirm both deliveries. | Shelter A records **12**, Shelter B records **8**. All **20 blankets** accounted for. |
+
+> *No Shelter B available?* Trigger the **Return to Centre** flow — returned blankets only re-enter `available` inventory after the centre physically confirms receipt.
+
+---
+
+## 📍 Opt-In Live Location Tracking
+
+- **Volunteer-controlled:** Sharing runs only while the volunteer explicitly enables it and keeps the sharing view open. Closing or backgrounding the tab stops broadcasting immediately.
+- **Privacy-scoped:** Only the assigned donor (for a claimed home pickup) or assigned shelter (for an in-transit delivery) can query coordinates.
+- **Freshness & cleanup:** Positions sample every **~15 seconds**, show as stale after **45 seconds**, and expire automatically via **DynamoDB TTL** (`expiresAt`).
+- **Map UX:** Responsive React Leaflet map with GPS accuracy circle, drag-aware auto-follow with a one-tap **Recenter** button, and step-by-step journey timeline.
+
+> A GPS coordinate is a convenience signal from the volunteer's device — **it is never treated as proof of delivery.** Shelter confirmation records the real handover count.
+
+---
+
+## 🔌 API Reference
+
+All routes are mounted in `backend/app.js` under `/api`. Protected routes verify JWT + role + profile completion via `authMiddleware.js`.
+
+| Base Path | Purpose |
 |---|---|
-| **Frontend** | React 19, Vite, Tailwind CSS, React Router, Axios, Lucide, Leaflet, React Leaflet |
-| **Backend** | Node.js, Express, AWS SDK for JavaScript v3, JWT, bcryptjs, Nodemailer |
-| **Cloud** | AWS Amplify Hosting, Amazon API Gateway, AWS Lambda, Amazon DynamoDB |
+| `GET /api/health` | Service health check |
+| `/api/auth` | Register, login (`bcrypt` cost 12, HS256 JWT), `GET /me`, forgot/reset password (optional SMTP) |
+| `/api/users` | Role selection, profile completion, and profile read/update |
+| `/api/donations` | Donor scheduling, listing, and eligible cancellation |
+| `/api/home-pickups` | Volunteer claiming, collection, and centre handover for doorstep pickups |
+| `/api/inventory` | Centre stock overview, walk-in logging, verification, returns confirmation, and events |
+| `/api/requests` | Shelter requirement creation, mid-route versioned edits, cancellation, and open-need lookup |
+| `/api/pickups` | Atomic claim, collect, cancel, deliver, confirm receipt, reassign surplus, and request return |
+| `/api/notifications` | Private per-user alert feed and read receipts |
+| `/api/tracking` | Opt-in volunteer GPS publish and authorized trip-scoped reads |
 
 ---
 
-## Run Locally
+## 🧪 Automated Tests
+
+Real DynamoDB Local integration tests live in `backend/tests/` using Node's built-in test runner (`node --test`):
+
+| Command | Suite | What It Proves |
+|---|---|---|
+| `npm run test:concurrency` | `tests/concurrency.test.js` | Simultaneous claims on one pickup, stock exhaustion across requests, duplicate Claim clicks, shelter-edit vs claim version serialization, idempotent cancellation, concurrent delivery confirmation |
+| `npm run test:expiry` | `tests/claimExpiry.test.js` | Exact 30-min expiry, stock restoration on release, `collect` vs expiry race (**30×**), 5 parallel sweeps releasing once, collected items never released, Lambda ignores event clock |
+| `npm run test:notifications` | `tests/notifications.test.js` | **20 simultaneous claims → 1 winner, 1 notification**, drop-off/home-pickup/shelter/return alerts, excess warnings, private read states, role-boundary isolation |
+| `npm run test:db` | `testDB.js` | Verifies DynamoDB connectivity and lists all tables |
+
+```powershell
+# Run from backend/ with DynamoDB Local listening on http://localhost:8000
+$env:ALLOW_DYNAMODB_LOCAL_TESTS="1"
+npm run test:concurrency
+npm run test:expiry
+npm run test:notifications
+```
+
+---
+
+## ⚙️ Run Locally
 
 ### Prerequisites
 
-- Git, Node.js and npm. **Node.js 22.12+** (or a compatible newer release) is recommended for the Vite frontend.
-- **Java 21** and [DynamoDB Local](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DynamoDBLocal.html).
-- *(Optional)* SMTP credentials for password reset emails.
+- **Node.js 22.12+** and npm
+- **Java 21** + [DynamoDB Local](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DynamoDBLocal.html)
+- *(Optional)* SMTP credentials for password reset emails
 
-The examples use **Windows PowerShell**. Run commands from the repository root unless a step changes directories.
-
-### 1. Clone and install
+### 1. Clone & install dependencies
 
 ```powershell
 git clone https://github.com/Shalini-chaurasiya/BlanketRun.git
@@ -221,21 +302,21 @@ npm ci --prefix backend
 npm ci --prefix frontend
 ```
 
-### 2. Configure the backend
+### 2. Configure environment files
 
-Create `backend/.env`, using `backend/.env.example` as a starting point if present. First generate a private JWT secret:
+Generate a 32+ character JWT secret:
 
 ```powershell
 node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
 ```
 
-Then fill in the file, replacing the placeholder:
+Create `backend/.env` (copy from `backend/.env.example`):
 
 ```env
 PORT=5000
 FRONTEND_URL=http://localhost:5173
-JWT_SECRET=REPLACE_WITH_THE_GENERATED_SECRET
-JWT_EXPIRES_IN=1d
+AWS_REGION=ap-south-1
+DYNAMODB_ENDPOINT=http://localhost:8000
 
 USERS_TABLE=BlanketRunUsers
 INVENTORY_TABLE=BlanketRunInventory
@@ -244,11 +325,11 @@ REQUESTS_TABLE=BlanketRunRequests
 DONATIONS_TABLE=BlanketRunDonations
 NOTIFICATIONS_TABLE=BlanketRunNotifications
 TRACKING_TABLE=BlanketRunTracking
+
+CLAIM_TTL_MINUTES=30
+JWT_SECRET=REPLACE_WITH_THE_GENERATED_SECRET
+JWT_EXPIRES_IN=1d
 ```
-
-> ⚠️ **Check the database target before creating tables.** Inspect `backend/config/dynamodb.js` for the local endpoint and environment variable names used by your checkout. For local development the SDK client should point to `http://localhost:8000` with a region such as `ap-south-1` and dummy local credentials. Use the same settings for the scripts and the server. If the endpoint is missing, the SDK may target **real AWS** instead.
-
-### 3. Configure the frontend
 
 Create `frontend/.env`:
 
@@ -256,83 +337,80 @@ Create `frontend/.env`:
 VITE_API_URL=http://localhost:5000/api
 ```
 
-Keep the `/api` suffix, because the Axios client appends route paths such as `/auth/login`. Use the actual port from the backend startup log if it differs. **Never put secrets in `VITE_` variables.**
+> ⚠️ **Safety check:** Always keep `DYNAMODB_ENDPOINT=http://localhost:8000` in local `.env`. If it is missing, AWS SDK v3 will attempt to connect to real AWS. Never store secrets in `VITE_` variables.
 
-### 4. Start DynamoDB Local (terminal 1)
+### 3. Start all 3 terminals
 
-Open PowerShell in the extracted folder containing `DynamoDBLocal.jar`:
+**Terminal 1 — DynamoDB Local** (inside your extracted DynamoDB Local folder):
 
 ```powershell
 java "-Djava.library.path=./DynamoDBLocal_lib" -jar DynamoDBLocal.jar -sharedDb -port 8000
 ```
 
-Keep this terminal running. Start it from the same directory each time to reuse the local database.
-
-### 5. Create tables and start Express (terminal 2)
+**Terminal 2 — Create tables & start backend:**
 
 ```powershell
 Set-Location backend
-Get-ChildItem ./scripts
-
-node scripts/createUsersTable.js
-node scripts/createInventoryTables.js
-node scripts/createRequestsTable.js
-node scripts/createDonationsTable.js
-node scripts/createNotificationsTable.js
+npm run create:all
 node scripts/createTrackingTable.js
-
-node testDB.js
+node scripts/enableTrackingTTL.js
+npm run test:db
 npm run dev
 ```
 
-Use the script names that match your checkout. Compare each table and its secondary indexes against its creation script. A script that skips existing tables may leave an older table without a required index. Add the missing indexes **without deleting existing records**.
+*(Note: `npm run create:all` runs `createTables.js`, `createInventoryTables.js`, `createRequestsTable.js`, `createDonationsTable.js`, and `createNotificationsTable.js`.)*
 
-Open the health endpoint to confirm Express is running. Verify database access separately with the table check and an authenticated request.
-
-### 6. Start React (terminal 3)
+**Terminal 3 — Start frontend:**
 
 ```powershell
 Set-Location frontend
 npm run dev
 ```
 
-Open the app at `http://localhost:5173`. If Vite picks another port, update `FRONTEND_URL` and restart the backend.
+Open **http://localhost:5173** and check API health at **http://localhost:5000/api/health**.
 
 ---
 
-## Deploying to AWS
+## 🚀 Deploying to AWS
 
-- [ ] Create the cloud tables and indexes from the current scripts, in the **same region as Lambda**.
-- [ ] Use the **Lambda execution role** for database access. Remove local endpoint overrides and dummy credentials.
-- [ ] Set the table variables, `JWT_SECRET` and `FRONTEND_URL` in Lambda. For email recovery, also set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` and `SMTP_PASS`.
-- [ ] Package the backend with **production dependencies only** and `lambda.js` at the archive root. Exclude local environment files. Update Lambda separately from the frontend deployment.
-- [ ] In Amplify, set the **app root** to `frontend`, the **build command** to `npm run build` and the **output directory** to `dist`.
-- [ ] Set `VITE_API_URL` to the API Gateway invoke URL, including the stage and the `/api` suffix.
-- [ ] Check direct navigation to dashboard and password reset links.
-- [ ] Test the walkthrough with separate accounts. Verify that an unrelated user cannot see a volunteer's location and that sharing stops when the trip ends.
+- [ ] Provision all 7 DynamoDB tables + GSIs in `ap-south-1` and run `node scripts/enableTrackingTTL.js`.
+- [ ] Deploy `lambda.js` (`lambda.handler`) behind **Amazon API Gateway** with production dependencies only and IAM access to the 7 tables.
+- [ ] Deploy `releaseClaimsLambda.js` on a **1-minute Amazon EventBridge** schedule rule.
+- [ ] Configure Lambda env vars (`USERS_TABLE`, table names, `CLAIM_TTL_MINUTES`, `JWT_SECRET`, `FRONTEND_URL`, optional `SMTP_*`). Omit `DYNAMODB_ENDPOINT`.
+- [ ] Connect **AWS Amplify Hosting** to `frontend` (`npm run build` → `dist/`) and set `VITE_API_URL` to the API Gateway invoke URL ending in `/api`.
+- [ ] Run the full two-volunteer concurrency and live GPS walkthrough against the hosted HTTPS URL.
 
 ---
 
-## Scope and Roadmap
+## 🧭 Scope & Roadmap
 
-**In scope:** physical winter essentials moved through home pickup and centre drop-off. **Out of scope:** payments. Blanket Run does not process money.
+- **In scope:** Physical winter essentials (blankets, jackets, winter clothing) across drop-off and doorstep pickup flows.
+- **Out of scope:** Financial payments — Blanket Run intentionally handles only physical items.
 
-**Next engineering priorities**
-
-- [ ] Automated tests for simultaneous claims
-- [ ] Indexed pickup matching for larger scale
-- [ ] Clearer recovery when a volunteer loses connectivity
-- [ ] Verify the full two-volunteer scenario and live GPS flow on the hosted build
+| Status | Milestone |
+|:---:|---|
+| ✅ | Four role-based dashboards with semantic status badges & live 30-min countdown bar |
+| ✅ | Atomic DynamoDB transactions (`TransactWriteCommand`) + optimistic request versioning |
+| ✅ | Automated EventBridge claim expiry Lambda (`releaseClaimsLambda.js`) |
+| ✅ | Opt-in React Leaflet live tracking with DynamoDB TTL |
+| ✅ | Automated concurrency, expiry, and notification test suites |
+| 🔜 | Full end-to-end verification of two-volunteer race + live GPS on hosted AWS build |
+| 🔜 | Indexed pickup matching and offline-resilient volunteer retry queue |
 
 ---
 
-## Credits
+## 👨‍💻 Team & Credits
 
-Built by **[Shalini Chaurasiya](https://github.com/Shalini-chaurasiya) || Siddhant Roy (https://github.com/Sid-LD)** for **AWS Winter Hacks 2026**.
+Built for **WeMakeDevs × AWS "Winter Hacks" 2026** (Bharat Builds Tour) by:
 
-AI-assisted development: ChatGPT and GitHub Copilot were used for planning, implementation and debugging.
+- **[Shalini Chaurasiya](https://github.com/Shalini-chaurasiya)**
+- **[Siddhant Roy](https://github.com/Sid-LD)**
+
+
 
 <div align="center">
+
+<br />
 
 *Every blanket accounted for. Every shelter warmer.* 🧣
 

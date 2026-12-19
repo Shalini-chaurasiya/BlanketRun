@@ -1,0 +1,197 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-labelledby="title desc">
+  <title id="title">Blanket Run — Share Warmth. Deliver Hope.</title>
+  <desc id="desc">Animated winter relief banner showing a delivery moving from donor through collection centre and volunteer to shelter.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#042f24"/>
+      <stop offset="55%" stop-color="#064e3b"/>
+      <stop offset="100%" stop-color="#0b664f"/>
+    </linearGradient>
+    <linearGradient id="routeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.35"/>
+      <stop offset="50%" stop-color="#34d399" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#fbbf24" stop-opacity="0.95"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#fbbf24" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <path id="deliveryArc" d="M 610 218 Q 730 132 820 184 T 1090 132" fill="none"/>
+    <style>
+      .dashFlow {
+        stroke-dasharray: 8 8;
+        animation: dashMove 1.4s linear infinite;
+      }
+      @keyframes dashMove {
+        to { stroke-dashoffset: -16; }
+      }
+      .pulse {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: pulseRing 2.6s ease-out infinite;
+      }
+      @keyframes pulseRing {
+        0% { transform: scale(0.9); opacity: 0.75; }
+        100% { transform: scale(1.9); opacity: 0; }
+      }
+    </style>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="320" rx="20" fill="url(#bg)"/>
+  <circle cx="1060" cy="80" r="190" fill="#34d399" opacity="0.08"/>
+  <circle cx="150" cy="290" r="220" fill="#f59e0b" opacity="0.06"/>
+
+  <!-- Subtle grid texture -->
+  <g stroke="#ffffff" stroke-opacity="0.04" stroke-width="1">
+    <path d="M0 80 H1200 M0 160 H1200 M0 240 H1200"/>
+    <path d="M150 0 V320 M300 0 V320 M450 0 V320 M600 0 V320 M750 0 V320 M900 0 V320 M1050 0 V320"/>
+  </g>
+
+  <!-- Animated Snowflakes -->
+  <g fill="#e8f2e5">
+    <circle cx="90" cy="0" r="2.2" opacity="0.55">
+      <animate attributeName="cy" values="-10;330" dur="9s" repeatCount="indefinite"/>
+      <animate attributeName="cx" values="90;112;84;90" dur="9s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="240" cy="0" r="1.6" opacity="0.38">
+      <animate attributeName="cy" values="-10;330" dur="12s" begin="-3s" repeatCount="indefinite"/>
+      <animate attributeName="cx" values="240;222;250;240" dur="12s" begin="-3s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="420" cy="0" r="2.5" opacity="0.45">
+      <animate attributeName="cy" values="-10;330" dur="10.5s" begin="-5s" repeatCount="indefinite"/>
+      <animate attributeName="cx" values="420;438;412;420" dur="10.5s" begin="-5s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="580" cy="0" r="1.8" opacity="0.35">
+      <animate attributeName="cy" values="-10;330" dur="11s" begin="-2s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="710" cy="0" r="2.4" opacity="0.5">
+      <animate attributeName="cy" values="-10;330" dur="8.5s" begin="-6s" repeatCount="indefinite"/>
+      <animate attributeName="cx" values="710;730;702;710" dur="8.5s" begin="-6s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="880" cy="0" r="1.7" opacity="0.42">
+      <animate attributeName="cy" values="-10;330" dur="13s" begin="-4s" repeatCount="indefinite"/>
+      <animate attributeName="cx" values="880;864;892;880" dur="13s" begin="-4s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="1020" cy="0" r="2.2" opacity="0.5">
+      <animate attributeName="cy" values="-10;330" dur="9.5s" begin="-7s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="1140" cy="0" r="2.0" opacity="0.4">
+      <animate attributeName="cy" values="-10;330" dur="10s" begin="-1s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+
+  <!-- Left Brand Block -->
+  <g transform="translate(64, 54)">
+    <!-- Badge -->
+    <rect x="0" y="0" width="234" height="30" rx="15" fill="#ffffff" fill-opacity="0.12" stroke="#ffffff" stroke-opacity="0.22"/>
+    <circle cx="18" cy="15" r="4.5" fill="#fbbf24">
+      <animate attributeName="opacity" values="1;0.35;1" dur="2s" repeatCount="indefinite"/>
+    </circle>
+    <text x="31" y="19.5" fill="#fef3c7" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="12" font-weight="600" letter-spacing="0.4">AWS WINTER HACKS 2026</text>
+
+    <!-- Title -->
+    <text x="0" y="96" fill="#faf8f2" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="60" font-weight="800" letter-spacing="-1.2">Blanket Run</text>
+
+    <!-- Tagline -->
+    <text x="2" y="131" fill="#6ee7b7" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="22" font-weight="600">Share Warmth. Deliver Hope.</text>
+
+    <!-- Subtitle -->
+    <text x="2" y="164" fill="#d1fae5" fill-opacity="0.9" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="15.5">
+      Conflict-safe, real-time winter relief across donors,
+    </text>
+    <text x="2" y="186" fill="#d1fae5" fill-opacity="0.9" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="15.5">
+      collection centres, volunteers &amp; shelters — serverless on AWS.
+    </text>
+
+    <!-- Pills -->
+    <g transform="translate(0, 206)" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="600">
+      <rect x="0" y="0" width="132" height="28" rx="14" fill="#053b2d" stroke="#34d399" stroke-opacity="0.45"/>
+      <text x="66" y="18" text-anchor="middle" fill="#a7f3d0">Atomic Claims</text>
+
+      <rect x="142" y="0" width="142" height="28" rx="14" fill="#053b2d" stroke="#fbbf24" stroke-opacity="0.5"/>
+      <text x="213" y="18" text-anchor="middle" fill="#fde68a">30m Auto-Release</text>
+
+      <rect x="294" y="0" width="122" height="28" rx="14" fill="#053b2d" stroke="#38bdf8" stroke-opacity="0.45"/>
+      <text x="355" y="18" text-anchor="middle" fill="#bae6fd">Live GPS Map</text>
+
+      <rect x="426" y="0" width="108" height="28" rx="14" fill="#053b2d" stroke="#a7f3d0" stroke-opacity="0.45"/>
+      <text x="480" y="18" text-anchor="middle" fill="#d1fae5">DynamoDB</text>
+    </g>
+  </g>
+
+  <!-- Right Live Delivery Route Animation -->
+  <g>
+    <!-- Soft backdrop path -->
+    <use href="#deliveryArc" stroke="#ffffff" stroke-opacity="0.16" stroke-width="6" stroke-linecap="round"/>
+    <!-- Animated dashed flow -->
+    <use href="#deliveryArc" stroke="url(#routeGrad)" stroke-width="3" stroke-linecap="round" class="dashFlow"/>
+
+    <!-- Node 1: Donor -->
+    <g transform="translate(610, 218)">
+      <circle r="22" fill="#053b2d" stroke="#fb7185" stroke-width="2.5"/>
+      <text y="5" text-anchor="middle" fill="#ffe4e6" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="14" font-weight="700">D</text>
+      <text y="42" text-anchor="middle" fill="#e8f2e5" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="600">Donor</text>
+    </g>
+
+    <!-- Node 2: Centre -->
+    <g transform="translate(768, 166)">
+      <circle r="24" fill="#053b2d" stroke="#38bdf8" stroke-width="2.5"/>
+      <text y="5" text-anchor="middle" fill="#e0f2fe" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="14" font-weight="700">C</text>
+      <text y="44" text-anchor="middle" fill="#e8f2e5" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="600">Centre</text>
+    </g>
+
+    <!-- Node 3: Volunteer -->
+    <g transform="translate(932, 184)">
+      <circle r="24" fill="#053b2d" stroke="#34d399" stroke-width="2.5"/>
+      <circle r="24" fill="none" stroke="#34d399" stroke-width="2" class="pulse"/>
+      <text y="5" text-anchor="middle" fill="#d1fae5" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="14" font-weight="700">V</text>
+      <text y="44" text-anchor="middle" fill="#e8f2e5" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="600">Volunteer</text>
+    </g>
+
+    <!-- Node 4: Shelter -->
+    <g transform="translate(1090, 132)">
+      <circle r="26" fill="#053b2d" stroke="#fbbf24" stroke-width="3"/>
+      <circle r="26" fill="none" stroke="#fbbf24" stroke-width="2" class="pulse" style="animation-delay:1.2s"/>
+      <text y="5" text-anchor="middle" fill="#fef3c7" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="14" font-weight="700">S</text>
+      <text y="46" text-anchor="middle" fill="#fef3c7" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="700">Shelter</text>
+    </g>
+
+    <!-- Label pill above arc -->
+    <g transform="translate(808, 66)">
+      <rect width="204" height="30" rx="15" fill="#042f24" fill-opacity="0.88" stroke="#34d399" stroke-opacity="0.45"/>
+      <circle cx="17" cy="15" r="4" fill="#34d399">
+        <animate attributeName="opacity" values="1;0.25;1" dur="1.4s" repeatCount="indefinite"/>
+      </circle>
+      <text x="29" y="19.5" fill="#ecfdf5" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="600">20 blankets · Live &amp; Verified</text>
+    </g>
+
+    <!-- Traveling Delivery Bundle Dot -->
+    <g filter="url(#softGlow)">
+      <circle r="16" fill="url(#glow)">
+        <animateMotion dur="4.2s" repeatCount="indefinite" rotate="auto">
+          <mpath href="#deliveryArc"/>
+        </animateMotion>
+      </circle>
+      <circle r="6.5" fill="#fbbf24" stroke="#ffffff" stroke-width="2">
+        <animateMotion dur="4.2s" repeatCount="indefinite" rotate="auto">
+          <mpath href="#deliveryArc"/>
+        </animateMotion>
+      </circle>
+    </g>
+
+    <!-- Second offset pulse dot -->
+    <circle r="4" fill="#6ee7b7" opacity="0.9">
+      <animateMotion dur="4.2s" begin="-2.1s" repeatCount="indefinite">
+        <mpath href="#deliveryArc"/>
+      </animateMotion>
+    </circle>
+  </g>
+</svg>
