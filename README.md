@@ -4,6 +4,13 @@
 <img src="docs/hero-banner.svg" alt="Blanket Run — Share Warmth. Deliver Hope. Animated banner showing a verified winter delivery traveling from donor through collection centre and volunteer to shelter." width="100%" />
 
 <br />
+<p align="center">
+
+<a href="https://blanketrun.amplify.app">
+  <img src="https://img.shields.io/badge/Live_Demo-Visit_Website-15803d?style=for-the-badge&logo=amazonwebservices&logoColor=white">
+</a>
+
+</p>
 <br />
 
 <!-- Badges -->
