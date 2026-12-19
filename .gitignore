@@ -10,15 +10,32 @@ node_modules/
 dist/
 build/
 
+# AWS Lambda deployment packages
+backend/*.zip
+backend.zip
+
 # DynamoDB local files
 *.db
 *.db-journal
+*.db-shm
+*.db-wal
 
 # Logs
 *.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 
 # System files
 .DS_Store
 Thumbs.db
 
-backend.zip
+# Temporary files
+*.tmp
+*.temp
+
+# Test coverage
+coverage/
+
+# AWS SAM build files
+.aws-sam/
