@@ -328,7 +328,7 @@ Open the app at `http://localhost:5173`. If Vite picks another port, update `FRO
 
 ## Credits
 
-Built by **[Shalini Chaurasiya](https://github.com/Shalini-chaurasiya)** for **AWS Winter Hacks 2026**.
+Built by **[Shalini Chaurasiya](https://github.com/Shalini-chaurasiya) || Siddhant Roy (https://github.com/Sid-LD)** for **AWS Winter Hacks 2026**.
 
 AI-assisted development: ChatGPT and GitHub Copilot were used for planning, implementation and debugging.
 
