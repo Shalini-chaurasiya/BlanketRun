@@ -1,4 +1,4 @@
-import { badge, panel, linkButton } from "../dashboard/dashboardStyles.js";
+import { getStatusBadge, panel, linkButton } from "../dashboard/dashboardStyles.js";
 
 const pickupStatusLabels = {
     Available: "Waiting for a volunteer",
@@ -36,7 +36,7 @@ export default function DonationList({ rows, cancel, busy }) {
                             </p>
                         )}
                     </div>
-                    <span className={badge}>{r.status}</span>
+                    <span className={getStatusBadge(r.status)}>{r.status}</span>
                     {cancel &&
                         r.status === "Scheduled" &&
                         (r.mode !== "Home pickup" ||

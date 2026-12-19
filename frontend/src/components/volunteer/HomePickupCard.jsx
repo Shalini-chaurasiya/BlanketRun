@@ -1,4 +1,10 @@
-import { action, badge, linkButton, panel } from "../dashboard/dashboardStyles.js";
+import {
+    action,
+    getStatusBadge,
+    panel,
+    secondaryAction,
+} from "../dashboard/dashboardStyles.js";
+import { MapPin } from "lucide-react";
 import { getItemLabel } from "../../hooks/useInventory.js";
 
 const statusLabels = {
@@ -17,53 +23,57 @@ export default function HomePickupCard({ row, advance, busy }) {
     const centreDestination = row.centreAddress || row.centreName;
 
     return (
-        <article className={panel + " space-y-4"}>
-            <span className={badge}>
-                {statusLabels[row.pickupStatus] || row.pickupStatus}
-            </span>
-            <h3 className="text-xl font-bold">
+        <article className={panel + " flex flex-col gap-4 transition hover:border-emerald-300/80 hover:shadow-md"}>
+            <div>
+                <span className={getStatusBadge(row.pickupStatus)}>
+                    {statusLabels[row.pickupStatus] || row.pickupStatus}
+                </span>
+            </div>
+            <h3 className="text-xl font-bold text-primary tabular-nums">
                 {getItemLabel(row.itemType)} · {row.quantity} items
             </h3>
-            <dl className="grid gap-2 sm:grid-cols-2">
+            <dl className="grid gap-3 rounded-xl bg-cream/80 p-3.5 text-sm sm:grid-cols-2">
                 <div>
-                    <dt className="font-semibold">Collection centre</dt>
-                    <dd>{row.centreName || "Collection centre"}</dd>
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-stone-500">Collection centre</dt>
+                    <dd className="mt-0.5 font-medium text-stone-900">{row.centreName || "Collection centre"}</dd>
                 </div>
                 <div>
-                    <dt className="font-semibold">Pickup time</dt>
-                    <dd>{row.date} · {row.time} IST</dd>
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-stone-500">Pickup time</dt>
+                    <dd className="mt-0.5 font-medium text-stone-900 tabular-nums">{row.date} · {row.time} IST</dd>
                 </div>
                 {assigned && row.donorName && (
                     <div>
-                        <dt className="font-semibold">Donor</dt>
-                        <dd>{row.donorName}</dd>
+                        <dt className="text-xs font-semibold uppercase tracking-wide text-stone-500">Donor</dt>
+                        <dd className="mt-0.5 font-medium text-stone-900">{row.donorName}</dd>
                     </div>
                 )}
                 {assigned && row.address && (
                     <div className="sm:col-span-2">
-                        <dt className="font-semibold">Pickup address</dt>
-                        <dd>{row.address}</dd>
+                        <dt className="text-xs font-semibold uppercase tracking-wide text-stone-500">Pickup address</dt>
+                        <dd className="mt-0.5 font-medium text-stone-900">{row.address}</dd>
                     </div>
                 )}
             </dl>
 
             {assigned && row.pickupStatus === "Claimed" && row.address && (
                 <a
-                    className={linkButton}
+                    className={secondaryAction + " w-fit"}
                     href={mapLink(row.address)}
                     target="_blank"
                     rel="noopener noreferrer"
                 >
+                    <MapPin size={16} />
                     Navigate to donor
                 </a>
             )}
             {assigned && ["Collected", "Delivered"].includes(row.pickupStatus) && (
                 <a
-                    className={linkButton}
+                    className={secondaryAction + " w-fit"}
                     href={mapLink(centreDestination)}
                     target="_blank"
                     rel="noopener noreferrer"
                 >
+                    <MapPin size={16} />
                     Navigate to collection centre
                 </a>
             )}
@@ -91,7 +101,7 @@ export default function HomePickupCard({ row, advance, busy }) {
                         Confirm collection
                     </button>
                     <button
-                        className={linkButton}
+                        className={secondaryAction}
                         disabled={busy}
                         onClick={() => {
                             if (window.confirm("Release this pickup claim?")) {

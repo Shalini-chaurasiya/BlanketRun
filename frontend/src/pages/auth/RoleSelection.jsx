@@ -12,11 +12,12 @@ import {
     Info
 } from "lucide-react";
 
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 
 const RoleSelection = () => {
 
     const navigate = useNavigate();
+    const reduceMotion = useReducedMotion();
     const [selectedRole, setSelectedRole] = useState("");
 
     const continueToAuth = (path) => {
@@ -163,9 +164,9 @@ const RoleSelection = () => {
                 {/* ================= HEADING ================= */}
 
                 <motion.div
-                    initial={{ opacity: 0, y: 20 }}
+                    initial={reduceMotion ? false : { opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5 }}
+                    transition={{ duration: reduceMotion ? 0 : 0.5 }}
                     className="text-center mb-12"
                 >
 
@@ -205,14 +206,14 @@ const RoleSelection = () => {
                                 key={role.id}
                                 type="button"
                                 aria-pressed={isSelected}
-                                initial={{ opacity: 0, y: 25 }}
+                                initial={reduceMotion ? false : { opacity: 0, y: 25 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{
-                                    duration: 0.4,
-                                    delay: index * 0.08
+                                    duration: reduceMotion ? 0 : 0.4,
+                                    delay: reduceMotion ? 0 : index * 0.08
                                 }}
-                                whileHover={{ y: -6 }}
-                                whileTap={{ scale: 0.98 }}
+                                whileHover={reduceMotion ? {} : { y: -6 }}
+                                whileTap={reduceMotion ? {} : { scale: 0.98 }}
                                 onClick={() => setSelectedRole(role.id)}
                                 className={`relative text-left rounded-2xl p-6 border-2 transition-colors duration-300 flex flex-col ${
                                     isSelected

@@ -455,13 +455,15 @@ function Workspace({ user, logout }) {
 
                                     <span>
 
-                                        <strong className="block text-3xl">
+                                        <strong className="block text-3xl tabular-nums text-primary">
 
                                             {value ?? 0}
 
                                         </strong>
 
-                                        {label}
+                                        <span className="text-sm font-medium text-stone-700">
+                                            {label}
+                                        </span>
 
                                     </span>
 
@@ -494,7 +496,7 @@ function Workspace({ user, logout }) {
                                 type="button"
                                 disabled={busy}
                                 onClick={() => go("Live Tracking")}
-                                className="flex items-center justify-center gap-2 rounded-xl border-2 border-[#073e30] text-[#073e30] py-3 px-5 font-semibold hover:bg-emerald-50 transition duration-200 disabled:opacity-50"
+                                className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border-2 border-primary text-primary py-2.5 px-5 font-semibold hover:bg-emerald-50 transition duration-200 disabled:opacity-50"
                             >
 
                                 <LocateFixed size={22} />
@@ -606,7 +608,7 @@ function Workspace({ user, logout }) {
 
     return (
 
-        <div className="min-h-screen bg-[#faf8f1] text-[#073e30]">
+        <div className="flex h-dvh flex-col overflow-hidden bg-cream text-primary">
 
 
             {/* ================= NAVBAR ================= */}
@@ -617,7 +619,7 @@ function Workspace({ user, logout }) {
             />
 
 
-            <div className="flex flex-col lg:flex-row min-h-[calc(100vh-5rem)]">
+            <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
 
 
                 {/* ================= SIDEBAR ================= */}
@@ -636,7 +638,7 @@ function Workspace({ user, logout }) {
 
                 {/* ================= MAIN CONTENT ================= */}
 
-                <main className="flex-1 min-w-0 p-5 lg:p-9 space-y-5 max-w-5xl mx-auto w-full">
+                <main className="min-h-0 min-w-0 flex-1 space-y-5 overflow-y-auto overscroll-y-contain p-5 lg:p-9">
 
 
                     {/* ================= PAGE HEADER ================= */}
@@ -707,11 +709,15 @@ function Workspace({ user, logout }) {
 
                         ? (
 
-                            <p role="status">
-
-                                Loading your donations…
-
-                            </p>
+                            <div
+                                role="status"
+                                className="flex flex-col items-center justify-center gap-4 py-16"
+                            >
+                                <div className="h-12 w-12 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+                                <p className="text-sm font-medium text-stone-500">
+                                    Loading your donations…
+                                </p>
+                            </div>
 
                         )
 

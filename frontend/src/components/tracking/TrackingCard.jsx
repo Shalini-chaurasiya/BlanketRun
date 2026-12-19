@@ -315,14 +315,16 @@ const TrackingCard = ({ volunteer = false }) => {
 
                                                 Last updated:{" "}
 
-                                                {new Date(
-                                                    location.updatedAt
-                                                ).toLocaleTimeString()}
+                                                <span className="tabular-nums font-medium text-stone-700">
+                                                    {new Date(
+                                                        location.updatedAt
+                                                    ).toLocaleTimeString()}
+                                                </span>
 
                                             </div>
 
 
-                                            <span>
+                                            <span className="tabular-nums">
 
                                                 GPS accuracy: ±
                                                 {Math.round(

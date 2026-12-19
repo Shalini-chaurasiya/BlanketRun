@@ -52,7 +52,7 @@ const VolunteerSidebar = ({
 
         <nav
             aria-label="Volunteer"
-            className="flex shrink-0 gap-2 overflow-x-auto overflow-y-hidden border-b border-stone-200 p-3 lg:h-full lg:w-64 lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto lg:border-b-0 lg:border-r lg:pt-7"
+            className="no-scrollbar flex shrink-0 gap-2 overflow-x-auto overflow-y-hidden border-b border-stone-200 p-3 lg:h-full lg:w-64 lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto lg:border-b-0 lg:border-r lg:pt-7"
         >
 
             {/* ================= NAVIGATION MENU ================= */}

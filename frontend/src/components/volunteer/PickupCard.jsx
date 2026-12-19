@@ -1,5 +1,12 @@
 import { useState } from "react";
-import { action, badge, linkButton, panel } from "../dashboard/dashboardStyles.js";
+import {
+    action,
+    getStatusBadge,
+    getUrgencyBadge,
+    linkButton,
+    panel,
+    secondaryAction,
+} from "../dashboard/dashboardStyles.js";
 import { getItemLabel } from "../../hooks/useInventory.js";
 import useDraft from "../../hooks/useDraft.js";
 import ClaimCountdown from "./ClaimCountdown.jsx";
@@ -103,36 +110,45 @@ export default function PickupCard({
     }
 
     return (
-        <article className={panel + " space-y-4"}>
-            <span className={badge}>{statusLabels[row.status] || row.status}</span>
-            <h2 className="text-xl font-bold">
+        <article className={panel + " flex flex-col gap-4 transition hover:border-emerald-300/80 hover:shadow-md"}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className={getStatusBadge(row.status)}>
+                    {statusLabels[row.status] || row.status}
+                </span>
+                {row.priority && (
+                    <span className={getUrgencyBadge(row.priority)}>
+                        {row.priority} priority
+                    </span>
+                )}
+            </div>
+            <h2 className="text-xl font-bold text-primary tabular-nums">
                 {getItemLabel(row.itemType, row.itemName)} ·{" "}
                 {row.quantity || row.originalQuantity} items
             </h2>
-            <dl className="grid gap-2 sm:grid-cols-2">
+            <dl className="grid gap-3 rounded-xl bg-cream/80 p-3.5 text-sm sm:grid-cols-2">
                 <div>
-                    <dt className="font-semibold">Shelter</dt>
-                    <dd>{row.shelter || "Shelter"}</dd>
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-stone-500">Shelter</dt>
+                    <dd className="mt-0.5 font-medium text-stone-900">{row.shelter || "Shelter"}</dd>
                 </div>
                 <div>
-                    <dt className="font-semibold">Collection centre</dt>
-                    <dd>{row.centre || "Collection centre"}</dd>
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-stone-500">Collection centre</dt>
+                    <dd className="mt-0.5 font-medium text-stone-900">{row.centre || "Collection centre"}</dd>
                 </div>
                 <div>
-                    <dt className="font-semibold">Priority</dt>
-                    <dd>{row.priority || "—"}</dd>
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-stone-500">Priority</dt>
+                    <dd className="mt-0.5 font-medium text-stone-900">{row.priority || "—"}</dd>
                 </div>
                 <div>
-                    <dt className="font-semibold">Needed by</dt>
-                    <dd>{row.requiredBy || "—"}</dd>
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-stone-500">Needed by</dt>
+                    <dd className="mt-0.5 font-medium text-stone-900 tabular-nums">{row.requiredBy || "—"}</dd>
                 </div>
             </dl>
 
             {row.needsReview && (
-                <p role="alert" className="rounded-xl bg-amber-100 p-3 text-amber-900">
+                <p role="alert" className="rounded-xl border border-amber-300 border-l-4 border-l-amber-500 bg-amber-50 p-3.5 text-sm text-amber-950">
                     The shelter requirement changed. Current need:{" "}
-                    <strong>{row.currentNeed}</strong>; excess in this shipment:{" "}
-                    <strong>{row.excessQuantity}</strong>.{" "}
+                    <strong className="tabular-nums">{row.currentNeed}</strong>; excess in this shipment:{" "}
+                    <strong className="tabular-nums">{row.excessQuantity}</strong>.{" "}
                     {row.status === "claimed"
                         ? "Cancel this claim, then claim the new quantity."
                         : "Resolve the excess before delivery."}
@@ -185,7 +201,7 @@ export default function PickupCard({
                         Confirm collection
                     </button>
                     <button
-                        className={linkButton}
+                        className={secondaryAction}
                         disabled={busy}
                         onClick={() => {
                             if (window.confirm("Cancel this pickup claim?")) {
