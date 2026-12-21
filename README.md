@@ -410,6 +410,13 @@ Open **http://localhost:5173** and check API health at **http://localhost:5000/a
 | 🔜 | Full end-to-end verification of two-volunteer race + live GPS on hosted AWS build |
 | 🔜 | Indexed pickup matching and offline-resilient volunteer retry queue |
 
+<h2>🏗️ AWS Architecture</h2>
+
+<p align="center">
+  <img src="docs/architecture-diagram.png" 
+       alt="BlanketRun AWS Architecture" 
+       width="900" />
+</p>
 ---
 
 ## 👨‍💻 Team & Credits
