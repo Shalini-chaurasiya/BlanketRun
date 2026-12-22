@@ -4,9 +4,8 @@ import {
     panel,
     secondaryAction,
 } from "../dashboard/dashboardStyles.js";
-import { useEffect, useState } from "react";
-import API from "../../services/api.js";
-import { MapPin, Phone } from "lucide-react";
+import PickupProfile from "../dashboard/PickupProfile.jsx";
+import { MapPin } from "lucide-react";
 import { getItemLabel } from "../../hooks/useInventory.js";
 
 const statusLabels = {
@@ -19,37 +18,6 @@ const statusLabels = {
 
 const mapLink = (destination) =>
     `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
-
-function DonorPhone({ donationId }) {
-    const [phone, setPhone] = useState(null);
-    const [attempt, setAttempt] = useState(0);
-
-    useEffect(() => {
-        const controller = new AbortController();
-        const { signal } = controller;
-        API.get("/home-pickups/" + encodeURIComponent(donationId) + "/donor-contact", { signal })
-            .then(({ data }) => {
-                if (!signal.aborted) setPhone(data.phone || "");
-            })
-            .catch(() => {
-                if (!signal.aborted) setPhone("");
-            });
-        return () => controller.abort();
-    }, [donationId, attempt]);
-
-    if (phone === null) return <span role="status">Loading donor contact...</span>;
-    if (!phone) return (
-        <span>Phone unavailable. <button type="button" className="underline" onClick={() => {
-            setPhone(null);
-            setAttempt(value => value + 1);
-        }}>Retry</button></span>
-    );
-    return (
-        <a className={action + " mt-1"} href={"tel:+91" + phone}>
-            <Phone size={16} aria-hidden="true" /> Call donor +91 {phone}
-        </a>
-    );
-}
 
 export default function HomePickupCard({ row, advance, busy }) {
     const assigned = row.isAssigned;
@@ -82,9 +50,9 @@ export default function HomePickupCard({ row, advance, busy }) {
                 )}
                 {assigned && row.pickupStatus === "Claimed" && (
                     <div className="sm:col-span-2">
-                        <dt className="text-xs font-semibold uppercase tracking-wide text-stone-500">Donor contact</dt>
+                        <dt className="sr-only">Donor contact</dt>
                         <dd>
-                            <DonorPhone key={row.donationId + ":" + row.pickupVersion} donationId={row.donationId} />
+                            <PickupProfile key={row.pickupVersion} donationId={row.donationId} showDonor />
                         </dd>
                     </div>
                 )}
@@ -123,7 +91,7 @@ export default function HomePickupCard({ row, advance, busy }) {
 
             {!assigned && row.pickupStatus === "Available" && (
                 <p className="text-sm text-stone-600">
-                    Claiming shares your name, phone number and vehicle type with the donor until collection or cancellation.
+                    Claiming shares your name, phone number, city, vehicle type and availability with the donor until collection or cancellation.
                 </p>
             )}
             {!assigned && row.pickupStatus === "Available" && (

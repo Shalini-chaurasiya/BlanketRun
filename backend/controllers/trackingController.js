@@ -122,6 +122,7 @@ const getJourneys = (record, type) => {
                 name: record.assignedVolunteerName,
                 pickupContact: record.pickupContact,
 
+                donationId: record.donationId,
                 destination: record.donorName,
 
                 status: "Claimed",
@@ -216,6 +217,7 @@ const formatJourney = (journey) => {
     return {
 
         trackingId: journey.id,
+        donationId: journey.donationId,
 
         volunteerName: journey.name,
         ...(journey.pickupContact && { pickupContact: journey.pickupContact }),

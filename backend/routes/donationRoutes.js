@@ -1,4 +1,5 @@
 import express from "express";
+import { volunteerContact } from "../controllers/homePickupController.js";
 
 import {
 
@@ -58,6 +59,8 @@ router.get(
 
 
 // ================= CREATE PHYSICAL DONATION =================
+
+router.get("/:donationId/volunteer-contact", volunteerContact);
 
 router.post(
     "/",

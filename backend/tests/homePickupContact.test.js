@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import db from "../config/dynamodb.js";
-import { change, list, donorContact } from "../controllers/homePickupController.js";
+import { change, list, donorContact, volunteerContact } from "../controllers/homePickupController.js";
 
 const user = {
     userId: "volunteer1", name: "Volunteer",
@@ -78,13 +78,13 @@ test("donor phone is available only to the volunteer with an active claim", asyn
         scans++;
         assert.equal(input.ExpressionAttributeValues[":id"], pickup.donorId);
         if (!input.ExclusiveStartKey) return { LastEvaluatedKey: { email: "next" } };
-        return { Items: [{ profile: { phone: "9123456789", address: "private" } }] };
+        return { Items: [{ name: "Donor", profile: { city: "Delhi", phone: "9123456789", address: "private" } }] };
     });
     const req = { user, params: donation };
     const res = response();
     await donorContact(req, res);
     assert.equal(res.code, 200);
-    assert.deepEqual(res.body, { phone: "9123456789" });
+    assert.deepEqual(res.body, { name: "Donor", city: "Delhi", phone: "9123456789", pickupAddress: donation.address });
     await donorContact({ ...req, user: { userId: "someoneElse" } }, res);
     assert.equal(res.code, 404);
     for (const status of ["Available", "Cancelled", "Collected", "Delivered"]) {
@@ -93,4 +93,25 @@ test("donor phone is available only to the volunteer with an active claim", asyn
         assert.equal(res.code, 404);
     }
     assert.equal(scans, 2);
+});
+
+test("only the donor can open the current volunteer profile during the claim", async t => {
+    const pickup = { ...donation, donorId: "owner", assignedVolunteerId: user.userId, pickupStatus: "Claimed" };
+    const profile = { ...user.profile, availability: "Weekends", city: "Delhi" };
+    t.mock.method(db, "send", async ({ input }) => {
+        if (input.Key) return { Item: pickup };
+        assert.deepEqual(input.ExpressionAttributeValues, { ":id": user.userId, ":role": "volunteer" });
+        return { Items: [{ name: user.name, profile }] };
+    });
+    const req = { user: { userId: "owner" }, params: donation };
+    const res = response();
+    await volunteerContact(req, res);
+    assert.deepEqual(res.body, {
+        name: "Volunteer", phone: "9876543210", city: "Delhi", vehicleType: "Bike", availability: "Weekends"
+    });
+    await volunteerContact({ ...req, user }, res);
+    assert.equal(res.code, 404);
+    pickup.pickupStatus = "Collected";
+    await volunteerContact(req, res);
+    assert.equal(res.code, 404);
 });

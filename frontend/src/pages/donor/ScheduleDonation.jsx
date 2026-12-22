@@ -215,7 +215,7 @@ export default function ScheduleDonation({
                     />
                     </label>
                     <p className="mt-2 text-sm text-stone-600">
-                        The volunteer who claims this pickup can see your name, profile phone number and pickup address to arrange collection.
+                        The volunteer who claims this pickup can see your name, profile phone number, city and pickup address to arrange collection.
                     </p>
                 </fieldset>
             )}

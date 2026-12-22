@@ -60,7 +60,8 @@ const pickupRow = (donation, volunteerId) => {
     };
 };
 
-export const donorContact = async (req, res) => {
+const pickupProfile = (targetRole) => async (req, res) => {
+    const showDonor = targetRole === "donor";
     const { donationId } = req.params;
     if (!validId(donationId)) return sendError(res, 400, "Invalid donation ID");
 
@@ -75,35 +76,49 @@ export const donorContact = async (req, res) => {
             pickup?.mode !== "Home pickup" ||
             pickup.status !== "Scheduled" ||
             pickup.pickupStatus !== "Claimed" ||
-            pickup.assignedVolunteerId !== req.user.userId ||
-            !pickup.donorId
+            !pickup.assignedVolunteerId || !pickup.donorId ||
+            (showDonor ? pickup.assignedVolunteerId : pickup.donorId) !== req.user.userId
         ) {
             return sendError(res, 404, "Active pickup not found");
         }
 
-        // Users are keyed by email. Donations reference only the donor's user ID.
+        // The user table is keyed by email, while pickups store user IDs.
+        const targetId = showDonor ? pickup.donorId : pickup.assignedVolunteerId;
         let cursor;
         do {
             const page = await docClient.send(new ScanCommand({
                 TableName: process.env.USERS_TABLE,
                 FilterExpression: "userId = :id AND #role = :role",
-                ExpressionAttributeNames: { "#role": "role", "#profile": "profile", "#phone": "phone" },
-                ExpressionAttributeValues: { ":id": pickup.donorId, ":role": "donor" },
-                ProjectionExpression: "#profile.#phone",
+                ExpressionAttributeNames: { "#role": "role", "#profile": "profile", "#phone": "phone", "#name": "name" },
+                ExpressionAttributeValues: { ":id": targetId, ":role": targetRole },
+                ProjectionExpression: "#name, #profile.#phone, #profile.city" +
+                    (showDonor ? "" : ", #profile.vehicleType, #profile.availability"),
                 ExclusiveStartKey: cursor,
                 ConsistentRead: true
             }));
-            const phone = page.Items?.[0]?.profile?.phone;
-            if (typeof phone === "string" && /^[6-9]\d{9}$/.test(phone)) {
-                return res.status(200).json({ phone });
+            const person = page.Items?.[0];
+            if (person) {
+                const profile = person.profile || {};
+                return res.status(200).json({
+                    name: person.name,
+                    city: profile.city,
+                    phone: /^[6-9]\d{9}$/.test(profile.phone) ? profile.phone : undefined,
+                    ...(showDonor ? { pickupAddress: pickup.address } : {
+                        vehicleType: profile.vehicleType,
+                        availability: profile.availability
+                    })
+                });
             }
             cursor = page.LastEvaluatedKey;
         } while (cursor);
-        return sendError(res, 404, "Donor phone unavailable");
+        return sendError(res, 404, "Profile unavailable");
     } catch {
-        return sendError(res, 500, "Unable to load donor contact");
+        return sendError(res, 500, "Unable to load pickup profile");
     }
 };
+
+export const donorContact = pickupProfile("donor");
+export const volunteerContact = pickupProfile("volunteer");
 
 export const list = async (req, res) => {
     try {

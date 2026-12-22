@@ -9,7 +9,7 @@ import {
 
 import useTracking from "../../hooks/useTracking.js";
 
-import VolunteerProfile from "../donor/VolunteerProfile.jsx";
+import PickupProfile from "../dashboard/PickupProfile.jsx";
 import LiveMap from "./LiveMap.jsx";
 
 import TrackingTimeline from "./TrackingTimeline.jsx";
@@ -217,14 +217,14 @@ const TrackingCard = ({ volunteer = false }) => {
                             />
 
                             <p className="text-sm text-gray-600">
-                                Volunteer
+                                {volunteer && row.type === "Home pickup" ? "Donor" : "Volunteer"}
                             </p>
 
                             <h3 className="text-lg font-bold text-primary mt-1">
-                                {row.volunteerName || "Assigned"}
+                                {(volunteer && row.type === "Home pickup" ? row.destination : row.volunteerName) || "Assigned"}
                             </h3>
-                            {!volunteer && row.type === "Home pickup" && (
-                                <VolunteerProfile key={row.trackingId} name={row.volunteerName} contact={row.pickupContact} />
+                            {row.type === "Home pickup" && row.donationId && (
+                                <PickupProfile key={row.trackingId} donationId={row.donationId} showDonor={volunteer} />
                             )}
 
                         </div>
