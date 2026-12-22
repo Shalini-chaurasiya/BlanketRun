@@ -24,6 +24,11 @@
 ![React 19](https://img.shields.io/badge/React-19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
 ![Vite 8](https://img.shields.io/badge/Vite-8-646CFF?style=for-the-badge&logo=vite&logoColor=white)
 ![Tailwind CSS 4](https://img.shields.io/badge/Tailwind-4-0F172A?style=for-the-badge&logo=tailwindcss&logoColor=38BDF8)
+![Node.js](https://img.shields.io/badge/Node.js-Backend-339933?style=for-the-badge&logo=node.js&logoColor=white)
+![AWS Lambda](https://img.shields.io/badge/AWS%20Lambda-Serverless-FF9900?style=for-the-badge&logoColor=white)
+![API Gateway](https://img.shields.io/badge/API%20Gateway-HTTP%20API-FF4F8B?style=for-the-badge&logoColor=white)
+![AWS Amplify](https://img.shields.io/badge/AWS%20Amplify-Frontend%20Hosting-FF9900?style=for-the-badge&logoColor=white)
+![JWT](https://img.shields.io/badge/JWT-Authentication-000000?style=for-the-badge&logo=jsonwebtokens&logoColor=white)
 ![Express 5](https://img.shields.io/badge/Express-5-111827?style=for-the-badge&logo=express&logoColor=white)
 ![DynamoDB](https://img.shields.io/badge/Amazon%20DynamoDB-7%20Tables-4053D6?style=for-the-badge&logo=amazondynamodb&logoColor=white)
 ![EventBridge](https://img.shields.io/badge/EventBridge-1m%20Expiry%20Sweep-FF4F8B?style=for-the-badge&logo=amazoneventbridge&logoColor=white)
@@ -31,12 +36,13 @@
 ![CI/CD](https://img.shields.io/badge/CI%2FCD-Automated%20Deployment-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)
 ![IAM](https://img.shields.io/badge/AWS%20IAM-Least%20Privilege-DD344C?style=for-the-badge&logoColor=white)
 ![OIDC](https://img.shields.io/badge/OIDC-Secure%20Authentication-F78C40?style=for-the-badge&logo=openid&logoColor=white)
-[![Backend Deployment](https://github.com/Shalini-chaurasiya/BlanketRun/actions/workflows/deploy-backend.yml/badge.svg)](https://github.com/Shalini-chaurasiya/BlanketRun/actions/workflows/deploy-backend.yml)
+[![Backend Workflow](https://github.com/Shalini-chaurasiya/BlanketRun/actions/workflows/deploy-backend.yml/badge.svg)](https://github.com/Shalini-chaurasiya/BlanketRun/actions/workflows/deploy-backend.yml)
 
 <p align="center">
   <a href="#-try-the-demo-in-2-minutes"><strong>🎬 Demo Walkthrough</strong></a> ·
   <a href="#-the-hard-problem-animated"><strong>⚡ How We Prevent Races</strong></a> ·
   <a href="#-aws-serverless-architecture"><strong>☁️ AWS Architecture</strong></a> ·
+  <a href="#-cicd--deployment-automation"><strong>🔁 CI/CD</strong></a> ·
   <a href="#-api-reference"><strong>🔌 API</strong></a> ·
   <a href="#-automated-tests"><strong>🧪 Tests</strong></a> ·
   <a href="#-run-locally"><strong>⚙️ Run Locally</strong></a>
@@ -59,11 +65,11 @@ Winter relief breaks down in the **coordination gaps** between people:
 - **Stale shelter needs** leave surplus blankets stranded in someone's trunk mid-route.
 - **Silent abandoned claims** lock up urgently needed supplies indefinitely.
 
-**Blanket Run** solves all four using **DynamoDB atomic transactions, optimistic request versioning, an automated 30-minute EventBridge expiry Lambda, and opt-in live GPS tracking** — wrapped in four role-specific, mobile-first dashboards.
+**Blanket Run** solves all four using **DynamoDB atomic transactions, optimistic request versioning, an EventBridge-triggered Lambda that releases unconfirmed 30-minute claims, and opt-in live GPS tracking** — wrapped in four role-specific, mobile-first dashboards.
 
 ---
 
-## ✨ Why Judges Should Look Twice
+## ✨ Key Engineering Highlights
 
 | | Capability | Engineering Guarantee |
 |:---:|---|---|
@@ -155,10 +161,13 @@ stateDiagram-v2
 |---|---|---|
 | **AWS Amplify Hosting** | Builds & serves the React 19 + Vite 8 app (`frontend/`) over HTTPS | Required for browser Geolocation, instant GitHub CI/CD, zero server ops |
 | **Amazon API Gateway** | Routes `/api/*` REST traffic to Lambda with CORS & throttling | Managed TLS termination and pay-per-request scaling |
-| **AWS Lambda** (`lambda.js`) | Runs Express 5 through `serverless-http` (`lambda.handler`) | Zero idle cost between cold-night relief bursts |
+| **AWS Lambda** (`lambda.js`) | Runs Express 5 through `serverless-http` (`lambda.handler`) | On-demand execution without managing application servers |
 | **AWS Lambda** (`releaseClaimsLambda.js`) | Reclaims unconfirmed claims older than `CLAIM_TTL_MINUTES` (default `30`) | Idempotent conditional sweep — never releases `collected` shipments |
 | **Amazon EventBridge** | Fires `releaseClaimsLambda.js` every **1 minute** | Keeps stale claims from starving shelters without background polling servers |
 | **Amazon DynamoDB** | Stores 7 tables with `TransactWriteCommand`, `ConditionExpression`, GSIs, and **TTL** (`Tracking.expiresAt`) | Atomic cross-item transactions guarantee inventory correctness under concurrency |
+| **AWS IAM** | Lambda execution roles and scoped GitHub deployment role | Separates application permissions from deployment permissions |
+| **AWS STS / OIDC** | Exchanges GitHub Actions identity for temporary AWS credentials | Avoids storing permanent AWS access keys in GitHub |
+| **Amazon CloudWatch** | Lambda execution logs and service metrics | Supports debugging and operational monitoring |
 
 > **Local dev parity:** Running locally swaps API Gateway/Lambda for Express (`:5000`) and points the AWS SDK v3 client at **DynamoDB Local (`:8000`)** via `DYNAMODB_ENDPOINT`. Leaving `DYNAMODB_ENDPOINT` unset automatically targets real AWS DynamoDB using the Lambda execution role.
 
@@ -212,6 +221,61 @@ flowchart LR
 
 ---
 
+## 🔁 CI/CD & Deployment Automation
+
+Blanket Run separates frontend hosting from backend deployment, using GitHub as the source of truth for application code.
+
+| Component | Deployment Tool | Trigger |
+|---|---|---|
+| React frontend | AWS Amplify Hosting | Automatic builds on the connected Git branch |
+| Express API backend | GitHub Actions + AWS Lambda | Changes under `backend/` pushed or merged into `main` |
+| API configuration | Amazon API Gateway | Automatic deployment to the existing `$default` stage |
+| Claim expiry Lambda | Separate scheduled function | EventBridge invokes it every minute; code updates require a separate deployment |
+
+### Deployment pipeline
+
+```mermaid
+flowchart TD
+    DEV["Developer / reviewed pull request"] --> GH["GitHub · main"]
+    GH -->|"Connected branch build"| AMP["AWS Amplify Hosting"]
+    GH -->|"backend/** changes"| GA["GitHub Actions runner"]
+    AMP --> WEB["React frontend"]
+    GA --> PKG["npm ci --omit=dev + ZIP package"]
+    GA -->|"Request OIDC token"| OIDC["GitHub OIDC provider"]
+    OIDC -->|"Signed identity token"| STS["AWS STS"]
+    STS -->|"Evaluate trust policy"| ROLE["Scoped IAM deployment role"]
+    ROLE -->|"Temporary AWS credentials"| DEP["AWS CLI deployment"]
+    PKG --> DEP
+    DEP -->|"UpdateFunctionCode + wait"| LAMBDA["BlanketRunBackend · AWS Lambda"]
+    WEB --> API["Amazon API Gateway"]
+    API --> LAMBDA
+    LAMBDA --> DB["Amazon DynamoDB"]
+    LAMBDA -.-> LOG["Amazon CloudWatch"]
+```
+
+### Secure backend deployment
+
+- Workflow: [`.github/workflows/deploy-backend.yml`](.github/workflows/deploy-backend.yml).
+- GitHub Actions checks out the repository, sets up Node.js, installs locked production dependencies and creates the deployment ZIP, excluding local environment files and development database artifacts.
+- The GitHub OIDC provider and AWS STS issue temporary credentials for an IAM role whose trust policy is restricted to BlanketRun's `main` branch.
+- The deployment role permits `lambda:UpdateFunctionCode` and `lambda:GetFunctionConfiguration` only for the existing `BlanketRunBackend` function.
+- The workflow uses the role ARN stored as the GitHub Actions repository variable `AWS_ROLE_ARN`; no permanent AWS access keys are required.
+- The AWS CLI submits the ZIP and waits for the function update to finish. The pipeline does not replace DynamoDB tables, change Lambda environment variables, or deploy the separate expiry function.
+- The `workflow_dispatch` dry-run option validates the deployment request and permissions without replacing production Lambda code.
+
+[View backend workflow runs](https://github.com/Shalini-chaurasiya/BlanketRun/actions/workflows/deploy-backend.yml)
+
+**Validation:** The initial manual deployment dry run succeeded. A successful dry run does not prove that the new code executes correctly in production; verify a live deployment and smoke-test the hosted application before relying on it. Integration tests are available separately; running them as deployment gates is a future improvement.
+
+### Observability & release checks
+
+- Inspect CloudWatch Lambda logs and invocation/error/duration metrics when investigating backend issues.
+- Monitor build and deployment results in GitHub Actions and AWS Amplify.
+- Confirm `GET /api/health`, authentication, and role-specific workflows after production releases.
+- Maintain an explicit API Gateway CORS allowlist for production and approved preview origins. Preview frontends can share the production API; use separate backend environments for isolated testing where needed.
+
+---
+
 ## 👥 Four Roles, Two Distinct Journeys
 
 ```mermaid
@@ -256,7 +320,7 @@ Open **two separate browser profiles** (for Volunteer A and Volunteer B). Start 
 
 - **Volunteer-controlled:** Sharing runs only while the volunteer explicitly enables it and keeps the sharing view open. Closing or backgrounding the tab stops broadcasting immediately.
 - **Privacy-scoped:** Only the assigned donor (for a claimed home pickup) or assigned shelter (for an in-transit delivery) can query coordinates.
-- **Freshness & cleanup:** Positions sample every **~15 seconds**, show as stale after **45 seconds**, and expire automatically via **DynamoDB TTL** (`expiresAt`).
+- **Freshness & cleanup:** Positions sample every **~15 seconds**, show as stale after **45 seconds**, and become eligible for eventual automatic deletion via **DynamoDB TTL** (`expiresAt`). TTL cleanup is asynchronous; it is not an immediate privacy or freshness boundary.
 - **Map UX:** Responsive React Leaflet map with GPS accuracy circle, drag-aware auto-follow with a one-tap **Recenter** button, and step-by-step journey timeline.
 
 > A GPS coordinate is a convenience signal from the volunteer's device — **it is never treated as proof of delivery.** Shelter confirmation records the real handover count.
@@ -391,11 +455,17 @@ Open **http://localhost:5173** and check API health at **http://localhost:5000/a
 
 ## 🚀 Deploying to AWS
 
+Use this checklist when provisioning or reproducing the environment. For normal backend code updates, use the configured GitHub Actions pipeline rather than manually uploading ZIP files.
+
 - [ ] Provision all 7 DynamoDB tables + GSIs in `ap-south-1` and run `node scripts/enableTrackingTTL.js`.
 - [ ] Deploy `lambda.js` (`lambda.handler`) behind **Amazon API Gateway** with production dependencies only and IAM access to the 7 tables.
 - [ ] Deploy `releaseClaimsLambda.js` on a **1-minute Amazon EventBridge** schedule rule.
 - [ ] Configure Lambda env vars (`USERS_TABLE`, table names, `CLAIM_TTL_MINUTES`, `JWT_SECRET`, `FRONTEND_URL`, optional `SMTP_*`). Omit `DYNAMODB_ENDPOINT`.
 - [ ] Connect **AWS Amplify Hosting** to `frontend` (`npm run build` → `dist/`) and set `VITE_API_URL` to the API Gateway invoke URL ending in `/api`.
+- [ ] Configure the GitHub OIDC identity provider, scoped IAM deployment role and `AWS_ROLE_ARN` repository variable.
+- [ ] Verify the backend workflow with a dry run, then perform a real deployment and smoke test.
+- [ ] Configure API Gateway CORS for production and approved preview origins.
+- [ ] Verify CloudWatch logging for the backend and scheduled expiry Lambda.
 - [ ] Run the full two-volunteer concurrency and live GPS walkthrough against the hosted HTTPS URL.
 
 ---
@@ -412,17 +482,12 @@ Open **http://localhost:5173** and check API health at **http://localhost:5000/a
 | ✅ | Automated EventBridge claim expiry Lambda (`releaseClaimsLambda.js`) |
 | ✅ | Opt-in React Leaflet live tracking with DynamoDB TTL |
 | ✅ | Automated concurrency, expiry, and notification test suites |
+| ✅ | GitHub Actions backend deployment workflow and successful dry-run validation |
+| ✅ | OIDC federation, temporary AWS credentials and least-privilege IAM deployment role |
+| ✅ | API Gateway CORS configuration for production and preview |
+| 🔜 | Automated integration-test gates and verified production deployment |
 | 🔜 | Full end-to-end verification of two-volunteer race + live GPS on hosted AWS build |
 | 🔜 | Indexed pickup matching and offline-resilient volunteer retry queue |
-
-<h2>🏗️ AWS Architecture</h2>
-
-<p align="center">
-  <img src="docs/architecture-diagram.png" 
-       alt="BlanketRun AWS Architecture" 
-       width="900" />
-</p>
----
 
 ## 👨‍💻 Team & Credits
 
