@@ -134,7 +134,11 @@ export default function NotificationProvider({ children }) {
 
     async function deleteNotifications(id) {
         const cutoff = notifications[0]?.id;
-        if (deleting || !cutoff) return;
+        if (deleting) return;
+        if (!cutoff) {
+            toast(loading ? "Notifications are loading." : error || "No notifications to delete.");
+            return;
+        }
         const question = id
             ? "Delete this notification?"
             : "Delete all notifications, including unread and older ones? This cannot be undone.";

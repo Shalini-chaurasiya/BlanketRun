@@ -12,6 +12,7 @@ import {
     TriangleAlert,
     Undo2,
 } from "lucide-react";
+import { useState } from "react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import useNotifications from "../../hooks/useNotifications.js";
 import { timeAgo } from "../../utils/timeAgo.js";
@@ -36,6 +37,7 @@ const icons = {
 
 export default function NotificationPanel({ go }) {
     const { user } = useAuth();
+    const [choosing, setChoosing] = useState(false);
     const {
         notifications,
         unreadCount,
@@ -47,6 +49,14 @@ export default function NotificationPanel({ go }) {
         deleting,
         deleteNotifications,
     } = useNotifications();
+
+    function chooseNotification() {
+        if (!notifications.length) {
+            deleteNotifications();
+            return;
+        }
+        setChoosing(value => !value);
+    }
 
     function open(notification) {
         if (!notification.read) markRead(notification.id);
@@ -61,16 +71,25 @@ export default function NotificationPanel({ go }) {
                 <h2 className="text-xl font-bold">
                     {unreadCount ? `${unreadCount} unread` : "Recent updates"}
                 </h2>
-                {notifications.length > 0 && (
+                <div className="ml-auto flex flex-wrap gap-2">
                     <button
                         type="button"
                         disabled={deleting}
-                        className="ml-auto inline-flex min-h-10 items-center gap-2 rounded-lg bg-red-700 px-3 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-50"
+                        className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 text-sm font-semibold text-red-700 hover:underline disabled:opacity-50"
+                        aria-expanded={choosing && notifications.length > 0}
+                        onClick={chooseNotification}
+                    >
+                        <Trash2 size={16} aria-hidden="true" /> Delete one
+                    </button>
+                    <button
+                        type="button"
+                        disabled={deleting}
+                        className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-red-700 px-3 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-50"
                         onClick={() => deleteNotifications()}
                     >
                         <Trash2 size={16} aria-hidden="true" /> Delete all
                     </button>
-                )}
+                </div>
                 {unreadCount > 0 && (
                     <button
                         type="button"
@@ -82,6 +101,31 @@ export default function NotificationPanel({ go }) {
                     </button>
                 )}
             </div>
+
+            {choosing && notifications.length > 0 && (
+                <label className="mb-4 block text-sm font-semibold">
+                    Choose a notification to delete
+                    <select
+                        className="mt-2 block w-full rounded-lg border border-stone-300 bg-white p-3"
+                        value=""
+                        disabled={deleting}
+                        onChange={event => {
+                            const id = event.target.value;
+                            if (id) {
+                                setChoosing(false);
+                                deleteNotifications(id);
+                            }
+                        }}
+                    >
+                        <option value="">Select a notification</option>
+                        {notifications.map(item => (
+                            <option key={item.id} value={item.id}>
+                                {item.title} - {item.message}
+                            </option>
+                        ))}
+                    </select>
+                </label>
+            )}
 
             {error && (
                 <p role="alert" className="mb-4 rounded-xl bg-amber-100 p-3 text-amber-950">
