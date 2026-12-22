@@ -7,6 +7,7 @@ import {
     PackageCheck,
     Repeat,
     TimerOff,
+    Trash2,
     Truck,
     TriangleAlert,
     Undo2,
@@ -43,6 +44,8 @@ export default function NotificationPanel({ go }) {
         refresh,
         markRead,
         markAllRead,
+        deleting,
+        deleteNotifications,
     } = useNotifications();
 
     function open(notification) {
@@ -58,10 +61,21 @@ export default function NotificationPanel({ go }) {
                 <h2 className="text-xl font-bold">
                     {unreadCount ? `${unreadCount} unread` : "Recent updates"}
                 </h2>
+                {notifications.length > 0 && (
+                    <button
+                        type="button"
+                        disabled={deleting}
+                        className="ml-auto inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                        onClick={() => deleteNotifications()}
+                    >
+                        <Trash2 size={16} aria-hidden="true" /> Clear all
+                    </button>
+                )}
                 {unreadCount > 0 && (
                     <button
                         type="button"
                         className={linkButton}
+                        disabled={deleting}
                         onClick={markAllRead}
                     >
                         Mark all as read
@@ -92,12 +106,13 @@ export default function NotificationPanel({ go }) {
                     const Icon = icons[item.type] || Bell;
 
                     return (
-                        <li key={item.id}>
+                        <li key={item.id} className="flex items-center gap-1">
                             <button
                                 type="button"
+                                disabled={deleting}
                                 onClick={() => open(item)}
                                 className={
-                                    "flex w-full items-start gap-3 rounded-xl border p-3 text-left hover:border-emerald-700 " +
+                                    "flex min-w-0 grow items-start gap-3 rounded-xl border p-3 text-left hover:border-emerald-700 " +
                                     (item.read
                                         ? "border-stone-200"
                                         : "border-amber-300 bg-amber-50")
@@ -122,6 +137,16 @@ export default function NotificationPanel({ go }) {
                                         {item.message}
                                     </span>
                                 </span>
+                            </button>
+                            <button
+                                type="button"
+                                title="Delete notification"
+                                aria-label={"Delete notification: " + item.title}
+                                disabled={deleting}
+                                onClick={() => deleteNotifications(item.id)}
+                                className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-red-700 hover:bg-red-50 disabled:opacity-50"
+                            >
+                                <Trash2 size={18} aria-hidden="true" />
                             </button>
                         </li>
                     );

@@ -3,6 +3,8 @@ import express from "express";
 import {
     list,
     markRead,
+    clearNotifications,
+    removeNotification,
     markAllRead
 } from "../controllers/notificationController.js";
 
@@ -22,6 +24,8 @@ router.use(protect, requireCompleteProfile);
 
 
 router.get("/", list);
+router.delete("/", clearNotifications);
+router.delete("/:id", removeNotification);
 
 router.patch("/read-all", markAllRead);
 

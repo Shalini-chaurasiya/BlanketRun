@@ -27,6 +27,7 @@ export default function NotificationProvider({ children }) {
     const [notifications, setNotifications] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [deleting, setDeleting] = useState(false);
     const [syncKey, setSyncKey] = useState(0);
 
     const mounted = useRef(false);
@@ -34,7 +35,7 @@ export default function NotificationProvider({ children }) {
     const lastLoad = useRef(0);
     // undefined until the first successful load
     const latestId = useRef(undefined);
-    // Changes on every "mark read", so an older response cannot undo it
+    // Changes on every edit, so an older response cannot undo it
     const edits = useRef(0);
 
     const load = useCallback(async () => {
@@ -131,6 +132,32 @@ export default function NotificationProvider({ children }) {
         }
     }
 
+    async function deleteNotifications(id) {
+        const cutoff = notifications[0]?.id;
+        if (deleting || !cutoff) return;
+        const question = id
+            ? "Delete this notification?"
+            : "Delete all notifications, including unread and older ones? This cannot be undone.";
+        if (!window.confirm(question)) return;
+
+        setDeleting(true);
+        try {
+            if (id) {
+                await API.delete("/notifications/" + encodeURIComponent(id));
+            } else {
+                await API.delete("/notifications", { params: { upTo: cutoff } });
+            }
+            edits.current += 1;
+            setNotifications(current => current.filter(item => id ? item.id !== id : item.id > cutoff));
+            toast.success(id ? "Notification deleted" : "Notifications cleared");
+        } catch (error) {
+            toast.error(error.response?.data?.message || "Could not delete notifications. Please retry.");
+        } finally {
+            setDeleting(false);
+            load();
+        }
+    }
+
     const markRead = (id) =>
         saveRead(`/notifications/${id}/read`, {}, (item) => item.id === id);
 
@@ -156,6 +183,8 @@ export default function NotificationProvider({ children }) {
                 refresh: load,
                 markRead,
                 markAllRead,
+                deleting,
+                deleteNotifications,
             }}
         >
             {children}

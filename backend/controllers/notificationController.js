@@ -1,5 +1,7 @@
 import {
+    DeleteCommand,
     QueryCommand,
+    TransactWriteCommand,
     UpdateCommand
 } from "@aws-sdk/lib-dynamodb";
 
@@ -38,6 +40,7 @@ export const list = async (req, res) => {
                 ExpressionAttributeValues: {
                     ":userId": req.user.userId
                 },
+                ConsistentRead: true,
                 ScanIndexForward: false,
                 Limit: PAGE_SIZE + 1
             })
@@ -167,4 +170,52 @@ export const markAllRead = async (req, res) => {
         success: true,
         message: "All notifications marked as read"
     });
+};
+
+// Deletes are idempotent so a second tab can safely repeat them.
+export const removeNotification = async (req, res) => {
+    const { id } = req.params;
+    if (!validId(id)) return sendError(res, 400, "Invalid notification ID");
+    try {
+        await docClient.send(new DeleteCommand({
+            TableName: NOTIFICATIONS_TABLE,
+            Key: { userId: req.user.userId, id }
+        }));
+        return res.status(200).json({ success: true });
+    } catch {
+        return sendError(res, 500, "Unable to delete notification");
+    }
+};
+
+export const clearNotifications = async (req, res) => {
+    const { upTo } = req.query;
+    if (!validId(upTo)) return sendError(res, 400, "Invalid notification cutoff");
+    const userId = req.user.userId;
+    try {
+        // The cutoff excludes newer notifications and the read marker.
+        // Delete oldest first so an interrupted clear can be retried.
+        let cursor;
+        do {
+            const page = await docClient.send(new QueryCommand({
+                TableName: NOTIFICATIONS_TABLE,
+                KeyConditionExpression: "userId = :userId AND id <= :upTo",
+                ExpressionAttributeValues: { ":userId": userId, ":upTo": upTo },
+                ProjectionExpression: "id",
+                ConsistentRead: true,
+                Limit: PAGE_SIZE,
+                ExclusiveStartKey: cursor
+            }));
+            if (page.Items?.length) {
+                await docClient.send(new TransactWriteCommand({
+                    TransactItems: page.Items.map(({ id }) => ({
+                        Delete: { TableName: NOTIFICATIONS_TABLE, Key: { userId, id } }
+                    }))
+                }));
+            }
+            cursor = page.LastEvaluatedKey;
+        } while (cursor);
+        return res.status(200).json({ success: true });
+    } catch {
+        return sendError(res, 500, "Could not clear all notifications. Please retry.");
+    }
 };
