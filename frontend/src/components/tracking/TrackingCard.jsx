@@ -9,6 +9,7 @@ import {
 
 import useTracking from "../../hooks/useTracking.js";
 
+import VolunteerProfile from "../donor/VolunteerProfile.jsx";
 import LiveMap from "./LiveMap.jsx";
 
 import TrackingTimeline from "./TrackingTimeline.jsx";
@@ -222,6 +223,9 @@ const TrackingCard = ({ volunteer = false }) => {
                             <h3 className="text-lg font-bold text-primary mt-1">
                                 {row.volunteerName || "Assigned"}
                             </h3>
+                            {!volunteer && row.type === "Home pickup" && (
+                                <VolunteerProfile key={row.trackingId} name={row.volunteerName} contact={row.pickupContact} />
+                            )}
 
                         </div>
 

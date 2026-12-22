@@ -246,6 +246,7 @@ export const createDonation = async (req, res) => {
             time,
 
             address,
+            pickupLocation,
 
             notes
 
@@ -388,7 +389,16 @@ export const createDonation = async (req, res) => {
         }
 
 
-        // ================= VALIDATE HOME PICKUP ADDRESS =================
+        // Only store a validated pin on the donor's home pickup record.
+        if (pickupLocation !== undefined && (
+            mode !== "Home pickup" ||
+            !Number.isFinite(pickupLocation?.latitude) ||
+            !Number.isFinite(pickupLocation?.longitude) ||
+            Math.abs(pickupLocation.latitude) > 90 ||
+            Math.abs(pickupLocation.longitude) > 180
+        )) {
+            return sendError(res, 400, "Invalid pickup location");
+        }
 
         if (mode === "Home pickup") {
 
@@ -501,6 +511,12 @@ export const createDonation = async (req, res) => {
             time,
 
             scheduledAt: scheduledTime.toISOString(),
+            ...(pickupLocation && {
+                pickupLocation: {
+                    latitude: pickupLocation.latitude,
+                    longitude: pickupLocation.longitude
+                }
+            }),
 
             address:
                 mode === "Home pickup"
@@ -1041,7 +1057,7 @@ export const cancelDonation = async (req, res) => {
             donationValues[":nextPickupVersion"] = pickupVersion + 1;
             donationUpdateExpression +=
                 ", pickupStatus = :pickupCancelled, pickupVersion = :nextPickupVersion " +
-                "REMOVE assignedVolunteerId, assignedVolunteerName";
+                "REMOVE assignedVolunteerId, assignedVolunteerName, pickupContact";
             if (donation.pickupStatus === undefined) {
                 donationConditionExpression +=
                     " AND attribute_not_exists(pickupStatus)";

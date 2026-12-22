@@ -53,7 +53,7 @@ const pickupRow = (donation, volunteerId) => {
             ? {
                 donorName: donation.donorName,
                 ...(donation.pickupStatus === "Claimed"
-                    ? { address: donation.address }
+                    ? { address: donation.address, pickupLocation: donation.pickupLocation }
                     : {})
             }
             : {})
@@ -287,6 +287,11 @@ export const change = (action) => async (req, res) => {
         if (action === "claim") {
             donationValues[":volunteerId"] = req.user.userId;
             donationValues[":volunteerName"] = req.user.name;
+            const { phone, vehicleType } = req.user.profile || {};
+            donationValues[":contact"] = {
+                phone: phone || "",
+                vehicleType: vehicleType || ""
+            };
             eventValues[":volunteerId"] = req.user.userId;
             eventValues[":volunteerName"] = req.user.name;
             donationConditions.push(
@@ -297,7 +302,7 @@ export const change = (action) => async (req, res) => {
             );
             donationUpdate +=
                 ", assignedVolunteerId = :volunteerId, " +
-                "assignedVolunteerName = :volunteerName";
+                "assignedVolunteerName = :volunteerName, pickupContact = :contact";
             eventUpdate +=
                 ", assignedVolunteerId = :volunteerId, " +
                 "assignedVolunteerName = :volunteerName";
@@ -311,9 +316,12 @@ export const change = (action) => async (req, res) => {
                 "assignedVolunteerId = :volunteerId"
             );
 
+            if (action === "collect") {
+                donationUpdate += " REMOVE pickupContact";
+            }
             if (action === "cancel") {
                 donationUpdate +=
-                    " REMOVE assignedVolunteerId, assignedVolunteerName";
+                    " REMOVE assignedVolunteerId, assignedVolunteerName, pickupContact";
                 eventUpdate +=
                     " REMOVE assignedVolunteerId, assignedVolunteerName";
             }

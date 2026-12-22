@@ -20,8 +20,42 @@ export default function ScheduleDonation({
     const centre = centres.find((item) => item.id === id);
     const home = choice?.mode === "Home pickup";
 
+    const [pin, setPin] = useState(null);
+    const [locating, setLocating] = useState(false);
+    const request = useRef(0);
+
+    function manualAddress() {
+        request.current++;
+        setPin(null);
+        setLocating(false);
+    }
+
+    function locate() {
+        if (!navigator.geolocation) {
+            toast.error("Location is unavailable. Enter the address manually.");
+            return;
+        }
+        const attempt = ++request.current;
+        setLocating(true);
+        setPin(null);
+        navigator.geolocation.getCurrentPosition(
+            ({ coords }) => {
+                if (attempt !== request.current) return;
+                setPin({ latitude: coords.latitude, longitude: coords.longitude });
+                setLocating(false);
+            },
+            () => {
+                if (attempt !== request.current) return;
+                setLocating(false);
+                toast.error("Could not get your location. Allow location access or enter the address manually.");
+            },
+            { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+        );
+    }
+
     async function submit(event) {
         event.preventDefault();
+        if (locating) return;
 
         if (!centre) {
             toast.error("Select an available collection centre.");
@@ -54,6 +88,7 @@ export default function ScheduleDonation({
             date: form.date,
             time: form.time,
             address: home ? address : "",
+            ...(home && pin && { pickupLocation: pin }),
             notes: (form.notes || "").trim(),
         });
     }
@@ -148,16 +183,38 @@ export default function ScheduleDonation({
                 </select>
             </label>
             {home && (
-                <label className="sm:col-span-2">
-                    Pickup address
+                <fieldset className="sm:col-span-2">
+                    <legend>Pickup address</legend>
+                    <div className="my-3 flex flex-wrap gap-2">
+                        <button type="button" disabled={busy} aria-pressed={!pin && !locating}
+                            className={!pin && !locating ? action : linkButton} onClick={manualAddress}>
+                            Enter manually
+                        </button>
+                        <button type="button" disabled={busy || locating} aria-pressed={Boolean(pin) || locating}
+                            className={pin || locating ? action : linkButton} onClick={locate}>
+                            {locating ? "Locating..." : "Use current location"}
+                        </button>
+                    </div>
+                    <p role="status" className="mb-2 text-sm text-stone-600">
+                        {pin ? (
+                            <a className="underline" target="_blank" rel="noopener noreferrer"
+                                href={"https://www.google.com/maps/search/?api=1&query=" + pin.latitude + "," + pin.longitude}>
+                                Check your pickup pin on Google Maps
+                            </a>
+                        ) : "Use current location only at the pickup address. The assigned volunteer will see your pin."}
+                    </p>
+                    <label>
+                    {pin ? "Confirm the written address for the volunteer" : "Full address"}
                     <textarea
                         className={field}
                         name="address"
+                        placeholder="House or flat, street, landmark, city and PIN code"
                         required
                         minLength={5}
                         maxLength={300}
                     />
-                </label>
+                    </label>
+                </fieldset>
             )}
             <label>
                 Date
@@ -188,7 +245,7 @@ export default function ScheduleDonation({
                     maxLength={500}
                 />
             </label>
-            <button className={action} disabled={busy}>
+            <button className={action} disabled={busy || locating}>
                 {busy ? "Scheduling…" : `Schedule ${choice.mode.toLowerCase()}`}
             </button>
             <button

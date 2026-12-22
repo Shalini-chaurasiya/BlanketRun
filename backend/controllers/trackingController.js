@@ -120,6 +120,7 @@ const getJourneys = (record, type) => {
                 volunteer: record.assignedVolunteerId,
 
                 name: record.assignedVolunteerName,
+                pickupContact: record.pickupContact,
 
                 destination: record.donorName,
 
@@ -217,6 +218,7 @@ const formatJourney = (journey) => {
         trackingId: journey.id,
 
         volunteerName: journey.name,
+        ...(journey.pickupContact && { pickupContact: journey.pickupContact }),
 
         destination: journey.destination,
 
@@ -444,7 +446,7 @@ export const active = async (req, res) => {
                     ProjectionExpression: type === "H"
 
                         ? "donationId, donorId, donorName, " +
-                          "assignedVolunteerId, assignedVolunteerName, " +
+                          "assignedVolunteerId, assignedVolunteerName, pickupContact, " +
                           "pickupVersion, pickupStatus, #status, " +
                           "#mode, itemType, quantity"
 
