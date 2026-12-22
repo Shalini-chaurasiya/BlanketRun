@@ -1,3 +1,4 @@
+import ThemeToggle from "./ThemeToggle.jsx";
 import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
@@ -205,7 +206,8 @@ const Navbar = () => {
 
                     {/* ================= RIGHT SECTION ================= */}
 
-                    <div className="flex items-center gap-3 sm:gap-5">
+                    <div className="flex items-center gap-1 sm:gap-5">
+                        <ThemeToggle />
 
 
                         {/* Loading State */}
