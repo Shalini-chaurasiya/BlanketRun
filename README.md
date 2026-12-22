@@ -27,6 +27,11 @@
 ![Express 5](https://img.shields.io/badge/Express-5-111827?style=for-the-badge&logo=express&logoColor=white)
 ![DynamoDB](https://img.shields.io/badge/Amazon%20DynamoDB-7%20Tables-4053D6?style=for-the-badge&logo=amazondynamodb&logoColor=white)
 ![EventBridge](https://img.shields.io/badge/EventBridge-1m%20Expiry%20Sweep-FF4F8B?style=for-the-badge&logo=amazoneventbridge&logoColor=white)
+![CloudWatch](https://img.shields.io/badge/CloudWatch-Logs%20%26%20Monitoring-FF4F8B?style=for-the-badge&logo=amazoncloudwatch&logoColor=white)
+![CI/CD](https://img.shields.io/badge/CI%2FCD-Automated%20Deployment-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)
+![IAM](https://img.shields.io/badge/AWS%20IAM-Least%20Privilege-DD344C?style=for-the-badge&logoColor=white)
+![OIDC](https://img.shields.io/badge/OIDC-Secure%20Authentication-F78C40?style=for-the-badge&logo=openid&logoColor=white)
+[![Backend Deployment](https://github.com/Shalini-chaurasiya/BlanketRun/actions/workflows/deploy-backend.yml/badge.svg)](https://github.com/Shalini-chaurasiya/BlanketRun/actions/workflows/deploy-backend.yml)
 
 <p align="center">
   <a href="#-try-the-demo-in-2-minutes"><strong>🎬 Demo Walkthrough</strong></a> ·
