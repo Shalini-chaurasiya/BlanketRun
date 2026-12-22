@@ -1,3 +1,4 @@
+import VolunteerProfile from "./VolunteerProfile.jsx";
 import { getStatusBadge, panel, linkButton } from "../dashboard/dashboardStyles.js";
 
 const pickupStatusLabels = {
@@ -34,6 +35,9 @@ export default function DonationList({ rows, cancel, busy }) {
                             <p className="text-sm text-stone-600">
                                 Pickup: {pickupStatusLabels[r.pickupStatus] || r.pickupStatus}
                             </p>
+                        )}
+                        {r.mode === "Home pickup" && r.status === "Scheduled" && r.pickupStatus === "Claimed" && (
+                            <VolunteerProfile name={r.assignedVolunteerName} contact={r.pickupContact} />
                         )}
                     </div>
                     <span className={getStatusBadge(r.status)}>{r.status}</span>

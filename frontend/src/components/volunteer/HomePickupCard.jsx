@@ -58,12 +58,14 @@ export default function HomePickupCard({ row, advance, busy }) {
             {assigned && row.pickupStatus === "Claimed" && row.address && (
                 <a
                     className={secondaryAction + " w-fit"}
-                    href={mapLink(row.address)}
+                    href={mapLink(row.pickupLocation
+                        ? [row.pickupLocation.latitude, row.pickupLocation.longitude].join(",")
+                        : row.address)}
                     target="_blank"
                     rel="noopener noreferrer"
                 >
                     <MapPin size={16} />
-                    Navigate to donor
+                    Google Maps directions {row.pickupLocation ? "to pickup pin" : "to pickup address"}
                 </a>
             )}
             {assigned && ["Collected", "Delivered"].includes(row.pickupStatus) && (
@@ -78,6 +80,11 @@ export default function HomePickupCard({ row, advance, busy }) {
                 </a>
             )}
 
+            {!assigned && row.pickupStatus === "Available" && (
+                <p className="text-sm text-stone-600">
+                    Claiming shares your name, phone number and vehicle type with the donor until collection or cancellation.
+                </p>
+            )}
             {!assigned && row.pickupStatus === "Available" && (
                 <button
                     className={action}
