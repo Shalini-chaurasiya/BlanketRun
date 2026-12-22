@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import db from "../config/dynamodb.js";
-import { change, list } from "../controllers/homePickupController.js";
+import { change, list, donorContact } from "../controllers/homePickupController.js";
 
 const user = {
     userId: "volunteer1", name: "Volunteer",
@@ -16,6 +16,7 @@ const donation = {
 
 function response() {
     return {
+        set() {},
         status(code) { this.code = code; return this; },
         json(body) { this.body = body; }
     };
@@ -68,3 +69,28 @@ for (const action of ["claim", "cancel", "collect"]) {
         }
     });
 }
+
+test("donor phone is available only to the volunteer with an active claim", async t => {
+    const pickup = { ...donation, donorId: "donor001", assignedVolunteerId: user.userId, pickupStatus: "Claimed" };
+    let scans = 0;
+    t.mock.method(db, "send", async ({ input }) => {
+        if (input.Key) return { Item: pickup };
+        scans++;
+        assert.equal(input.ExpressionAttributeValues[":id"], pickup.donorId);
+        if (!input.ExclusiveStartKey) return { LastEvaluatedKey: { email: "next" } };
+        return { Items: [{ profile: { phone: "9123456789", address: "private" } }] };
+    });
+    const req = { user, params: donation };
+    const res = response();
+    await donorContact(req, res);
+    assert.equal(res.code, 200);
+    assert.deepEqual(res.body, { phone: "9123456789" });
+    await donorContact({ ...req, user: { userId: "someoneElse" } }, res);
+    assert.equal(res.code, 404);
+    for (const status of ["Available", "Cancelled", "Collected", "Delivered"]) {
+        pickup.pickupStatus = status;
+        await donorContact(req, res);
+        assert.equal(res.code, 404);
+    }
+    assert.equal(scans, 2);
+});

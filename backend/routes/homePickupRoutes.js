@@ -8,6 +8,7 @@ import {
 
 import {
     list,
+    donorContact,
     change
 } from "../controllers/homePickupController.js";
 
@@ -20,6 +21,7 @@ router.use(
 );
 
 router.get("/", list);
+router.get("/:donationId/donor-contact", donorContact);
 router.post("/:donationId/claim", change("claim"));
 router.patch("/:donationId/collect", change("collect"));
 router.patch("/:donationId/deliver", change("deliver"));

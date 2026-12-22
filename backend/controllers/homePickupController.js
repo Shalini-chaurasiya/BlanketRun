@@ -60,6 +60,51 @@ const pickupRow = (donation, volunteerId) => {
     };
 };
 
+export const donorContact = async (req, res) => {
+    const { donationId } = req.params;
+    if (!validId(donationId)) return sendError(res, 400, "Invalid donation ID");
+
+    res.set("Cache-Control", "no-store");
+    try {
+        const { Item: pickup } = await docClient.send(new GetCommand({
+            TableName: DONATIONS_TABLE,
+            Key: { donationId },
+            ConsistentRead: true
+        }));
+        if (
+            pickup?.mode !== "Home pickup" ||
+            pickup.status !== "Scheduled" ||
+            pickup.pickupStatus !== "Claimed" ||
+            pickup.assignedVolunteerId !== req.user.userId ||
+            !pickup.donorId
+        ) {
+            return sendError(res, 404, "Active pickup not found");
+        }
+
+        // Users are keyed by email. Donations reference only the donor's user ID.
+        let cursor;
+        do {
+            const page = await docClient.send(new ScanCommand({
+                TableName: process.env.USERS_TABLE,
+                FilterExpression: "userId = :id AND #role = :role",
+                ExpressionAttributeNames: { "#role": "role", "#profile": "profile", "#phone": "phone" },
+                ExpressionAttributeValues: { ":id": pickup.donorId, ":role": "donor" },
+                ProjectionExpression: "#profile.#phone",
+                ExclusiveStartKey: cursor,
+                ConsistentRead: true
+            }));
+            const phone = page.Items?.[0]?.profile?.phone;
+            if (typeof phone === "string" && /^[6-9]\d{9}$/.test(phone)) {
+                return res.status(200).json({ phone });
+            }
+            cursor = page.LastEvaluatedKey;
+        } while (cursor);
+        return sendError(res, 404, "Donor phone unavailable");
+    } catch {
+        return sendError(res, 500, "Unable to load donor contact");
+    }
+};
+
 export const list = async (req, res) => {
     try {
         const donations = [];
