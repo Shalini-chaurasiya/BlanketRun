@@ -12,7 +12,7 @@ import {
     TriangleAlert,
     Undo2,
 } from "lucide-react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import useNotifications from "../../hooks/useNotifications.js";
 import { timeAgo } from "../../utils/timeAgo.js";
@@ -37,6 +37,13 @@ const icons = {
 
 export default function NotificationPanel({ go }) {
     const { user } = useAuth();
+    const inbox = useRef(null);
+
+    useLayoutEffect(() => {
+        // Dashboard sections share a scroll container across page changes.
+        const main = inbox.current?.closest("main");
+        if (main) main.scrollTop = 0;
+    }, []);
     const [choosing, setChoosing] = useState(false);
     const {
         notifications,
@@ -66,12 +73,12 @@ export default function NotificationPanel({ go }) {
     }
 
     return (
-        <section className={panel} aria-label="Notifications">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <section ref={inbox} className={panel + " min-w-0 w-full max-w-full"} aria-label="Notifications">
+            <div className="sticky top-0 z-10 mb-4 flex flex-wrap items-center gap-3 border-b border-stone-200 bg-white py-3">
                 <h2 className="text-xl font-bold">
                     {unreadCount ? `${unreadCount} unread` : "Recent updates"}
                 </h2>
-                <div className="ml-auto flex flex-wrap gap-2">
+                <div className="flex min-w-0 flex-wrap gap-2">
                     <button
                         type="button"
                         disabled={deleting}
@@ -93,39 +100,38 @@ export default function NotificationPanel({ go }) {
                 {unreadCount > 0 && (
                     <button
                         type="button"
-                        className={linkButton}
+                        className={linkButton + " sm:ml-auto"}
                         disabled={deleting}
                         onClick={markAllRead}
                     >
                         Mark all as read
                     </button>
                 )}
+                {choosing && notifications.length > 0 && (
+                    <label className="block min-w-0 w-full text-sm font-semibold">
+                        Choose a notification to delete
+                        <select
+                            className="mt-2 block w-full rounded-lg border border-stone-300 bg-white p-3"
+                            value=""
+                            disabled={deleting}
+                            onChange={event => {
+                                const id = event.target.value;
+                                if (id) {
+                                    setChoosing(false);
+                                    deleteNotifications(id);
+                                }
+                            }}
+                        >
+                            <option value="">Select a notification</option>
+                            {notifications.map(item => (
+                                <option key={item.id} value={item.id}>
+                                    {item.title} - {item.message}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                )}
             </div>
-
-            {choosing && notifications.length > 0 && (
-                <label className="mb-4 block text-sm font-semibold">
-                    Choose a notification to delete
-                    <select
-                        className="mt-2 block w-full rounded-lg border border-stone-300 bg-white p-3"
-                        value=""
-                        disabled={deleting}
-                        onChange={event => {
-                            const id = event.target.value;
-                            if (id) {
-                                setChoosing(false);
-                                deleteNotifications(id);
-                            }
-                        }}
-                    >
-                        <option value="">Select a notification</option>
-                        {notifications.map(item => (
-                            <option key={item.id} value={item.id}>
-                                {item.title} - {item.message}
-                            </option>
-                        ))}
-                    </select>
-                </label>
-            )}
 
             {error && (
                 <p role="alert" className="mb-4 rounded-xl bg-amber-100 p-3 text-amber-950">
@@ -150,14 +156,14 @@ export default function NotificationPanel({ go }) {
                     const Icon = icons[item.type] || Bell;
 
                     return (
-                        <li key={item.id} className="flex flex-col gap-1 sm:flex-row sm:items-center">
+                        <li key={item.id} className="grid min-w-0 grid-cols-1 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
                             <button
                                 type="button"
                                 disabled={deleting}
                                 title={go ? undefined : "Mark as read"}
                                 onClick={() => open(item)}
                                 className={
-                                    "flex min-w-0 grow items-start gap-3 rounded-xl border p-3 text-left hover:border-emerald-700 " +
+                                    "flex w-full min-w-0 items-start wrap-anywhere gap-3 rounded-xl border p-3 text-left hover:border-emerald-700 " +
                                     (item.read
                                         ? "border-stone-200"
                                         : "border-amber-300 bg-amber-50")
@@ -168,7 +174,7 @@ export default function NotificationPanel({ go }) {
                                 </span>
                                 <span className="min-w-0 grow">
                                     <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-                                        <strong>
+                                        <strong className="min-w-0 wrap-anywhere">
                                             {item.title}
                                             {!item.read && (
                                                 <span className="sr-only"> (unread)</span>
@@ -178,7 +184,7 @@ export default function NotificationPanel({ go }) {
                                             {timeAgo(item.createdAt)}
                                         </span>
                                     </span>
-                                    <span className="block break-words text-stone-700">
+                                    <span className="block wrap-anywhere text-stone-700">
                                         {item.message}
                                     </span>
                                 </span>
@@ -189,7 +195,7 @@ export default function NotificationPanel({ go }) {
                                 aria-label={"Delete notification: " + item.title}
                                 disabled={deleting}
                                 onClick={() => deleteNotifications(item.id)}
-                                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 self-end rounded-xl border border-red-200 bg-red-50 px-3 text-sm font-semibold text-red-700 hover:underline sm:self-center disabled:opacity-50"
+                                className="inline-flex min-h-11 items-center justify-center gap-2 justify-self-end rounded-xl bg-red-700 px-4 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-50"
                             >
                                 <Trash2 size={16} aria-hidden="true" /> Delete
                             </button>
