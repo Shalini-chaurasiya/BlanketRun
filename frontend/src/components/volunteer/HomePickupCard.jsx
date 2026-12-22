@@ -50,9 +50,9 @@ export default function HomePickupCard({ row, advance, busy }) {
                 )}
                 {assigned && row.pickupStatus === "Claimed" && (
                     <div className="sm:col-span-2">
-                        <dt className="sr-only">Donor contact</dt>
+                        <dt className="text-xs font-semibold uppercase tracking-wide text-stone-500">Donor contact</dt>
                         <dd>
-                            <PickupProfile key={row.pickupVersion} donationId={row.donationId} showDonor />
+                            <PickupProfile key={row.pickupVersion} donationId={row.donationId} showDonor showPhone />
                         </dd>
                     </div>
                 )}

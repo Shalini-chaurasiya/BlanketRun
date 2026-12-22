@@ -1,3 +1,4 @@
+import { ContactPhone } from "../../components/dashboard/PickupProfile.jsx";
 import { labels } from "../../hooks/useInventory.js";
 import { action, badge, panel } from "../../components/dashboard/dashboardStyles.js";
 export default function IncomingDeliveries({ deliveries, busy, save, go }) {
@@ -28,6 +29,15 @@ export default function IncomingDeliveries({ deliveries, busy, save, go }) {
             <p>
                 From {d.centreName} · Volunteer {d.volunteerName}
             </p>
+            {!d.requestCancelled && d.volunteerId && d.quantity > 0 &&
+                ["Claimed", "In Transit", "Delivered"].includes(d.status) && (
+                    <ContactPhone
+                        key={d.volunteerId + ":" + d.status}
+                        role="volunteer"
+                        path={"/requests/" + encodeURIComponent(d.requestId) + "/deliveries/" +
+                            encodeURIComponent(d.deliveryId) + "/phone"}
+                    />
+                )}
             <details>
                 <summary className="cursor-pointer text-emerald-900 font-semibold">
                     Track delivery

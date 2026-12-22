@@ -5,7 +5,8 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 
 import docClient from "../config/dynamodb.js";
-import { claimFields } from "../utils/claims.js";
+import { contactProfile } from "../utils/contactProfile.js";
+import { claimExpiryOf, claimFields } from "../utils/claims.js";
 import { describeItems, notify } from "../utils/notify.js";
 
 
@@ -1064,3 +1065,27 @@ export const save = (operation) => {
         }
     };
 };
+export async function deliveryPhone(req, res) {
+    res.set("Cache-Control", "no-store");
+    const unavailable = () => res.status(404).json({ message: "Delivery contact unavailable" });
+    try {
+        const { Item: request } = await docClient.send(new GetCommand({
+            TableName: REQUESTS_TABLE,
+            Key: { requestId: req.params.id },
+            ConsistentRead: true
+        }));
+        if (!request || request.cancelled || request.shelterId !== req.user.userId) return unavailable();
+        const delivery = request.deliveries?.find(item => item.deliveryId === req.params.deliveryId);
+        if (!delivery?.volunteerId || !(delivery.quantity > 0) ||
+            !["Claimed", "In Transit", "Delivered"].includes(delivery.status) ||
+            (delivery.status === "Claimed" && !(Date.parse(claimExpiryOf(delivery)) > Date.now()))) {
+            return unavailable();
+        }
+        const volunteer = await contactProfile(delivery.volunteerId, "volunteer", true);
+        const phone = volunteer?.profile?.phone;
+        if (!/^[6-9]\d{9}$/.test(phone)) return unavailable();
+        return res.status(200).json({ phone });
+    } catch {
+        return res.status(500).json({ message: "Unable to load delivery contact" });
+    }
+}

@@ -3,7 +3,7 @@ import { Phone, UserRound } from "lucide-react";
 import API from "../../services/api.js";
 import { action, secondaryAction } from "./dashboardStyles.js";
 
-export default function PickupProfile({ donationId, showDonor = false }) {
+export default function PickupProfile({ donationId, showDonor = false, showPhone = false }) {
     const [open, setOpen] = useState(false);
     const panelId = useId();
     const role = showDonor ? "donor" : "volunteer";
@@ -12,19 +12,32 @@ export default function PickupProfile({ donationId, showDonor = false }) {
 
     return (
         <div className="mt-2 text-sm">
-            <button type="button" className={secondaryAction} aria-expanded={open}
+            {showPhone && <ContactPhone key={path} path={path} role={role} />}
+            <button type="button" className={secondaryAction + " mt-2"} aria-expanded={open}
                 aria-controls={panelId} onClick={() => setOpen(value => !value)}>
                 <UserRound size={17} aria-hidden="true" />
                 {open ? "Hide" : "View"} {role} profile
             </button>
             <div id={panelId} hidden={!open}>
-                {open && <ProfileDetails key={path} path={path} role={role} />}
+                {open && <ProfileDetails key={path} path={path} role={role} hidePhone={showPhone} />}
             </div>
         </div>
     );
 }
 
-function ProfileDetails({ path, role }) {
+function PhoneLink({ phone, role }) {
+    return /^[6-9]\d{9}$/.test(phone) ? (
+        <a className={action + " flex-wrap"} href={"tel:+91" + phone}>
+            <Phone size={16} aria-hidden="true" /> Call {role} +91 {phone}
+        </a>
+    ) : <p>Phone number unavailable</p>;
+}
+
+export function ContactPhone({ path, role }) {
+    return <div><ProfileDetails path={path} role={role} phoneOnly /></div>;
+}
+
+function ProfileDetails({ path, role, phoneOnly, hidePhone }) {
     const [profile, setProfile] = useState(null);
     const [attempt, setAttempt] = useState(0);
 
@@ -47,6 +60,7 @@ function ProfileDetails({ path, role }) {
             onClick={() => { setProfile(null); setAttempt(value => value + 1); }}>Retry</button></p>
     );
 
+    if (phoneOnly) return <PhoneLink phone={profile.phone} role={role} />;
     return (
         <div className="mt-2 space-y-1 rounded-xl bg-cream p-3 text-stone-900 wrap-anywhere">
             <p className="font-bold">{profile.name}</p>
@@ -54,11 +68,7 @@ function ProfileDetails({ path, role }) {
             {profile.pickupAddress && <p>Pickup address: {profile.pickupAddress}</p>}
             {profile.vehicleType && <p>Vehicle: {profile.vehicleType}</p>}
             {profile.availability && <p>Availability: {profile.availability}</p>}
-            {/^[6-9]\d{9}$/.test(profile.phone) ? (
-                <a className={action + " mt-2"} href={"tel:+91" + profile.phone}>
-                    <Phone size={16} aria-hidden="true" /> Call {role} +91 {profile.phone}
-                </a>
-            ) : <p>Phone number unavailable</p>}
+            {!hidePhone && <PhoneLink phone={profile.phone} role={role} />}
         </div>
     );
 }

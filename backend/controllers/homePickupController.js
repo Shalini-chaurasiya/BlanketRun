@@ -4,6 +4,7 @@ import {
     TransactWriteCommand
 } from "@aws-sdk/lib-dynamodb";
 
+import { contactProfile } from "../utils/contactProfile.js";
 import docClient from "../config/dynamodb.js";
 import { describeItems, notify } from "../utils/notify.js";
 
@@ -82,35 +83,20 @@ const pickupProfile = (targetRole) => async (req, res) => {
             return sendError(res, 404, "Active pickup not found");
         }
 
-        // The user table is keyed by email, while pickups store user IDs.
         const targetId = showDonor ? pickup.donorId : pickup.assignedVolunteerId;
-        let cursor;
-        do {
-            const page = await docClient.send(new ScanCommand({
-                TableName: process.env.USERS_TABLE,
-                FilterExpression: "userId = :id AND #role = :role",
-                ExpressionAttributeNames: { "#role": "role", "#profile": "profile", "#phone": "phone", "#name": "name" },
-                ExpressionAttributeValues: { ":id": targetId, ":role": targetRole },
-                ProjectionExpression: "#name, #profile.#phone, #profile.city" +
-                    (showDonor ? "" : ", #profile.vehicleType, #profile.availability"),
-                ExclusiveStartKey: cursor,
-                ConsistentRead: true
-            }));
-            const person = page.Items?.[0];
-            if (person) {
-                const profile = person.profile || {};
-                return res.status(200).json({
-                    name: person.name,
-                    city: profile.city,
-                    phone: /^[6-9]\d{9}$/.test(profile.phone) ? profile.phone : undefined,
-                    ...(showDonor ? { pickupAddress: pickup.address } : {
-                        vehicleType: profile.vehicleType,
-                        availability: profile.availability
-                    })
-                });
-            }
-            cursor = page.LastEvaluatedKey;
-        } while (cursor);
+        const person = await contactProfile(targetId, targetRole);
+        if (person) {
+            const profile = person.profile || {};
+            return res.status(200).json({
+                name: person.name,
+                city: profile.city,
+                phone: /^[6-9]\d{9}$/.test(profile.phone) ? profile.phone : undefined,
+                ...(showDonor ? { pickupAddress: pickup.address } : {
+                    vehicleType: profile.vehicleType,
+                    availability: profile.availability
+                })
+            });
+        }
         return sendError(res, 404, "Profile unavailable");
     } catch {
         return sendError(res, 500, "Unable to load pickup profile");

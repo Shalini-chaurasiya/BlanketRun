@@ -5,6 +5,7 @@ import {
     list,
 
     listOpen,
+    deliveryPhone,
 
     save
 
@@ -92,6 +93,8 @@ router.patch(
     save("cancel")
 );
 
+
+router.get("/:id/deliveries/:deliveryId/phone", deliveryPhone);
 
 // ================= CONFIRM DELIVERY =================
 
