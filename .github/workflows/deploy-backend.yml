@@ -1,0 +1,68 @@
+name: Deploy BlanketRun Backend
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'backend/**'
+
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Test deployment without updating Lambda'
+        type: boolean
+        default: true
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: blanketrun-backend-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Package backend
+        run: |
+          cd backend
+          npm ci --omit=dev
+          zip -qr ../backend.zip . \
+            -x ".env*" "*.jar" "*.db" "*.zip"
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ap-south-1
+
+      - name: Test AWS deployment
+        if: github.event_name == 'workflow_dispatch' && inputs.dry_run
+        run: |
+          aws lambda update-function-code \
+            --function-name BlanketRunBackend \
+            --zip-file fileb://backend.zip \
+            --dry-run
+
+      - name: Deploy backend to AWS Lambda
+        if: github.event_name == 'push' || !inputs.dry_run
+        run: |
+          aws lambda update-function-code \
+            --function-name BlanketRunBackend \
+            --zip-file fileb://backend.zip
+
+          aws lambda wait function-updated \
+            --function-name BlanketRunBackend
