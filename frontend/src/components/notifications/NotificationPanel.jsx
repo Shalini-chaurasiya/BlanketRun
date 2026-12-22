@@ -52,7 +52,7 @@ export default function NotificationPanel({ go }) {
         if (!notification.read) markRead(notification.id);
 
         const target = targetFor(user.role, notification);
-        if (target) go(target);
+        if (target && go) go(target);
     }
 
     return (
@@ -65,10 +65,10 @@ export default function NotificationPanel({ go }) {
                     <button
                         type="button"
                         disabled={deleting}
-                        className="ml-auto inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                        className="ml-auto inline-flex min-h-10 items-center gap-2 rounded-lg bg-red-700 px-3 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-50"
                         onClick={() => deleteNotifications()}
                     >
-                        <Trash2 size={16} aria-hidden="true" /> Clear all
+                        <Trash2 size={16} aria-hidden="true" /> Delete all
                     </button>
                 )}
                 {unreadCount > 0 && (
@@ -106,10 +106,11 @@ export default function NotificationPanel({ go }) {
                     const Icon = icons[item.type] || Bell;
 
                     return (
-                        <li key={item.id} className="flex items-center gap-1">
+                        <li key={item.id} className="flex flex-col gap-1 sm:flex-row sm:items-center">
                             <button
                                 type="button"
                                 disabled={deleting}
+                                title={go ? undefined : "Mark as read"}
                                 onClick={() => open(item)}
                                 className={
                                     "flex min-w-0 grow items-start gap-3 rounded-xl border p-3 text-left hover:border-emerald-700 " +
@@ -144,9 +145,9 @@ export default function NotificationPanel({ go }) {
                                 aria-label={"Delete notification: " + item.title}
                                 disabled={deleting}
                                 onClick={() => deleteNotifications(item.id)}
-                                className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-red-700 hover:bg-red-50 disabled:opacity-50"
+                                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 self-end rounded-xl border border-red-200 bg-red-50 px-3 text-sm font-semibold text-red-700 hover:underline sm:self-center disabled:opacity-50"
                             >
-                                <Trash2 size={18} aria-hidden="true" />
+                                <Trash2 size={16} aria-hidden="true" /> Delete
                             </button>
                         </li>
                     );

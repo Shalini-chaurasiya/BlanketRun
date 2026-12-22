@@ -1,3 +1,5 @@
+import NotificationProvider from "../context/NotificationContext.jsx";
+import NotificationPanel from "./notifications/NotificationPanel.jsx";
 import ThemeToggle from "./ThemeToggle.jsx";
 import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -10,8 +12,7 @@ import {
     User,
     LayoutDashboard,
     LogOut,
-    ChevronDown,
-    BellOff
+    ChevronDown
 } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext.jsx";
@@ -33,8 +34,7 @@ const Navbar = () => {
 
     const notificationRef = useRef(null);
 
-    // Notifications will be connected with backend later
-    const notifications = [];
+
 
     const navLinks = [
         { name: "Home", path: "/#home" },
@@ -240,18 +240,6 @@ const Navbar = () => {
 
                                         <Bell size={24} />
 
-                                        {/* Notification Count */}
-
-                                        {notifications.length > 0 && (
-
-                                            <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs min-w-5 h-5 px-1 rounded-full flex items-center justify-center font-semibold">
-
-                                                {notifications.length}
-
-                                            </span>
-
-                                        )}
-
                                     </button>
 
 
@@ -259,91 +247,25 @@ const Navbar = () => {
 
                                     {notificationOpen && (
 
-                                        <div className="fixed sm:absolute top-20 sm:top-14 right-4 sm:right-0 w-[calc(100vw-2rem)] sm:w-80 bg-white text-gray-800 rounded-2xl shadow-xl border border-gray-100 overflow-hidden z-50">
-
-                                            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-
-                                                <h3 className="font-bold text-lg text-primary">
-                                                    Notifications
-                                                </h3>
-
-                                                <Bell
-                                                    size={19}
-                                                    className="text-secondary"
-                                                />
-
+                                        <div className="fixed sm:absolute top-20 sm:top-14 right-4 sm:right-0 w-[calc(100vw-2rem)] sm:w-[28rem] max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain rounded-2xl bg-white text-gray-800 shadow-xl z-50">
+                                            <div className="flex items-center justify-between gap-2 px-4 py-3">
+                                                <h3 className="font-bold text-lg text-primary">Notifications</h3>
+                                                <button type="button" onClick={handleDashboard} className="text-sm font-semibold text-primary underline">
+                                                    Open dashboard
+                                                </button>
                                             </div>
-
-
-                                            {notifications.length === 0 ? (
-
-                                                <div className="flex flex-col items-center justify-center py-10 px-5">
-
-                                                    <div className="bg-sage rounded-full p-4 mb-3">
-
-                                                        <BellOff
-                                                            size={28}
-                                                            className="text-secondary"
-                                                        />
-
-                                                    </div>
-
-                                                    <p className="font-semibold text-gray-700">
-                                                        Live alerts live in your dashboard
-                                                    </p>
-
-                                                    <p className="text-center text-sm text-gray-500 mt-1">
-                                                        Open your dashboard to view pickups, deliveries, and updates.
-                                                    </p>
-
-                                                    <button
-                                                        type="button"
-                                                        onClick={handleDashboard}
-                                                        className="mt-4 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-secondary"
-                                                    >
-                                                        <LayoutDashboard size={16} />
-                                                        Open Dashboard
-                                                    </button>
-
-                                                </div>
-
+                                            {user.isProfileComplete && user.role ? (
+                                                <NotificationProvider key={user.userId}>
+                                                    <NotificationPanel />
+                                                </NotificationProvider>
                                             ) : (
-
-                                                <div className="max-h-72 overflow-y-auto">
-
-                                                    {notifications.map((item) => (
-
-                                                        <div
-                                                            key={item.notificationId}
-                                                            className="px-5 py-4 border-b border-gray-100 hover:bg-sage transition"
-                                                        >
-
-                                                            <p className="font-semibold text-sm">
-                                                                {item.title}
-                                                            </p>
-
-                                                            <p className="text-sm text-gray-500 mt-1">
-                                                                {item.message}
-                                                            </p>
-
-                                                            <p className="text-xs text-gray-400 mt-2">
-                                                                {item.time}
-                                                            </p>
-
-                                                        </div>
-
-                                                    ))}
-
-                                                </div>
-
+                                                <button type="button" className="p-4 underline" onClick={handleDashboard}>
+                                                    Complete your profile to see notifications
+                                                </button>
                                             )}
-
                                         </div>
-
                                     )}
-
                                 </div>
-
 
                                 {/* ================= PROFILE SECTION ================= */}
 
