@@ -11,6 +11,7 @@ import {
     Truck,
     TriangleAlert,
     Undo2,
+    X,
 } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 import { useAuth } from "../../context/AuthContext.jsx";
@@ -153,9 +154,9 @@ export default function NotificationPanel({ go }) {
                                 aria-label={"Delete notification: " + item.title}
                                 disabled={deleting}
                                 onClick={() => deleteNotifications(item.id)}
-                                className={deleteButton}
+                                className="inline-flex size-8 items-center justify-center rounded-full text-stone-500 transition hover:bg-red-50 hover:text-red-700 focus-visible:text-red-700 disabled:opacity-50"
                             >
-                                <Trash2 size={14} aria-hidden="true" /> Delete
+                                <X size={16} aria-hidden="true" />
                             </button>
                         </li>
                     );
