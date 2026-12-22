@@ -3,6 +3,8 @@ import {
     useState
 } from "react";
 
+import { useAuth } from "../context/AuthContext.jsx";
+import { reloadJourney, saveJourney } from "./trackingReload.js";
 import API from "../services/api.js";
 
 
@@ -10,7 +12,16 @@ const useTracking = (viewer = true) => {
 
     const [rows, setRows] = useState([]);
 
-    const [id, select] = useState("");
+    const { user: { userId } } = useAuth();
+    const [id, select] = useState(() => reloadJourney(userId)?.trackingId || "");
+
+    useEffect(() => {
+        function onHide(event) {
+            if (!event.persisted && id) saveJourney(userId, id);
+        }
+        window.addEventListener("pagehide", onHide, true);
+        return () => window.removeEventListener("pagehide", onHide, true);
+    }, [id, userId]);
 
     const [result, setResult] = useState(null);
 
@@ -27,11 +38,7 @@ const useTracking = (viewer = true) => {
 
         setLoading(true);
 
-        setResult(null);
-
         setError("");
-
-        select("");
 
         setRevision((previous) => previous + 1);
     };
@@ -64,9 +71,8 @@ const useTracking = (viewer = true) => {
 
                 setRows(data.rows);
 
-                select(
-                    data.rows[0]?.trackingId || ""
-                );
+                select(previous => data.rows.some(row => row.trackingId === previous)
+                    ? previous : data.rows[0]?.trackingId || "");
 
                 setError("");
 
@@ -76,7 +82,11 @@ const useTracking = (viewer = true) => {
                 if (abort.signal.aborted) return;
 
 
-                setRows([]);
+                if ([401, 403, 404].includes(error.response?.status)) {
+                    setRows([]);
+                    select("");
+                    setResult(null);
+                }
 
                 setError(
 
@@ -223,7 +233,7 @@ const useTracking = (viewer = true) => {
 
     const current =
 
-        result?.row?.trackingId === id
+        selected && result?.row?.trackingId === id
 
             ? result
 

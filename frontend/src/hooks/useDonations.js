@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
+import { reloadJourney } from "./trackingReload.js";
 import API from "../services/api.js";
 
 const EMPTY_STATS = {
@@ -18,8 +19,8 @@ const toDonationRow = (donation) => ({
     centre: donation.centreName || "Collection centre",
 });
 
-const useDonations = () => {
-    const [page, go] = useState("Dashboard");
+const useDonations = (userId) => {
+    const [page, go] = useState(() => reloadJourney(userId) ? "Live Tracking" : "Dashboard");
     const [rows, setRows] = useState([]);
     const [stats, setStats] = useState(EMPTY_STATS);
     const [centres, setCentres] = useState([]);

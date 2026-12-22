@@ -103,7 +103,7 @@ function Workspace({ user, logout }) {
 
         sync
 
-    } = useDonations();
+    } = useDonations(user.userId);
 
 
     // ================= AUTOMATIC REFRESH =================

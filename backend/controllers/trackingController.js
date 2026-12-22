@@ -727,10 +727,17 @@ export const save = (start) => {
                 ConditionExpression:
 
                     "attribute_not_exists(trackingId) " +
-                    "OR expiresAt <= :now",
+                    "OR expiresAt <= :now" +
+                    (validId(req.body.previousSessionId)
+                        ? " OR (sessionId = :previous AND journey = :journey AND capturedAt < :capturedAt)"
+                        : ""),
 
                 ExpressionAttributeValues: {
-
+                    ...(validId(req.body.previousSessionId) && {
+                        ":previous": req.body.previousSessionId,
+                        ":journey": trackingId,
+                        ":capturedAt": capturedAt
+                    }),
                     ":now": seconds
                 }
             }

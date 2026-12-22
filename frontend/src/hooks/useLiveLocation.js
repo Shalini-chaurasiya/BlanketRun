@@ -1,9 +1,12 @@
 import {
     useEffect,
     useRef,
+    useCallback,
     useState
 } from "react";
 
+import { useAuth } from "../context/AuthContext.jsx";
+import { rememberSession, forgetSession, takeSession } from "./trackingReload.js";
 import API from "../services/api.js";
 
 
@@ -14,6 +17,7 @@ const useLiveLocation = (trackingId) => {
     const [message, setMessage] = useState("");
 
     const stopRef = useRef(null);
+    const { user: { userId } } = useAuth();
 
 
     // ================= AUTOMATIC CLEANUP =================
@@ -66,7 +70,7 @@ const useLiveLocation = (trackingId) => {
 
     // ================= START SHARING =================
 
-    const start = () => {
+    const start = useCallback((resumeId) => {
 
         if (!trackingId || stopRef.current) {
             return;
@@ -87,6 +91,7 @@ const useLiveLocation = (trackingId) => {
 
 
         const sessionId = crypto.randomUUID();
+        rememberSession(trackingId, sessionId);
 
         const path = `/tracking/${trackingId}`;
 
@@ -119,6 +124,7 @@ const useLiveLocation = (trackingId) => {
             if (stopped) return;
 
             stopped = true;
+            forgetSession(sessionId);
 
             clearTimeout(timer);
 
@@ -204,6 +210,7 @@ const useLiveLocation = (trackingId) => {
                     const body = {
 
                         sessionId,
+                        ...(!sent && resumeId ? { previousSessionId: resumeId } : {}),
 
                         latitude,
 
@@ -297,7 +304,16 @@ const useLiveLocation = (trackingId) => {
 
 
         sample();
-    };
+    }, [trackingId]);
+
+    useEffect(() => {
+        // Defer until after StrictMode has completed its mount checks.
+        const timer = setTimeout(() => {
+            const session = takeSession(trackingId, userId);
+            if (session && !document.hidden) start(session);
+        }, 0);
+        return () => clearTimeout(timer);
+    }, [start, trackingId, userId]);
 
 
     return {
@@ -306,7 +322,7 @@ const useLiveLocation = (trackingId) => {
 
         message,
 
-        start,
+        start: () => start(),
 
         stop: () => stopRef.current?.()
     };

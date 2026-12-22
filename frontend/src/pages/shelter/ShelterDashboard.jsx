@@ -10,6 +10,7 @@ import {
 
 // ================= AUTHENTICATION =================
 
+import { reloadJourney } from "../../hooks/trackingReload.js";
 import { useAuth } from "../../context/AuthContext.jsx";
 
 
@@ -62,7 +63,7 @@ export default function ShelterDashboard() {
 
 function Workspace({ user, logout }) {
 
-    const [page, setPage] = useState("Dashboard");
+    const [page, setPage] = useState(() => reloadJourney(user.userId) ? "Live Tracking" : "Dashboard");
 
     const [id, setId] = useState(null);
 

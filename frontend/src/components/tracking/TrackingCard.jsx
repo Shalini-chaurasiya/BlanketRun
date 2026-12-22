@@ -94,7 +94,7 @@ const TrackingCard = ({ volunteer = false }) => {
 
             {/* ================= LOADING ================= */}
 
-            {loading && (
+            {loading && !row && (
 
                 <div className="flex justify-center py-16">
 
@@ -152,7 +152,7 @@ const TrackingCard = ({ volunteer = false }) => {
 
             {/* ================= ACTIVE JOURNEY ================= */}
 
-            {!loading && row && (
+            {row && (
 
                 <>
 
@@ -194,7 +194,7 @@ const TrackingCard = ({ volunteer = false }) => {
 
                             <p className="text-sm text-gray-500 mt-3">
 
-                                Changing journeys or refreshing stops
+                                Refreshing keeps this journey selected. Changing journeys stops
                                 your current location sharing.
 
                             </p>
@@ -274,7 +274,7 @@ const TrackingCard = ({ volunteer = false }) => {
 
                     {/* ================= TRACKING CONTENT ================= */}
 
-                    {!error && (
+                    {(!error || volunteer) && (
 
                         <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
 

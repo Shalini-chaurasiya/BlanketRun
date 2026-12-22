@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
+import { reloadJourney } from "./trackingReload.js";
 import API from "../services/api.js";
 
-const usePickups = () => {
-    const [page, go] = useState("Dashboard");
+const usePickups = (userId) => {
+    const [page, go] = useState(() => reloadJourney(userId) ? "Share Location" : "Dashboard");
     const [rows, setRows] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");

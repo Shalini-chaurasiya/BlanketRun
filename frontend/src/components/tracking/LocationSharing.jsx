@@ -57,7 +57,7 @@ const LocationSharing = ({ row }) => {
 
                 <p className="text-sm text-gray-500 mt-3">
 
-                    Keep this screen open while travelling.
+                    Keep this screen open while travelling. Refreshing resumes sharing for the same journey.
                     Leaving this page or switching tabs stops updates.
 
                 </p>

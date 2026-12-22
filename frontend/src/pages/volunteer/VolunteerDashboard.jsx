@@ -127,7 +127,7 @@ function Workspace({ user, logout }) {
 
         loadAlternatives
 
-    } = usePickups();
+    } = usePickups(user.userId);
 
 
     // ================= HOME PICKUPS =================
